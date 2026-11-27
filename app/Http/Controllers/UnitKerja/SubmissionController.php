@@ -43,8 +43,16 @@ class SubmissionController extends Controller
                 }]);
         }]);
 
+        $relatedArchives = app(\App\Services\SupportingDocumentService::class)->getRelatedArchivesForRequirements(
+            auth()->user(),
+            $module->requirements,
+            null,
+            'unit'
+        );
+
         return view('unit.submissions.module', [
             'module' => $module,
+            'relatedArchives' => $relatedArchives,
         ]);
     }
 
@@ -268,6 +276,14 @@ class SubmissionController extends Controller
 
         $filename = $activeFile ? $activeFile['original_filename'] : $submission->original_filename;
 
+        $relatedArchives = app(\App\Services\SupportingDocumentService::class)->getRelatedArchivesForRequirements(
+            auth()->user(),
+            [$submission->requirement],
+            null,
+            'unit'
+        );
+        $reqArchives = $relatedArchives['by_requirement'][$submission->requirement_id] ?? [];
+
         return view('submissions.viewer', [
             'submission' => $submission,
             'title' => $submission->requirement->title,
@@ -277,7 +293,7 @@ class SubmissionController extends Controller
             'inlineUrl' => route('unit.submissions.inline', [$submission, 'file' => $activeFileIndex]),
             'downloadUrl' => route('unit.submissions.download', [$submission, 'file' => $activeFileIndex]),
             'backUrl' => route('unit.submissions.module', $submission->requirement->module),
-
+            'relatedArchives' => $reqArchives,
         ]);
     }
 

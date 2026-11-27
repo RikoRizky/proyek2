@@ -113,6 +113,14 @@ class SubmissionController extends Controller
             ? route('perti.prodis.modul', [$prodiId, $submission->requirement->module_id])
             : route('perti.prodis.index');
 
+        $relatedArchives = app(\App\Services\SupportingDocumentService::class)->getRelatedArchivesForRequirements(
+            auth()->user(),
+            [$submission->requirement],
+            $prodiRecord,
+            'perti'
+        );
+        $reqArchives = $relatedArchives['by_requirement'][$submission->requirement_id] ?? [];
+
         return view('submissions.viewer', [
             'submission'      => $submission,
             'title'           => $submission->requirement->title,
@@ -122,6 +130,7 @@ class SubmissionController extends Controller
             'inlineUrl'       => route('perti.submissions.inline', [$submission, 'file' => $activeFileIndex]),
             'downloadUrl'     => route('perti.submissions.download', [$submission, 'file' => $activeFileIndex]),
             'backUrl'         => $backUrl,
+            'relatedArchives' => $reqArchives,
         ]);
     }
 

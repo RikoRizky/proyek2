@@ -145,6 +145,21 @@
             </div>
 
             <div class="flex items-center gap-2">
+                @php
+                    $relatedTableArchives = $relatedArchives ?? [];
+                @endphp
+                @if (!empty($relatedTableArchives))
+                    <button type="button"
+                        onclick='openRelatedArchivesModal(@json("Tabel " . $tableCode . ": " . ($requirement?->title ?? "")), @json($relatedTableArchives))'
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-xs hover:bg-amber-100 hover:border-amber-400 transition"
+                        title="Lihat arsip dan berkas pendukung yang dikaitkan ke tabel ini">
+                        <svg class="h-3.5 w-3.5 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
+                        </svg>
+                        <span>Arsip Terkait ({{ count($relatedTableArchives) }})</span>
+                    </button>
+                @endif
+
                 {{-- Mode Switcher for Prodi (Unit Role) --}}
                 @if ($routePrefix === 'unit')
                     <div class="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-bold text-slate-600">
@@ -1298,4 +1313,5 @@
             }
         </script>
     @endif
+    @include('partials.related-archives-modal')
 </x-viewer-layout>

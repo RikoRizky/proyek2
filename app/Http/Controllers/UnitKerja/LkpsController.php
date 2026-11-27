@@ -50,13 +50,24 @@ class LkpsController extends Controller
             ? route('unit.submissions.module', [$requirement->module_id, 'tab' => 'lkps'])
             : route('unit.submissions.index');
 
+        $relatedArchives = $requirement
+            ? app(\App\Services\SupportingDocumentService::class)->getRelatedArchivesForRequirements(
+                auth()->user(),
+                [$requirement],
+                null,
+                'unit'
+            )
+            : ['by_requirement' => [], 'by_table_code' => []];
+        $tableArchives = $relatedArchives['by_table_code'][$tableCode] ?? ($relatedArchives['by_requirement'][$requirement?->id] ?? []);
+
         return view('lkps.viewer', [
-            'prodi'       => auth()->user()->prodiProfile,
-            'tableCode'   => $tableCode,
-            'submission'  => $submission,
-            'requirement' => $requirement,
-            'backUrl'     => $backUrl,
-            'routePrefix' => 'unit',
+            'prodi'           => auth()->user()->prodiProfile,
+            'tableCode'       => $tableCode,
+            'submission'      => $submission,
+            'requirement'     => $requirement,
+            'backUrl'         => $backUrl,
+            'routePrefix'     => 'unit',
+            'relatedArchives' => $tableArchives,
         ]);
     }
 

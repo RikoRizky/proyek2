@@ -108,6 +108,7 @@
 
     @include('unit.submissions._module-modals', ['module' => $module])
     @include('unit.submissions._lkps-modals', ['module' => $module])
+    @include('partials.related-archives-modal')
 
     <script>
         const uploadStatus = sessionStorage.getItem('upload_status');

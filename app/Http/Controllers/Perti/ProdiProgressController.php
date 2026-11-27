@@ -65,11 +65,19 @@ class ProdiProgressController extends Controller
 
         $allModules = Module::query()->orderBy('sort_order')->get();
 
+        $relatedArchives = app(\App\Services\SupportingDocumentService::class)->getRelatedArchivesForRequirements(
+            auth()->user(),
+            $requirements,
+            $prodiRecord,
+            'perti'
+        );
+
         return view('perti.progress.module', [
-            'prodi'        => $prodiRecord,
-            'module'       => $module,
-            'requirements' => $requirements,
-            'allModules'   => $allModules,
+            'prodi'           => $prodiRecord,
+            'module'          => $module,
+            'requirements'    => $requirements,
+            'allModules'      => $allModules,
+            'relatedArchives' => $relatedArchives,
         ]);
     }
 

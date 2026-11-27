@@ -52,13 +52,24 @@ class LkpsReviewController extends Controller
             ? route('perti.prodis.modul', [$prodi->id, $requirement->module_id, 'tab' => 'lkps'])
             : route('perti.prodis.index');
 
+        $relatedArchives = $requirement
+            ? app(\App\Services\SupportingDocumentService::class)->getRelatedArchivesForRequirements(
+                auth()->user(),
+                [$requirement],
+                $prodi,
+                'perti'
+            )
+            : ['by_requirement' => [], 'by_table_code' => []];
+        $tableArchives = $relatedArchives['by_table_code'][$tableCode] ?? ($relatedArchives['by_requirement'][$requirement?->id] ?? []);
+
         return view('lkps.viewer', [
-            'prodi'       => $prodi,
-            'tableCode'   => $tableCode,
-            'submission'  => $submission,
-            'requirement' => $requirement,
-            'backUrl'     => $backUrl,
-            'routePrefix' => 'perti',
+            'prodi'           => $prodi,
+            'tableCode'       => $tableCode,
+            'submission'      => $submission,
+            'requirement'     => $requirement,
+            'backUrl'         => $backUrl,
+            'routePrefix'     => 'perti',
+            'relatedArchives' => $tableArchives,
         ]);
     }
 

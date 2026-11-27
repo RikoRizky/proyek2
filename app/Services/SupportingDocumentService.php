@@ -243,6 +243,120 @@ class SupportingDocumentService
     }
 
     /**
+     * Mengambil dan memformat arsip terkait untuk daftar requirements dan/atau tabel LKPS.
+     *
+     * @param  User  $user  User yang sedang mengakses (Prodi atau Perti)
+     * @param  iterable<\App\Models\Requirement>  $requirements
+     * @param  \App\Models\Prodi|null  $prodi  Objek Prodi jika diakses oleh Perti
+     * @param  string  $routePrefix  'unit' atau 'perti'
+     * @return array{by_requirement: array<int, list<array<string, mixed>>>, by_table_code: array<string, list<array<string, mixed>>>}
+     */
+    public function getRelatedArchivesForRequirements(User $user, iterable $requirements, ?Prodi $prodi = null, string $routePrefix = 'unit'): array
+    {
+        $requirementIds = [];
+        $tableCodes = [];
+
+        foreach ($requirements as $req) {
+            if ($req instanceof Requirement || is_object($req)) {
+                $requirementIds[] = (int) $req->id;
+                if (! empty($req->table_code)) {
+                    $tableCodes[] = (string) $req->table_code;
+                }
+            }
+        }
+
+        $requirementIds = array_values(array_unique(array_filter($requirementIds)));
+        $tableCodes = array_values(array_unique(array_filter($tableCodes)));
+
+        if (empty($requirementIds) && empty($tableCodes)) {
+            return [
+                'by_requirement' => [],
+                'by_table_code' => [],
+            ];
+        }
+
+        $query = SupportingDocument::query();
+
+        if ($user->isPerti()) {
+            $perti = $user->pertiProfile;
+            if (! $perti) {
+                return ['by_requirement' => [], 'by_table_code' => []];
+            }
+
+            if ($prodi) {
+                $query->where(function (Builder $q) use ($prodi, $perti) {
+                    $q->where('prodi_id', $prodi->id)
+                        ->orWhere(function (Builder $shared) use ($perti) {
+                            $shared->where('perti_id', $perti->id)
+                                ->whereNull('prodi_id');
+                        });
+                });
+            } else {
+                $query->where('perti_id', $perti->id);
+            }
+        } elseif ($user->isProdi()) {
+            $query = $this->visibleQueryFor($user);
+        }
+
+        $documents = $query->where(function (Builder $w) use ($requirementIds, $tableCodes) {
+            $hasReq = ! empty($requirementIds);
+            $hasTbl = ! empty($tableCodes);
+
+            if ($hasReq && $hasTbl) {
+                $w->whereIn('requirement_id', $requirementIds)
+                    ->orWhereIn('table_code', $tableCodes);
+            } elseif ($hasReq) {
+                $w->whereIn('requirement_id', $requirementIds);
+            } elseif ($hasTbl) {
+                $w->whereIn('table_code', $tableCodes);
+            }
+        })
+            ->with(['perti.user', 'prodi.user', 'uploader'])
+            ->latest()
+            ->get();
+
+        $byRequirement = [];
+        $byTableCode = [];
+
+        foreach ($documents as $doc) {
+            $files = $this->formatFilesForRecord($doc, $routePrefix);
+            $links = is_array($doc->google_drive_links) ? array_values($doc->google_drive_links) : [];
+            $primaryFile = $files[0] ?? null;
+
+            $payload = [
+                'id' => $doc->id,
+                'title' => $doc->title,
+                'category' => $doc->category,
+                'academic_year' => $doc->academic_year ?? '',
+                'description' => $doc->description ?? '',
+                'scope_label' => $doc->scopeLabel(),
+                'is_pt_shared' => $doc->isPtShared(),
+                'uploader_name' => $doc->uploader?->name ?? 'Unit Akreditasi',
+                'table_code' => $doc->table_code,
+                'requirement_id' => $doc->requirement_id,
+                'files' => $files,
+                'google_drive_links' => $links,
+                'view_url' => route("{$routePrefix}.archives.view", $doc),
+                'primary_view_url' => $primaryFile['view_url'] ?? route("{$routePrefix}.archives.view", $doc),
+                'primary_download_url' => $primaryFile['download_url'] ?? null,
+            ];
+
+            if ($doc->requirement_id) {
+                $byRequirement[$doc->requirement_id][] = $payload;
+            }
+
+            if (! empty($doc->table_code)) {
+                $byTableCode[$doc->table_code][] = $payload;
+            }
+        }
+
+        return [
+            'by_requirement' => $byRequirement,
+            'by_table_code' => $byTableCode,
+        ];
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function extractStoredFiles(SupportingDocument|Submission $record): array
