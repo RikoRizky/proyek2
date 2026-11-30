@@ -17,7 +17,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
             box-sizing: border-box;
         }
 
