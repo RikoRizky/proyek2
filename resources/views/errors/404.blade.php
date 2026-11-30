@@ -6,7 +6,7 @@
         <title>404 Halaman Tidak Ditemukan - SILADATA</title>
 
         <!-- Favicons -->
-        <link rel="icon" href="{{ asset('favicon.ico') }}?v=4" sizes="any">
+        <link rel="icon" href="{{ asset('favicon.ico') }}?v=5" sizes="any">
         
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
@@ -24,10 +24,10 @@
             <div class="relative w-full max-w-2xl text-center flex flex-col items-center">
                 <!-- Illustration / Logo Area -->
                 <div class="mb-8 relative">
-                    <div class="absolute inset-0 bg-violet-500/10 blur-2xl rounded-full scale-150"></div>
+                    <div class="absolute inset-0 bg-[#A35139]/10 blur-2xl rounded-full scale-150"></div>
                     <img
-                        class="relative z-10 flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-[2rem] shadow-2xl shadow-violet-500/40 ring-8 ring-white/60 object-contain bg-white transform transition hover:scale-105 duration-300"
-                        src="{{ asset('images/logoname.png') }}"
+                        class="relative z-10 flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-[2rem] shadow-2xl shadow-[#A35139]/30 ring-8 ring-white/60 object-contain bg-white p-4 transform transition hover:scale-105 duration-300"
+                        src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
                         alt="SILADATA"
                     />
                 </div>

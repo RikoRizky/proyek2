@@ -69,8 +69,8 @@
 >
     <div class="flex h-16 items-center gap-3 border-b border-[#2C3B4D]/70 px-5">
         <img
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-lg shadow-[#A35139]/20 object-contain bg-white"
-            src="{{ asset('images/logoname.png') }}"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-lg shadow-[#A35139]/20 object-contain bg-white p-1"
+            src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
             alt="SILADATA"
         />
         <a href="{{ route('dashboard') }}" class="min-w-0 leading-tight" @click="sidebarOpen = false">

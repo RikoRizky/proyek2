@@ -8,9 +8,9 @@
         <title>SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi & LAM Infokom</title>
 
         <!-- Favicons & Apple Touch Icons -->
-        <link rel="icon" href="{{ asset('favicon.ico') }}?v=4" sizes="any">
-        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=4">
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=4">
+        <link rel="icon" href="{{ asset('favicon.ico') }}?v=5" sizes="any">
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=5">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=5">
 
         <link rel="canonical" href="{{ url()->current() }}">
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -49,8 +49,8 @@
             <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-6">
                 <a href="{{ url('/') }}" class="mb-8 flex flex-col items-center gap-3 transition hover:opacity-90">
                     <img
-                        class="flex h-14 w-14 items-center justify-center rounded-2xl shadow-xl shadow-[#A35139]/20 ring-4 ring-white/60 object-contain bg-white"
-                        src="{{ asset('images/logoname.png') }}"
+                        class="flex h-14 w-14 items-center justify-center rounded-2xl shadow-xl shadow-[#A35139]/20 ring-4 ring-white/60 object-contain bg-white p-2"
+                        src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
                         alt="SILADATA"
                     />
                     <span class="text-center text-sm font-bold text-[#1B2632]">SILADATA (Sistem Layanan Dokumen Akreditasi)</span>
