@@ -8,69 +8,69 @@
     }
 
     body {
-        @apply antialiased text-[#1B2632];
+        @apply antialiased text-[#141E28];
     }
 }
 
 @layer components {
     .ui-page-shell {
-        @apply min-h-screen bg-[#EEE9DF]/30;
+        @apply min-h-screen bg-[#F7F4EC];
     }
 
     .ui-card {
-        @apply rounded-2xl border border-[#C9C1B1]/40 bg-white/95 shadow-xl shadow-[#1B2632]/5 backdrop-blur-sm;
+        @apply rounded-2xl border border-[#B8AE9C]/60 bg-white shadow-xl shadow-[#141E28]/8 backdrop-blur-sm;
     }
 
     .ui-card-inner {
-        @apply rounded-2xl border border-[#C9C1B1]/30 bg-white p-6 sm:p-8 shadow-sm;
+        @apply rounded-2xl border border-[#B8AE9C]/50 bg-white p-6 sm:p-8 shadow-sm;
     }
 
     .ui-section-header {
-        @apply flex flex-col gap-1 border-b border-[#C9C1B1]/30 bg-gradient-to-r from-[#EEE9DF]/40 to-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between;
+        @apply flex flex-col gap-1 border-b border-[#B8AE9C]/50 bg-gradient-to-r from-[#F7F4EC] to-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between;
     }
 
     .ui-btn-primary {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#A35139] to-[#8A412C] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#A35139]/25 transition hover:from-[#8A412C] hover:to-[#733522] focus:outline-none focus:ring-2 focus:ring-[#A35139] focus:ring-offset-2 active:scale-[0.98];
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B34728] to-[#96371B] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#B34728]/30 transition hover:from-[#96371B] hover:to-[#7E2D15] focus:outline-none focus:ring-2 focus:ring-[#B34728] focus:ring-offset-2 active:scale-[0.98];
     }
 
     .ui-btn-secondary {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#C9C1B1]/70 bg-white px-4 py-2.5 text-sm font-semibold text-[#1B2632] shadow-sm transition hover:border-[#A35139] hover:bg-[#EEE9DF]/40 focus:outline-none focus:ring-2 focus:ring-[#A35139] focus:ring-offset-2;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#B8AE9C] bg-white px-4 py-2.5 text-sm font-bold text-[#141E28] shadow-sm transition hover:border-[#B34728] hover:bg-[#F7F4EC] focus:outline-none focus:ring-2 focus:ring-[#B34728] focus:ring-offset-2;
     }
 
     .ui-btn-danger {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-500/25 transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 active:scale-[0.98];
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 active:scale-[0.98];
     }
 
     .ui-btn-ghost {
-        @apply inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-[#2C3B4D] transition hover:bg-[#EEE9DF]/60 hover:text-[#1B2632];
+        @apply inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm font-semibold text-[#223142] transition hover:bg-[#F7F4EC] hover:text-[#B34728];
     }
 
     .ui-input {
-        @apply mt-1 block w-full rounded-xl border-[#C9C1B1]/60 bg-white text-[#1B2632] shadow-sm transition placeholder:text-[#2C3B4D]/40 focus:border-[#A35139] focus:ring-[#A35139]/30;
+        @apply mt-1 block w-full rounded-xl border-[#B8AE9C]/80 bg-white text-[#141E28] shadow-sm transition placeholder:text-[#223142]/50 focus:border-[#B34728] focus:ring-[#B34728]/30;
     }
 
     .ui-table-wrap {
-        @apply overflow-hidden rounded-2xl border border-[#C9C1B1]/40 bg-white shadow-sm;
+        @apply overflow-hidden rounded-2xl border border-[#B8AE9C]/50 bg-white shadow-sm;
     }
 
     .ui-table {
-        @apply min-w-full divide-y divide-[#C9C1B1]/30 text-sm;
+        @apply min-w-full divide-y divide-[#B8AE9C]/40 text-sm;
     }
 
     .ui-table thead {
-        @apply bg-[#EEE9DF]/40;
+        @apply bg-[#F7F4EC];
     }
 
     .ui-table th {
-        @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[#2C3B4D]/70;
+        @apply px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#223142];
     }
 
     .ui-table td {
-        @apply px-4 py-3.5 text-[#1B2632];
+        @apply px-4 py-3.5 text-[#141E28];
     }
 
     .ui-table tbody tr {
-        @apply transition hover:bg-[#EEE9DF]/30;
+        @apply transition hover:bg-[#F7F4EC]/60;
     }
 
     .ui-badge {
@@ -82,32 +82,33 @@
     }
 
     .ui-empty {
-        @apply flex flex-col items-center justify-center gap-2 py-14 text-center text-[#2C3B4D]/60;
+        @apply flex flex-col items-center justify-center gap-2 py-14 text-center text-[#223142]/60;
     }
 
-    /* SILADATA Brand Identity Palette (MP072) */
-    .bg-palladian { background-color: #EEE9DF !important; }
-    .text-palladian { color: #EEE9DF !important; }
-    .border-palladian { border-color: #EEE9DF !important; }
+    /* SILADATA Brand Identity Palette - Bold & High Contrast */
+    .bg-palladian { background-color: #F7F4EC !important; }
+    .text-palladian { color: #F7F4EC !important; }
+    .border-palladian { border-color: #F7F4EC !important; }
 
-    .bg-oatmeal { background-color: #C9C1B1 !important; }
-    .text-oatmeal { color: #C9C1B1 !important; }
-    .border-oatmeal { border-color: #C9C1B1 !important; }
+    .bg-oatmeal { background-color: #B8AE9C !important; }
+    .text-oatmeal { color: #B8AE9C !important; }
+    .border-oatmeal { border-color: #B8AE9C !important; }
 
-    .bg-blue-fantastic { background-color: #2C3B4D !important; }
-    .text-blue-fantastic { color: #2C3B4D !important; }
-    .border-blue-fantastic { border-color: #2C3B4D !important; }
+    .bg-blue-fantastic { background-color: #223142 !important; }
+    .text-blue-fantastic { color: #223142 !important; }
+    .border-blue-fantastic { border-color: #223142 !important; }
 
-    .bg-burning-flame { background-color: #FFB162 !important; }
-    .text-burning-flame { color: #FFB162 !important; }
-    .border-burning-flame { border-color: #FFB162 !important; }
+    .bg-burning-flame { background-color: #F59E0B !important; }
+    .text-burning-flame { color: #F59E0B !important; }
+    .border-burning-flame { border-color: #F59E0B !important; }
 
-    .bg-truffle-trouble { background-color: #A35139 !important; }
-    .text-truffle-trouble { color: #A35139 !important; }
-    .border-truffle-trouble { border-color: #A35139 !important; }
+    .bg-truffle-trouble { background-color: #B34728 !important; }
+    .text-truffle-trouble { color: #B34728 !important; }
+    .border-truffle-trouble { border-color: #B34728 !important; }
 
-    .bg-abyssal-blue { background-color: #1B2632 !important; }
-    .text-abyssal-blue { color: #1B2632 !important; }
+    .bg-abyssal-blue { background-color: #141E28 !important; }
+    .text-abyssal-blue { color: #141E28 !important; }
+    .border-abyssal-blue { border-color: #141E28 !important; }
     .border-abyssal-blue { border-color: #1B2632 !important; }
 
     /* Brand helpers */
