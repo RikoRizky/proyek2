@@ -11,7 +11,7 @@
         .siladata-hero-section {
             position: relative;
             overflow: hidden;
-            background-color: #EEE9DF;
+            background: linear-gradient(180deg, #FBF9F4 0%, #F4EFE6 100%);
             min-height: 100vh;
             min-height: 100dvh;
             display: flex;
@@ -71,23 +71,23 @@
             align-items: center;
             gap: 8px;
             border-radius: 9999px;
-            border: 1px solid rgba(163, 81, 57, 0.35);
-            background-color: rgba(238, 233, 223, 0.9);
-            padding: 6px 16px;
+            border: 1.5px solid #B34728;
+            background-color: #FFFFFF;
+            padding: 6px 18px;
             font-size: 13px;
-            font-weight: 700;
-            color: #A35139;
+            font-weight: 800;
+            color: #B34728;
             margin-bottom: 20px;
             letter-spacing: -0.01em;
-            box-shadow: 0 2px 8px rgba(163, 81, 57, 0.08);
+            box-shadow: 0 4px 14px rgba(179, 71, 40, 0.12);
         }
 
         .siladata-badge-glow {
-            width: 7px;
-            height: 7px;
+            width: 8px;
+            height: 8px;
             border-radius: 9999px;
-            background-color: #FFB162;
-            box-shadow: 0 0 8px #FFB162;
+            background-color: #F59E0B;
+            box-shadow: 0 0 10px #F59E0B;
             flex-shrink: 0;
         }
 
@@ -97,14 +97,14 @@
             font-weight: 900;
             line-height: 1.14;
             letter-spacing: -0.03em;
-            color: #1B2632;
+            color: #141E28;
             margin: 0;
         }
 
         .siladata-h1-accent {
             display: block;
             margin-top: 6px;
-            color: #A35139;
+            color: #B34728;
         }
 
         /* Description */
@@ -112,8 +112,8 @@
             margin-top: 18px;
             font-size: 16px;
             line-height: 1.65;
-            color: #2C3B4D;
-            font-weight: 400;
+            color: #223142;
+            font-weight: 450;
             max-width: 490px;
         }
 
@@ -132,20 +132,20 @@
             justify-content: center;
             gap: 8px;
             border-radius: 9999px;
-            background-color: #1B2632;
+            background-color: #141E28;
             color: #FFFFFF !important;
             font-size: 15px;
             font-weight: 700;
             padding: 12.5px 32px;
-            box-shadow: 0 8px 20px rgba(27, 38, 50, 0.18);
+            box-shadow: 0 8px 22px rgba(20, 30, 40, 0.22);
             text-decoration: none;
             transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         .siladata-btn-dark:hover {
-            background-color: #2C3B4D;
+            background-color: #223142;
             transform: translateY(-1px);
-            box-shadow: 0 10px 24px rgba(27, 38, 50, 0.24);
+            box-shadow: 0 12px 28px rgba(20, 30, 40, 0.28);
         }
 
         .siladata-btn-outline {
@@ -154,18 +154,19 @@
             justify-content: center;
             gap: 10px;
             border-radius: 9999px;
-            border: 2px solid #A35139;
-            background-color: transparent;
-            color: #A35139 !important;
+            border: 2px solid #B34728;
+            background-color: #FFFFFF;
+            color: #B34728 !important;
             font-size: 15px;
             font-weight: 700;
             padding: 10.5px 26px;
             text-decoration: none;
+            box-shadow: 0 2px 8px rgba(179, 71, 40, 0.10);
             transition: transform 0.15s ease, background-color 0.15s ease;
         }
 
         .siladata-btn-outline:hover {
-            background-color: rgba(163, 81, 57, 0.08);
+            background-color: rgba(179, 71, 40, 0.08);
             transform: translateY(-1px);
         }
 
@@ -177,7 +178,7 @@
             align-items: center;
             gap: 18px;
             padding-top: 14px;
-            border-top: 1px solid rgba(201, 193, 177, 0.6);
+            border-top: 1px solid rgba(184, 174, 156, 0.6);
         }
 
         .siladata-trust-item {
@@ -186,7 +187,7 @@
             gap: 6px;
             font-size: 12.5px;
             font-weight: 600;
-            color: #2C3B4D;
+            color: #223142;
         }
 
         .siladata-trust-icon {
@@ -269,13 +270,13 @@
         .siladata-dash-title {
             font-size: 8px;
             font-weight: 700;
-            color: #1B2632;
+            color: #141E28;
         }
 
         .siladata-dash-track {
             width: 38px;
             height: 3.5px;
-            background: #EEE9DF;
+            background: #F7F4EC;
             border-radius: 9999px;
             overflow: hidden;
         }
@@ -283,7 +284,7 @@
         .siladata-dash-fill {
             width: 55%;
             height: 100%;
-            background: #A35139;
+            background: #B34728;
         }
 
         .siladata-dash-body {
@@ -666,17 +667,17 @@
                 <div class="siladata-hero-col-right">
                     <div class="siladata-stage-box">
 
-                        {{-- 1. SVG Concentric Target Graphic (Color Palette Matching MP072) --}}
+                        {{-- 1. SVG Concentric Target Graphic (Color Palette Matching MP072 - Bold) --}}
                         <div class="siladata-concentric-circles">
                             <svg viewBox="0 0 380 380" class="w-full h-full" fill="none">
-                                <!-- Lingkaran Terluar Truffle Trouble #A35139 -->
-                                <circle cx="190" cy="190" r="180" stroke="#A35139" stroke-width="12" />
-                                <!-- Lingkaran Kedua Oatmeal #C9C1B1 -->
-                                <circle cx="190" cy="190" r="166" stroke="#C9C1B1" stroke-width="16" />
-                                <!-- Lingkaran Ketiga Burning Flame #FFB162 -->
-                                <circle cx="190" cy="190" r="142" stroke="#FFB162" stroke-width="32" />
-                                <!-- Disc Abyssal Anchorfish Blue Pusat #1B2632 -->
-                                <circle cx="190" cy="190" r="114" fill="#1B2632" />
+                                <!-- Lingkaran Terluar Truffle Trouble #B34728 -->
+                                <circle cx="190" cy="190" r="180" stroke="#B34728" stroke-width="12" />
+                                <!-- Lingkaran Kedua Oatmeal #B8AE9C -->
+                                <circle cx="190" cy="190" r="166" stroke="#B8AE9C" stroke-width="16" />
+                                <!-- Lingkaran Ketiga Burning Flame #F59E0B -->
+                                <circle cx="190" cy="190" r="142" stroke="#F59E0B" stroke-width="32" />
+                                <!-- Disc Abyssal Anchorfish Blue Pusat #141E28 -->
+                                <circle cx="190" cy="190" r="114" fill="#141E28" />
                             </svg>
                         </div>
 
@@ -693,41 +694,41 @@
                                 <div class="siladata-dash-body">
                                     {{-- Mini Dark Sidebar --}}
                                     <div class="siladata-dash-sidebar">
-                                        <div class="siladata-dash-dot" style="background-color: #A35139;"></div>
-                                        <div class="siladata-dash-dot" style="background-color: #FFB162;"></div>
-                                        <div class="siladata-dash-dot" style="background-color: #2C3B4D;"></div>
-                                        <div class="siladata-dash-dot" style="background-color: #C9C1B1;"></div>
+                                        <div class="siladata-dash-dot" style="background-color: #B34728;"></div>
+                                        <div class="siladata-dash-dot" style="background-color: #F59E0B;"></div>
+                                        <div class="siladata-dash-dot" style="background-color: #223142;"></div>
+                                        <div class="siladata-dash-dot" style="background-color: #B8AE9C;"></div>
                                     </div>
 
                                     {{-- Progress Bar Kriteria --}}
                                     <div class="siladata-bar-row">
                                         <span class="siladata-bar-label">Kriteria 1</span>
                                         <div class="siladata-bar-track">
-                                            <div class="siladata-bar-fill" style="width: 85%; background-color: #A35139;"></div>
+                                            <div class="siladata-bar-fill" style="width: 85%; background-color: #B34728;"></div>
                                         </div>
                                     </div>
                                     <div class="siladata-bar-row">
                                         <span class="siladata-bar-label">Kriteria 2</span>
                                         <div class="siladata-bar-track">
-                                            <div class="siladata-bar-fill" style="width: 70%; background-color: #FFB162;"></div>
+                                            <div class="siladata-bar-fill" style="width: 70%; background-color: #F59E0B;"></div>
                                         </div>
                                     </div>
                                     <div class="siladata-bar-row">
                                         <span class="siladata-bar-label">Kriteria 3</span>
                                         <div class="siladata-bar-track">
-                                            <div class="siladata-bar-fill" style="width: 90%; background-color: #A35139;"></div>
+                                            <div class="siladata-bar-fill" style="width: 90%; background-color: #B34728;"></div>
                                         </div>
                                     </div>
                                     <div class="siladata-bar-row">
                                         <span class="siladata-bar-label">Kriteria 4</span>
                                         <div class="siladata-bar-track">
-                                            <div class="siladata-bar-fill" style="width: 45%; background-color: #C9C1B1;"></div>
+                                            <div class="siladata-bar-fill" style="width: 45%; background-color: #B8AE9C;"></div>
                                         </div>
                                     </div>
                                     <div class="siladata-bar-row">
                                         <span class="siladata-bar-label">Kriteria 5</span>
                                         <div class="siladata-bar-track">
-                                            <div class="siladata-bar-fill" style="width: 30%; background-color: #C9C1B1;"></div>
+                                            <div class="siladata-bar-fill" style="width: 30%; background-color: #B8AE9C;"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -842,20 +843,20 @@
     {{-- ═══════════════════════════════════════════
          TENTANG SILADATA
     ═══════════════════════════════════════════ --}}
-    <section id="about" class="py-20 sm:py-28 bg-[#EEE9DF]/30">
+    <section id="about" class="py-20 sm:py-28 bg-[#F7F4EC]">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid gap-16 lg:grid-cols-2 items-center">
                 <div>
-                    <span class="inline-flex rounded-full border border-[#C9C1B1] bg-white/80 px-4 py-1.5 text-xs sm:text-sm font-semibold text-[#A35139]">
+                    <span class="inline-flex rounded-full border border-[#B8AE9C] bg-white px-4 py-1.5 text-xs sm:text-sm font-bold text-[#B34728] shadow-sm">
                         Tentang SILADATA
                     </span>
-                    <h2 class="mt-4 text-3xl font-bold text-[#1B2632] leading-tight sm:text-4xl">
-                        Platform Digital Akreditasi yang <span class="text-[#A35139]">Terintegrasi</span>
+                    <h2 class="mt-4 text-3xl font-extrabold text-[#141E28] leading-tight sm:text-4xl">
+                        Platform Digital Akreditasi yang <span class="text-[#B34728]">Terintegrasi</span>
                     </h2>
-                    <p class="mt-5 text-[#2C3B4D] leading-relaxed">
-                        <strong class="text-[#1B2632]">SILADATA</strong> merupakan platform digital terintegrasi yang dirancang khusus untuk membantu perguruan tinggi dan program studi dalam mengelola, mengunggah, dan memantau berkas akreditasi sesuai kriteria <strong class="text-[#1B2632]">LAM Infokom</strong> serta lembaga akreditasi mandiri lainnya (LAMEMBA, LAM-PTKes, LAMDIK, dll).
+                    <p class="mt-5 text-[#223142] leading-relaxed">
+                        <strong class="text-[#141E28]">SILADATA</strong> merupakan platform digital terintegrasi yang dirancang khusus untuk membantu perguruan tinggi dan program studi dalam mengelola, mengunggah, dan memantau berkas akreditasi sesuai kriteria <strong class="text-[#141E28]">LAM Infokom</strong> serta lembaga akreditasi mandiri lainnya (LAMEMBA, LAM-PTKes, LAMDIK, dll).
                     </p>
-                    <p class="mt-4 text-[#2C3B4D] leading-relaxed">
+                    <p class="mt-4 text-[#223142] leading-relaxed">
                         Dengan sistem pengunggahan yang terstruktur, validasi bertingkat, dan pemantauan real-time, SILADATA mempermudah persiapan LED dan LKPS sehingga institusi siap menghadapi asesmen akreditasi secara efektif, efisien, dan transparan.
                     </p>
 
@@ -865,29 +866,29 @@
                                 <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100">
                                     <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                                 </div>
-                                <span class="text-sm font-medium text-[#1B2632]">{{ $item }}</span>
+                                <span class="text-sm font-semibold text-[#141E28]">{{ $item }}</span>
                             </div>
                         @endforeach
                     </div>
                 </div>
 
-                {{-- Stats Grid (Palette Colors: Abyssal, Blue Fantastic, Oatmeal, Truffle Trouble & Burning Flame) --}}
+                {{-- Stats Grid (Palette Colors: Abyssal, Blue Fantastic, Oatmeal, Truffle Trouble & Burning Flame - Bold) --}}
                 <div class="grid grid-cols-2 gap-5">
-                    <div class="rounded-3xl bg-gradient-to-br from-[#1B2632] via-[#243343] to-[#2C3B4D] p-7 text-white shadow-xl shadow-[#1B2632]/20">
-                        <p class="text-4xl font-black text-[#FFB162]">1.300+</p>
-                        <p class="mt-2 text-sm font-medium text-[#EEE9DF]">Kampus bergabung di seluruh Indonesia</p>
+                    <div class="rounded-3xl bg-gradient-to-br from-[#141E28] via-[#1D2A38] to-[#223142] p-7 text-white shadow-xl shadow-[#141E28]/30">
+                        <p class="text-4xl font-black text-[#F59E0B]">1.300+</p>
+                        <p class="mt-2 text-sm font-medium text-[#F7F4EC]">Kampus bergabung di seluruh Indonesia</p>
                     </div>
-                    <div class="rounded-3xl bg-white border border-[#C9C1B1]/60 p-7 shadow-sm">
-                        <p class="text-4xl font-black text-[#1B2632]">99.9%</p>
-                        <p class="mt-2 text-sm font-medium text-[#2C3B4D]">Uptime layanan server yang terjamin</p>
+                    <div class="rounded-3xl bg-white border border-[#B8AE9C]/70 p-7 shadow-sm">
+                        <p class="text-4xl font-black text-[#141E28]">99.9%</p>
+                        <p class="mt-2 text-sm font-semibold text-[#223142]">Uptime layanan server yang terjamin</p>
                     </div>
-                    <div class="rounded-3xl bg-white border border-[#C9C1B1]/60 p-7 shadow-sm">
-                        <p class="text-4xl font-black text-[#1B2632]">4</p>
-                        <p class="mt-2 text-sm font-medium text-[#2C3B4D]">LAM didukung: Infokom, EMBA, PTKes, DIK</p>
+                    <div class="rounded-3xl bg-white border border-[#B8AE9C]/70 p-7 shadow-sm">
+                        <p class="text-4xl font-black text-[#141E28]">4</p>
+                        <p class="mt-2 text-sm font-semibold text-[#223142]">LAM didukung: Infokom, EMBA, PTKes, DIK</p>
                     </div>
-                    <div class="rounded-3xl bg-gradient-to-br from-[#A35139] to-[#FFB162] p-7 text-white shadow-xl shadow-[#A35139]/20">
+                    <div class="rounded-3xl bg-gradient-to-br from-[#B34728] to-[#F59E0B] p-7 text-white shadow-xl shadow-[#B34728]/30">
                         <p class="text-4xl font-black text-white">24/7</p>
-                        <p class="mt-2 text-sm font-medium text-[#EEE9DF]">Dukungan tim kami selalu siap membantu</p>
+                        <p class="mt-2 text-sm font-medium text-white/90">Dukungan tim kami selalu siap membantu</p>
                     </div>
                 </div>
             </div>
@@ -897,55 +898,55 @@
     {{-- ═══════════════════════════════════════════
          FITUR UTAMA
     ═══════════════════════════════════════════ --}}
-    <section class="relative bg-white/70 py-20 sm:py-24 backdrop-blur-sm border-y border-[#C9C1B1]/50">
+    <section class="relative bg-white py-20 sm:py-24 border-y border-[#B8AE9C]/40">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-16">
-                <span class="inline-flex rounded-full border border-[#C9C1B1] bg-[#EEE9DF]/50 px-4 py-1.5 text-xs sm:text-sm font-semibold text-[#A35139]">
+                <span class="inline-flex rounded-full border border-[#B8AE9C] bg-[#F7F4EC] px-4 py-1.5 text-xs sm:text-sm font-bold text-[#B34728] shadow-sm">
                     Fitur Unggulan
                 </span>
-                <h2 class="mt-4 text-3xl font-bold text-[#1B2632] sm:text-4xl">
-                    Semua yang Anda Butuhkan, <span class="text-[#A35139]">Dalam Satu Platform</span>
+                <h2 class="mt-4 text-3xl font-extrabold text-[#141E28] sm:text-4xl">
+                    Semua yang Anda Butuhkan, <span class="text-[#B34728]">Dalam Satu Platform</span>
                 </h2>
-                <p class="mt-4 mx-auto max-w-2xl text-base text-[#2C3B4D]">
+                <p class="mt-4 mx-auto max-w-2xl text-base text-[#223142] font-medium">
                     Dirancang khusus untuk kebutuhan akreditasi perguruan tinggi Indonesia berdasarkan standar LAM Infokom dan lembaga akreditasi mandiri lainnya.
                 </p>
             </div>
 
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {{-- Kartu Fitur 1: Abyssal Blue --}}
-                <div class="group relative overflow-hidden rounded-3xl bg-[#FAF7F2] p-7 shadow-sm border border-[#C9C1B1]/50 transition-all hover:-translate-y-1 hover:shadow-lg">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1B2632] shadow-lg shadow-[#1B2632]/20 text-white">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#141E28] shadow-lg shadow-[#141E28]/30 text-white">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
                     </div>
-                    <h3 class="text-lg font-bold text-[#1B2632]">Dokumen Akreditasi</h3>
-                    <p class="mt-2 text-sm text-[#2C3B4D] leading-relaxed">Kelola semua berkas LED & LKPS secara terpusat, terstruktur, dan sesuai standar LAM.</p>
+                    <h3 class="text-lg font-bold text-[#141E28]">Dokumen Akreditasi</h3>
+                    <p class="mt-2 text-sm text-[#223142] leading-relaxed">Kelola semua berkas LED & LKPS secara terpusat, terstruktur, dan sesuai standar LAM.</p>
                 </div>
 
                 {{-- Kartu Fitur 2: Truffle Trouble --}}
-                <div class="group relative overflow-hidden rounded-3xl bg-[#FAF7F2] p-7 shadow-sm border border-[#C9C1B1]/50 transition-all hover:-translate-y-1 hover:shadow-lg">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#A35139] shadow-lg shadow-[#A35139]/20 text-white">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>
+                <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#B34728] shadow-lg shadow-[#B34728]/30 text-white">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>
                     </div>
-                    <h3 class="text-lg font-bold text-[#1B2632]">Cloud Storage</h3>
-                    <p class="mt-2 text-sm text-[#2C3B4D] leading-relaxed">Simpan dokumen akreditasi di cloud yang aman, dapat diakses kapan saja dan di mana saja.</p>
+                    <h3 class="text-lg font-bold text-[#141E28]">Cloud Storage</h3>
+                    <p class="mt-2 text-sm text-[#223142] leading-relaxed">Simpan dokumen akreditasi di cloud yang aman, dapat diakses kapan saja dan di mana saja.</p>
                 </div>
 
                 {{-- Kartu Fitur 3: Blue Fantastic --}}
-                <div class="group relative overflow-hidden rounded-3xl bg-[#FAF7F2] p-7 shadow-sm border border-[#C9C1B1]/50 transition-all hover:-translate-y-1 hover:shadow-lg">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2C3B4D] shadow-lg shadow-[#2C3B4D]/20 text-white">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+                <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#223142] shadow-lg shadow-[#223142]/30 text-white">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
                     </div>
-                    <h3 class="text-lg font-bold text-[#1B2632]">Monitoring Progress</h3>
-                    <p class="mt-2 text-sm text-[#2C3B4D] leading-relaxed">Pantau kelengkapan dokumen setiap program studi secara real-time dengan grafik interaktif.</p>
+                    <h3 class="text-lg font-bold text-[#141E28]">Monitoring Progress</h3>
+                    <p class="mt-2 text-sm text-[#223142] leading-relaxed">Pantau kelengkapan dokumen setiap program studi secara real-time dengan grafik interaktif.</p>
                 </div>
 
                 {{-- Kartu Fitur 4: Burning Flame --}}
-                <div class="group relative overflow-hidden rounded-3xl bg-[#FAF7F2] p-7 shadow-sm border border-[#C9C1B1]/50 transition-all hover:-translate-y-1 hover:shadow-lg">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFB162] shadow-lg shadow-[#FFB162]/25 text-[#1B2632]">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+                <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F59E0B] shadow-lg shadow-[#F59E0B]/30 text-[#141E28]">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
                     </div>
-                    <h3 class="text-lg font-bold text-[#1B2632]">Keamanan Data</h3>
-                    <p class="mt-2 text-sm text-[#2C3B4D] leading-relaxed">Data dokumen dilindungi dengan enkripsi end-to-end dan akses berbasis peran yang ketat.</p>
+                    <h3 class="text-lg font-bold text-[#141E28]">Keamanan Data</h3>
+                    <p class="mt-2 text-sm text-[#223142] leading-relaxed">Data dokumen dilindungi dengan enkripsi end-to-end dan akses berbasis peran yang ketat.</p>
                 </div>
             </div>
         </div>
@@ -955,31 +956,31 @@
          CTA SECTION
     ═══════════════════════════════════════════ --}}
     <section class="mx-auto max-w-7xl px-4 py-16 sm:py-24 sm:px-6 lg:px-8">
-        <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#1B2632] via-[#2C3B4D] to-[#1B2632] px-8 py-16 text-center text-white sm:px-12 sm:py-20 shadow-2xl shadow-[#1B2632]/25">
+        <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#141E28] via-[#223142] to-[#141E28] px-8 py-16 text-center text-white sm:px-12 sm:py-20 shadow-2xl shadow-[#141E28]/35">
             {{-- Decorative subtle glow --}}
             <div class="pointer-events-none absolute inset-0 overflow-hidden">
-                <div class="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#FFB162]/15 blur-3xl"></div>
+                <div class="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#F59E0B]/20 blur-3xl"></div>
                 <div class="absolute -bottom-10 -left-10 h-48 w-48 rounded-full bg-white/5 blur-2xl"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-3xl">
-                <span class="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-[#FFB162] backdrop-blur-sm">
+                <span class="inline-flex rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#F59E0B] backdrop-blur-sm">
                     Bergabung Sekarang
                 </span>
                 <h2 class="mt-6 text-3xl font-black text-white sm:text-4xl lg:text-5xl leading-tight">
                     Siap Bertransformasi Bersama SILADATA?
                 </h2>
-                <p class="mt-4 text-base text-[#C9C1B1] sm:text-lg max-w-xl mx-auto">
+                <p class="mt-4 text-base text-[#D5CCBC] sm:text-lg max-w-xl mx-auto">
                     Lebih dari 1.300 kampus sudah bergabung. Saatnya kampus Anda menjadi bagian dari ekosistem digital akreditasi Indonesia.
                 </p>
                 <div class="mt-10 flex flex-col sm:flex-row justify-center items-center gap-4">
                     <a href="{{ route('discussion') }}"
-                       class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#C9C1B1]/80 bg-white/10 px-8 py-3.5 text-sm sm:text-base font-bold text-white backdrop-blur-sm transition-all duration-200 hover:bg-white hover:text-[#1B2632] hover:shadow-lg hover:scale-[1.03] active:scale-[0.97] w-full sm:w-auto">
+                       class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/80 bg-white/10 px-8 py-3.5 text-sm sm:text-base font-bold text-white backdrop-blur-sm transition-all duration-200 hover:bg-white hover:text-[#141E28] hover:shadow-xl hover:scale-[1.03] active:scale-[0.97] w-full sm:w-auto">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                         Jadwalkan Diskusi
                     </a>
                     <a href="{{ route('harga') }}"
-                       class="inline-flex items-center justify-center gap-2 rounded-full bg-[#A35139] hover:bg-[#8A412C] px-8 py-3.5 text-sm sm:text-base font-bold text-white shadow-lg shadow-[#A35139]/25 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] w-full sm:w-auto">
+                       class="inline-flex items-center justify-center gap-2 rounded-full bg-[#B34728] hover:bg-[#96371B] px-8 py-3.5 text-sm sm:text-base font-bold text-white shadow-xl shadow-[#B34728]/35 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] w-full sm:w-auto">
                         Lihat Paket & Harga
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                     </a>
