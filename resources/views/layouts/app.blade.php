@@ -62,7 +62,9 @@
                                     .desktop-profile-only { display: none !important; }
                                 }
                             </style>
-                            <div class="flex desktop-profile-only shrink-0 items-center rounded-full border border-[#C9C1B1]/50 bg-white/80 shadow-sm backdrop-blur-sm">
+                            <div class="flex items-center gap-2.5 shrink-0">
+                                @include('partials.realtime-notifications')
+                                <div class="flex desktop-profile-only shrink-0 items-center rounded-full border border-[#C9C1B1]/50 bg-white/80 shadow-sm backdrop-blur-sm">
                                 <a href="{{ route('profile.edit') }}" class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-[#1B2632] transition-all duration-200 hover:bg-[#EEE9DF] hover:text-[#A35139]">
                                     <img src="{{ auth()->user()->profile_photo_url }}" alt="Profile" class="h-6 w-6 rounded-full object-cover ring-2 ring-[#A35139]/20">
                                     <span class="hidden sm:inline">Profil</span>
@@ -77,6 +79,7 @@
                                         <span class="hidden sm:inline">Keluar</span>
                                     </button>
                                 </form>
+                                </div>
                             </div>
                         </div>
                     </header>

@@ -96,6 +96,28 @@ class LkpsReviewController extends Controller
             'validated_by' => auth()->id(),
         ]);
 
+        $prodi->loadMissing('user');
+        $requirement = \App\Models\Requirement::with('module')->where('table_code', $tableCode)->first();
+        $isRevision = $submission->status === 'revision';
+        $notifTitle = $isRevision
+            ? "Tabel LKPS {$tableCode} Perlu Revisi"
+            : "Tabel LKPS {$tableCode} Disetujui";
+        $notifMsg = $isRevision
+            ? auth()->user()->name . " meminta revisi pada data Tabel LKPS {$tableCode}."
+            : auth()->user()->name . " menyetujui data Tabel LKPS {$tableCode}.";
+
+        app(\App\Services\NotificationDispatcher::class)->send(
+            recipient: $prodi->user,
+            eventType: $isRevision ? 'revision' : 'approved',
+            title: $notifTitle,
+            message: $notifMsg,
+            url: route('unit.lkps.viewer', $tableCode),
+            actorName: auth()->user()->name,
+            statusBadge: $isRevision ? 'revision' : 'approved',
+            notes: $submission->validation_notes,
+            moduleName: $requirement?->module?->name
+        );
+
         $statusText = $submission->status === 'approved' ? 'disetujui' : 'diminta revisi';
 
         if ($request->expectsJson() || $request->ajax()) {

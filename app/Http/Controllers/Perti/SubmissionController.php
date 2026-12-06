@@ -61,6 +61,31 @@ class SubmissionController extends Controller
             'validated_by'     => auth()->id(),
         ]);
 
+        $submission->loadMissing(['requirement.module', 'user']);
+        $req = $submission->requirement;
+        $isRevision = $validated['status'] === 'revision';
+        $notifTitle = $isRevision
+            ? 'Perlu Revisi: ' . ($req?->title ?? 'Dokumen LED')
+            : 'Dokumen Disetujui: ' . ($req?->title ?? 'Dokumen LED');
+        $notifMsg = $isRevision
+            ? (auth()->user()->name . ' meminta revisi pada dokumen versi ' . $submission->version . '.')
+            : (auth()->user()->name . ' menyetujui dokumen versi ' . $submission->version . ' sebagai Sesuai.');
+        $targetUrl = $req
+            ? route('unit.submissions.module', ['module' => $req->module_id, 'tab' => 'led']) . '#req-' . $req->id
+            : route('dashboard');
+
+        app(\App\Services\NotificationDispatcher::class)->send(
+            recipient: $submission->user,
+            eventType: $isRevision ? 'revision' : 'approved',
+            title: $notifTitle,
+            message: $notifMsg,
+            url: $targetUrl,
+            actorName: auth()->user()->name,
+            statusBadge: $isRevision ? 'revision' : 'approved',
+            notes: $finalNotes,
+            moduleName: $req?->module?->name
+        );
+
         $statusLabel = $validated['status'] === 'approved' ? 'Sesuai' : 'Perlu Revisi';
 
         return redirect()->route('perti.submissions.view', $submission)->with('status', "Status validasi berhasil diperbarui: {$statusLabel}.");

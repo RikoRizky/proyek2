@@ -35,13 +35,6 @@
         </div>
     </x-slot>
 
-    @if (session('status'))
-        <div class="ui-alert-success mb-6">
-            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-xs font-bold">✓</span>
-            <span>{{ session('status') }}</span>
-        </div>
-    @endif
-
     @if (session('upload_partial_failure'))
         <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-950 ring-1 ring-amber-500/15">
             <p class="font-semibold">Beberapa berkas gagal diunggah</p>

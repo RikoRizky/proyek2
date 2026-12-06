@@ -116,6 +116,8 @@ class LkpsController extends Controller
             ]
         );
 
+        $this->notifyPertiLkpsUpdate($tableCode, $requirement, count($rows));
+
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -173,6 +175,8 @@ class LkpsController extends Controller
 
         $rowCount = count($parsed['table_rows'] ?? []);
 
+        $this->notifyPertiLkpsUpdate($tableCode, $requirement, $rowCount);
+
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -209,6 +213,30 @@ class LkpsController extends Controller
             $headers,
             $submission->table_rows,
             $submission->summary_data
+        );
+    }
+
+    private function notifyPertiLkpsUpdate(string $tableCode, ?Requirement $requirement, int $rowCount): void
+    {
+        $user = auth()->user();
+        $prodi = $user?->prodiProfile?->loadMissing('perti.user');
+        $pertiUser = $prodi?->perti?->user;
+
+        if (! $pertiUser || ! $prodi) {
+            return;
+        }
+
+        $requirement?->loadMissing('module');
+
+        app(\App\Services\NotificationDispatcher::class)->send(
+            recipient: $pertiUser,
+            eventType: 'lkps_submitted',
+            title: "Data Tabel LKPS {$tableCode} Diperbarui",
+            message: "{$user->name} menyimpan {$rowCount} baris data pada Tabel LKPS {$tableCode}.",
+            url: route('perti.prodis.lkps.viewer', [$prodi->id, $tableCode]),
+            actorName: $user->name,
+            statusBadge: 'info',
+            moduleName: $requirement?->module?->name
         );
     }
 }

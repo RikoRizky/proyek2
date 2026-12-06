@@ -30,35 +30,51 @@
 >
     {{-- Panel Pencarian & Filter Utama --}}
     <div class="ui-card p-5 space-y-4">
-        {{-- Input Search Bar Utama (Full Width, Bersih) --}}
-        <div class="relative">
-            <span style="left: 0.875rem;" class="pointer-events-none absolute inset-y-0 flex items-center text-slate-400">
-                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                </svg>
-            </span>
-            <input
-                id="unified-search-input"
-                type="text"
-                x-model="searchQuery"
-                placeholder="Ketik kriteria, nama berkas, data mahasiswa, data nilai, SK, atau kode tabel..."
-                style="padding-left: 2.5rem; padding-right: 2.25rem;"
-                class="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:ring-2 focus:ring-violet-500/20"
-                autofocus
-            />
-            <button
-                type="button"
-                x-show="searchQuery.length > 0"
-                @click="searchQuery = ''"
-                x-cloak
-                style="right: 0.75rem;"
-                class="absolute inset-y-0 flex items-center text-slate-400 hover:text-slate-600"
-                title="Bersihkan pencarian"
-            >
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                </svg>
-            </button>
+        {{-- Input Search Bar Utama + Pilihan Cakupan Pencarian --}}
+        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
+            <div class="relative flex-1">
+                <span style="left: 0.875rem;" class="pointer-events-none absolute inset-y-0 flex items-center text-slate-400">
+                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </span>
+                <input
+                    id="unified-search-input"
+                    type="text"
+                    x-model="searchQuery"
+                    :placeholder="searchPlaceholder"
+                    style="padding-left: 2.5rem; padding-right: 2.25rem;"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:ring-2 focus:ring-violet-500/20"
+                    autofocus
+                />
+                <button
+                    type="button"
+                    x-show="searchQuery.length > 0"
+                    @click="searchQuery = ''"
+                    x-cloak
+                    style="right: 0.75rem;"
+                    class="absolute inset-y-0 flex items-center text-slate-400 hover:text-slate-600"
+                    title="Bersihkan pencarian"
+                >
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="sm:w-56 shrink-0">
+                <select
+                    x-model="searchBy"
+                    aria-label="Cari berdasarkan"
+                    class="h-full w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 px-3 text-xs font-semibold text-slate-700 transition focus:border-violet-500 focus:bg-white focus:ring-2 focus:ring-violet-500/20"
+                >
+                    <option value="all">Cari di: Semua Kolom</option>
+                    <option value="title">Cari di: Judul Saja</option>
+                    <option value="filename">Cari di: Nama Berkas / Link</option>
+                    <option value="table_code">Cari di: Kode Tabel LKPS</option>
+                    <option value="description">Cari di: Deskripsi &amp; Catatan</option>
+                </select>
+            </div>
         </div>
 
         {{-- Baris Filter Dropdown --}}
@@ -371,10 +387,26 @@
         return {
             items: config.items || [],
             searchQuery: config.initialQuery || '',
+            searchBy: 'all',
             selectedType: 'all',
             selectedModule: 'all',
             selectedArchiveCategory: 'all',
             selectedStatus: 'all',
+
+            get searchPlaceholder() {
+                switch (this.searchBy) {
+                    case 'title':
+                        return 'Ketik judul dokumen, butir PPEPP, atau judul arsip...';
+                    case 'filename':
+                        return 'Ketik nama berkas (mis. SK, RPS, pdf, xlsx) atau nama link Drive...';
+                    case 'table_code':
+                        return 'Ketik kode tabel LKPS (mis. 1.A.1, 2.B.3)...';
+                    case 'description':
+                        return 'Ketik kata kunci pada deskripsi dokumen atau catatan revisi...';
+                    default:
+                        return 'Ketik kriteria, nama berkas, data mahasiswa, data nilai, SK, atau kode tabel...';
+                }
+            },
 
             normalize(str) {
                 return (str || '')
@@ -383,9 +415,28 @@
                     .trim();
             },
 
+            getSearchHaystack(item) {
+                switch (this.searchBy) {
+                    case 'title':
+                        return this.normalize(item.title);
+                    case 'filename': {
+                        const fileNames = (item.files || []).map(f => f.filename || '').join(' ');
+                        const linkNames = (item.drive_links || []).map(l => `${l.name || ''} ${l.url || ''}`).join(' ');
+                        return this.normalize(`${fileNames} ${linkNames}`);
+                    }
+                    case 'table_code':
+                        return this.normalize(item.table_code ? `Tabel ${item.table_code} ${item.table_code}` : '');
+                    case 'description':
+                        return this.normalize(`${item.description || ''} ${item.validation_notes || ''}`);
+                    default:
+                        return this.normalize(item.search_text);
+                }
+            },
+
             get hasActiveFilters() {
                 return Boolean(
                     this.searchQuery
+                    || this.searchBy !== 'all'
                     || this.selectedType !== 'all'
                     || this.selectedModule !== 'all'
                     || this.selectedArchiveCategory !== 'all'
@@ -397,13 +448,17 @@
                 const rawQ = this.normalize(this.searchQuery);
 
                 let targetKriteriaNum = null;
-                const kriteriaMatch = rawQ.match(/\b(?:kriteria|modul)\s*(\d+|vii|vi|iv|v|iii|ii|i)(?!\.\d+)\b/i);
-                if (kriteriaMatch) {
-                    const matchedVal = kriteriaMatch[1].toLowerCase();
-                    targetKriteriaNum = romanMap[matchedVal] || parseInt(matchedVal, 10);
+                if (this.searchBy === 'all') {
+                    const kriteriaMatch = rawQ.match(/\b(?:kriteria|modul)\s*(\d+|vii|vi|iv|v|iii|ii|i)(?!\.\d+)\b/i);
+                    if (kriteriaMatch) {
+                        const matchedVal = kriteriaMatch[1].toLowerCase();
+                        targetKriteriaNum = romanMap[matchedVal] || parseInt(matchedVal, 10);
+                    }
                 }
 
-                const cleanedQ = rawQ.replace(/\b(?:kriteria|modul)\s*(\d+|vii|vi|iv|v|iii|ii|i)(?!\.\d+)\b/gi, ' ').trim();
+                const cleanedQ = targetKriteriaNum !== null
+                    ? rawQ.replace(/\b(?:kriteria|modul)\s*(\d+|vii|vi|iv|v|iii|ii|i)(?!\.\d+)\b/gi, ' ').trim()
+                    : rawQ;
                 const queryWords = cleanedQ ? cleanedQ.split(/\s+/).filter(Boolean) : [];
 
                 return this.items.filter(item => {
@@ -440,7 +495,7 @@
                     }
 
                     if (queryWords.length > 0) {
-                        const haystack = this.normalize(item.search_text);
+                        const haystack = this.getSearchHaystack(item);
                         if (!queryWords.every(word => haystack.includes(word))) {
                             return false;
                         }
@@ -452,6 +507,7 @@
 
             resetFilters() {
                 this.searchQuery = '';
+                this.searchBy = 'all';
                 this.selectedType = 'all';
                 this.selectedModule = 'all';
                 this.selectedArchiveCategory = 'all';
