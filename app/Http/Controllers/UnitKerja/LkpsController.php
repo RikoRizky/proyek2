@@ -87,7 +87,11 @@ class LkpsController extends Controller
     {
         $userId = auth()->id();
         $rows = $request->input('rows', []);
-        $dynamicHeaders = $request->input('dynamic_headers', []);
+        $rawHeaders = $request->input('dynamic_headers', []);
+        $dynamicHeaders = array_values(array_map(
+            fn ($h) => $h === null ? '' : (string) $h,
+            is_array($rawHeaders) ? $rawHeaders : []
+        ));
         $summary = $request->input('summary_data', []);
         if (!is_array($summary)) {
             $summary = [];
@@ -95,6 +99,18 @@ class LkpsController extends Controller
         foreach (['header_structure', 'row_merges', 'has_total', 'total_label_col', 'sum_cols', 'note'] as $k) {
             if ($request->has($k) && !isset($summary[$k])) {
                 $summary[$k] = $request->input($k);
+            }
+        }
+        if (!empty($summary['header_structure']) && is_array($summary['header_structure'])) {
+            foreach ($summary['header_structure'] as $tierIdx => $tierCols) {
+                if (!is_array($tierCols)) {
+                    continue;
+                }
+                foreach ($tierCols as $colKey => $colDef) {
+                    if (is_array($colDef)) {
+                        $summary['header_structure'][$tierIdx][$colKey]['label'] = (string) ($colDef['label'] ?? '');
+                    }
+                }
             }
         }
         $tableName = $request->input('table_name', "Tabel {$tableCode}");

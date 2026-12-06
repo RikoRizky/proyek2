@@ -646,12 +646,12 @@
     };
 
     // Alpine component definition for LKPS Table Editor
-    function lkpsTableEditor(tableCode, initialHeaders, initialRows, initialSummary) {
+    function lkpsTableEditor(tableCode, initialHeaders, initialRows, initialSummary, userId = 0) {
         const schema = TABLE_SCHEMAS[tableCode] || null;
         const defaultHeaders = (schema && schema.leafHeaders) ? schema.leafHeaders : (DEFAULT_TABLE_TEMPLATES[tableCode] || ['Kolom 1', 'Kolom 2', 'Kolom 3']);
         let startHeaders = [];
         if (initialHeaders && Array.isArray(initialHeaders) && initialHeaders.length > 0) {
-            startHeaders = [...initialHeaders];
+            startHeaders = initialHeaders.map(h => (h === null || h === undefined) ? '' : String(h));
         } else {
             startHeaders = [...defaultHeaders];
         }
@@ -661,6 +661,15 @@
         let initHeaderStructure = null;
         if (initialSummary && initialSummary.header_structure && Array.isArray(initialSummary.header_structure) && initialSummary.header_structure.length >= 2) {
             initHeaderStructure = JSON.parse(JSON.stringify(initialSummary.header_structure));
+            initHeaderStructure.forEach(tier => {
+                if (Array.isArray(tier)) {
+                    tier.forEach(col => {
+                        if (col && (col.label === null || col.label === undefined)) {
+                            col.label = '';
+                        }
+                    });
+                }
+            });
         } else if (schema && schema.headerRows) {
             initHeaderStructure = JSON.parse(JSON.stringify(schema.headerRows));
         }
@@ -674,7 +683,7 @@
             if (startHeaders.length > coveredCols) {
                 for (let c = coveredCols; c < startHeaders.length; c++) {
                     initHeaderStructure[0].push({
-                        label: startHeaders[c] || ('Kolom ' + (c + 1)),
+                        label: (startHeaders[c] !== undefined && startHeaders[c] !== null) ? String(startHeaders[c]) : ('Kolom ' + (c + 1)),
                         rowspan: 2,
                         colIdx: c,
                         width: '170px'
@@ -748,8 +757,11 @@
             }
         }
 
+        const draftKey = 'siladata_lkps_draft_' + (userId || 'u') + '_' + tableCode;
+
         return {
             tableCode: tableCode,
+            draftStorageKey: draftKey,
             headers: startHeaders,
             rows: startRows,
             headerStructure: initHeaderStructure,
@@ -762,10 +774,47 @@
             saving: false,
             saveStatusMessage: '',
 
-            // Excel Active Cell & Formula Bar tracking
+            // Auto-save & Draft Recovery State
+            serverSnapshotStr: '',
+            hasUnsavedChanges: false,
+            pendingDraft: null,
+            lastAutoSavedLabel: '',
+            autoSaveTimer: null,
+            historyTimer: null,
+
+            // Undo / Redo History
+            undoStack: [],
+            redoStack: [],
+            lastHistorySnap: '',
+
+            // Excel Active Cell, Range Selection, Auto-Fill & Context Menu
             activeRow: 0,
             activeCol: 0,
             activeCellVal: '',
+            selStart: { r: 0, c: 0 },
+            selEnd: { r: 0, c: 0 },
+            selAnchorMin: null,
+            selAnchorMax: null,
+            dragOriginPoint: null,
+            dragMoved: false,
+            colDragOriginPoint: null,
+            colDragMoved: false,
+            isSelecting: false,
+            isFilling: false,
+            fillEndRow: null,
+            contextMenu: { show: false, x: 0, y: 0, r: 0, c: 0 },
+
+            // Excel Column Header Selection (Garis Biru di Pinggir) & Quick Merge
+            selectedHeaderCols: [],
+            colSelAnchor: null,
+            isSelectingCols: false,
+            colSelectStickyMode: false,
+            headerSubSelectOnly: false,
+            editingHeaderCol: null,
+            editingTier0GroupCol: null,
+            showQuickMergeModal: false,
+            quickMergeTitle: '',
+            colContextMenu: { show: false, x: 0, y: 0, cIdx: 0 },
 
             // Paste Assistant Modal State
             showPasteModal: false,
@@ -793,17 +842,239 @@
                     this.activeCellVal = this.rows[0].cells[0] || '';
                 }
                 this.syncHeaderStructure();
+
+                // Simpan snapshot awal server untuk mendeteksi perubahan belum disimpan
+                this.serverSnapshotStr = JSON.stringify(this.buildStateSnapshot());
+                this.lastHistorySnap = this.serverSnapshotStr;
+
+                // Periksa apakah ada pekerjaan belum tersimpan dari sesi sebelumnya
+                this.checkPendingDraft();
+
+                // Pantau perubahan seluruh data tabel untuk auto-save lokal real-time
+                this.$watch('rows', () => this.onDataMutated());
+                this.$watch('headers', () => this.onDataMutated());
+                this.$watch('headerStructure', () => this.onDataMutated());
+                this.$watch('columnGroups', () => this.onDataMutated());
+                this.$watch('rowMerges', () => this.onDataMutated());
+                this.$watch('hasTotal', () => this.onDataMutated());
+                this.$watch('sumCols', () => this.onDataMutated());
+                this.$watch('note', () => this.onDataMutated());
+
+                // Event listener global untuk drag selection, fill handle, context menu, beforeunload, & keyboard shortcuts
+                window.addEventListener('mouseup', () => this.onGlobalMouseUp());
+                window.addEventListener('blur', () => {
+                    this.isSelecting = false;
+                    this.isSelectingCols = false;
+                    this.isFilling = false;
+                    this.fillEndRow = null;
+                    this.dragOriginPoint = null;
+                    this.dragMoved = false;
+                    this.colDragOriginPoint = null;
+                    this.colDragMoved = false;
+                });
+                window.addEventListener('click', () => {
+                    this.contextMenu.show = false;
+                    this.colContextMenu.show = false;
+                });
+                window.addEventListener('beforeunload', (e) => {
+                    this.flushAutoSave();
+                    if (this.hasUnsavedChanges && !this.saving) {
+                        e.preventDefault();
+                        e.returnValue = '';
+                    }
+                });
+                window.addEventListener('pagehide', () => this.flushAutoSave());
+
+                window.addEventListener('lkps-restore-draft', () => this.restorePendingDraft());
+                window.addEventListener('lkps-discard-draft', () => this.discardPendingDraft());
+            },
+
+            buildStateSnapshot() {
+                return {
+                    headers: JSON.parse(JSON.stringify(this.headers)),
+                    rows: JSON.parse(JSON.stringify(this.rows)),
+                    headerStructure: this.headerStructure ? JSON.parse(JSON.stringify(this.headerStructure)) : null,
+                    columnGroups: JSON.parse(JSON.stringify(this.columnGroups || [])),
+                    rowMerges: JSON.parse(JSON.stringify(this.rowMerges || [])),
+                    hasTotal: Boolean(this.hasTotal),
+                    totalLabelCol: this.totalLabelCol,
+                    sumCols: JSON.parse(JSON.stringify(this.sumCols || [])),
+                    note: String(this.note || ''),
+                };
+            },
+
+            applyStateSnapshot(snap) {
+                if (!snap) return;
+                this.headers = JSON.parse(JSON.stringify(snap.headers || []));
+                this.rows = JSON.parse(JSON.stringify(snap.rows || []));
+                this.headerStructure = snap.headerStructure ? JSON.parse(JSON.stringify(snap.headerStructure)) : null;
+                this.columnGroups = JSON.parse(JSON.stringify(snap.columnGroups || []));
+                this.rowMerges = JSON.parse(JSON.stringify(snap.rowMerges || []));
+                this.hasTotal = Boolean(snap.hasTotal);
+                if (snap.totalLabelCol !== undefined) this.totalLabelCol = snap.totalLabelCol;
+                this.sumCols = JSON.parse(JSON.stringify(snap.sumCols || []));
+                this.note = String(snap.note || '');
+
+                if (this.tableCode === '2.B.1') {
+                    this.calcSummary2B1();
+                }
+
+                this.activeRow = Math.min(this.activeRow, Math.max(0, this.rows.length - 1));
+                this.activeCol = Math.min(this.activeCol, Math.max(0, this.headers.length - 1));
+                if (this.rows[this.activeRow] && this.rows[this.activeRow].cells) {
+                    this.activeCellVal = this.rows[this.activeRow].cells[this.activeCol] || '';
+                } else {
+                    this.activeCellVal = '';
+                }
+                this.lastHistorySnap = JSON.stringify(this.buildStateSnapshot());
+            },
+
+            onDataMutated() {
+                const currentSnap = JSON.stringify(this.buildStateSnapshot());
+                this.hasUnsavedChanges = (currentSnap !== this.serverSnapshotStr);
+
+                // Debounce auto-save ke localStorage
+                clearTimeout(this.autoSaveTimer);
+                this.autoSaveTimer = setTimeout(() => {
+                    this.flushAutoSave();
+                }, 250);
+
+                // Debounce pencatatan history untuk Undo/Redo
+                clearTimeout(this.historyTimer);
+                this.historyTimer = setTimeout(() => {
+                    this.recordHistorySnapshot();
+                }, 350);
+            },
+
+            recordHistorySnapshot() {
+                const currentSnap = JSON.stringify(this.buildStateSnapshot());
+                if (currentSnap === this.lastHistorySnap) return;
+                if (this.lastHistorySnap) {
+                    this.undoStack.push(this.lastHistorySnap);
+                    if (this.undoStack.length > 40) this.undoStack.shift();
+                    this.redoStack = [];
+                }
+                this.lastHistorySnap = currentSnap;
+            },
+
+            pushHistoryNow() {
+                clearTimeout(this.historyTimer);
+                this.recordHistorySnapshot();
+            },
+
+            undo() {
+                clearTimeout(this.historyTimer);
+                const currentSnap = JSON.stringify(this.buildStateSnapshot());
+                if (currentSnap !== this.lastHistorySnap && this.lastHistorySnap) {
+                    this.redoStack.push(currentSnap);
+                    this.applyStateSnapshot(JSON.parse(this.lastHistorySnap));
+                    this.saveStatusMessage = '↶ Undo dilakukan';
+                    setTimeout(() => { if (this.saveStatusMessage.includes('Undo')) this.saveStatusMessage = ''; }, 2000);
+                    return;
+                }
+                if (this.undoStack.length === 0) return;
+                const prev = this.undoStack.pop();
+                this.redoStack.push(currentSnap);
+                this.applyStateSnapshot(JSON.parse(prev));
+                this.saveStatusMessage = '↶ Undo dilakukan';
+                setTimeout(() => { if (this.saveStatusMessage.includes('Undo')) this.saveStatusMessage = ''; }, 2000);
+            },
+
+            redo() {
+                if (this.redoStack.length === 0) return;
+                const currentSnap = JSON.stringify(this.buildStateSnapshot());
+                this.undoStack.push(currentSnap);
+                const next = this.redoStack.pop();
+                this.applyStateSnapshot(JSON.parse(next));
+                this.saveStatusMessage = '↷ Redo dilakukan';
+                setTimeout(() => { if (this.saveStatusMessage.includes('Redo')) this.saveStatusMessage = ''; }, 2000);
+            },
+
+            flushAutoSave() {
+                try {
+                    const snap = this.buildStateSnapshot();
+                    const snapStr = JSON.stringify(snap);
+                    if (snapStr === this.serverSnapshotStr) {
+                        localStorage.removeItem(this.draftStorageKey);
+                        this.hasUnsavedChanges = false;
+                        this.lastAutoSavedLabel = '';
+                        return;
+                    }
+
+                    const now = new Date();
+                    const payload = {
+                        tableCode: this.tableCode,
+                        savedAt: now.toISOString(),
+                        savedTimeLabel: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                        savedDateLabel: now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+                        rowCount: this.rows.length,
+                        colCount: this.headers.length,
+                        state: snap,
+                    };
+                    localStorage.setItem(this.draftStorageKey, JSON.stringify(payload));
+                    this.lastAutoSavedLabel = payload.savedTimeLabel;
+                } catch (e) {}
+            },
+
+            checkPendingDraft() {
+                try {
+                    const raw = localStorage.getItem(this.draftStorageKey);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || !parsed.state) {
+                        localStorage.removeItem(this.draftStorageKey);
+                        return;
+                    }
+                    const draftSnapStr = JSON.stringify(parsed.state);
+                    if (draftSnapStr === this.serverSnapshotStr) {
+                        localStorage.removeItem(this.draftStorageKey);
+                        return;
+                    }
+                    this.pendingDraft = parsed;
+                    window.dispatchEvent(new CustomEvent('lkps-draft-available', {
+                        detail: {
+                            tableCode: this.tableCode,
+                            savedTimeLabel: parsed.savedTimeLabel || '',
+                            savedDateLabel: parsed.savedDateLabel || '',
+                            rowCount: parsed.rowCount || 0,
+                            colCount: parsed.colCount || 0,
+                        }
+                    }));
+                } catch (e) {
+                    localStorage.removeItem(this.draftStorageKey);
+                }
+            },
+
+            restorePendingDraft() {
+                if (!this.pendingDraft || !this.pendingDraft.state) return;
+                this.applyStateSnapshot(this.pendingDraft.state);
+                this.hasUnsavedChanges = true;
+                this.lastAutoSavedLabel = this.pendingDraft.savedTimeLabel || '';
+                this.pendingDraft = null;
+                window.dispatchEvent(new CustomEvent('lkps-draft-resolved', { detail: { restored: true } }));
+                this.saveStatusMessage = '✓ Pekerjaan sebelumnya berhasil dipulihkan! Jangan lupa klik Simpan Data.';
+                setTimeout(() => { if (this.saveStatusMessage.includes('dipulihkan')) this.saveStatusMessage = ''; }, 5000);
+            },
+
+            discardPendingDraft() {
+                try {
+                    localStorage.removeItem(this.draftStorageKey);
+                } catch (e) {}
+                this.pendingDraft = null;
+                this.hasUnsavedChanges = false;
+                this.lastAutoSavedLabel = '';
+                window.dispatchEvent(new CustomEvent('lkps-draft-resolved', { detail: { restored: false } }));
             },
 
             getCellColWidth(cIdx) {
                 if (this.headerStructure) {
                     if (this.headerStructure[1]) {
                         const sub = this.headerStructure[1].find(s => s.colIdx === cIdx);
-                        if (sub && sub.width) return 'min-width: ' + sub.width;
+                        if (sub && sub.width) return 'min-width: ' + sub.width + (String(sub.width).trim().endsWith(';') ? '' : ';');
                     }
                     if (this.headerStructure[0]) {
                         const top = this.headerStructure[0].find(t => t.colIdx === cIdx && (!t.colspan || t.colspan === 1));
-                        if (top && top.width) return 'min-width: ' + top.width;
+                        if (top && top.width) return 'min-width: ' + top.width + (String(top.width).trim().endsWith(';') ? '' : ';');
                     }
                 }
                 if (cIdx === 0 && (this.headers[0] === 'No' || this.headers[0] === 'No.')) {
@@ -843,7 +1114,7 @@
                 for (let cIdx = 0; cIdx < this.headers.length; cIdx++) {
                     if (!coveredColIndices.has(cIdx)) {
                         tier0.push({
-                            label: this.headers[cIdx] || ('Kolom ' + (cIdx + 1)),
+                            label: (this.headers[cIdx] !== undefined && this.headers[cIdx] !== null) ? String(this.headers[cIdx]) : ('Kolom ' + (cIdx + 1)),
                             rowspan: 2,
                             colIdx: cIdx,
                             width: (cIdx === 0 && (this.headers[0] === 'No' || this.headers[0] === 'No.')) ? '50px' : '170px'
@@ -854,15 +1125,737 @@
                 tier0.sort((a, b) => (a.colIdx || 0) - (b.colIdx || 0));
             },
 
-            // ── Active Cell Tracking & Formula Bar ──
+            // ── Active Cell Tracking, Range Selection & Formula Bar ──
             onCellFocus(r, c) {
                 this.activeRow = r;
                 this.activeCol = c;
+                const b = this.getSelectionBounds();
+                if (r < b.minR || r > b.maxR || c < b.minC || c > b.maxC) {
+                    this.isSelecting = false;
+                    this.isFilling = false;
+                    this.fillEndRow = null;
+                    const m = this.getCellRowMerge(r, c);
+                    const cellMaxR = m ? Number(m.endRow) : r;
+                    const cellMaxC = m ? Number(m.endCol !== undefined ? m.endCol : m.colIdx) : c;
+                    this.selStart = { r, c };
+                    this.selEnd = { r: cellMaxR, c: cellMaxC };
+                    this.selAnchorMin = { r, c };
+                    this.selAnchorMax = { r: cellMaxR, c: cellMaxC };
+                }
                 if (this.rows[r] && this.rows[r].cells) {
                     this.activeCellVal = this.rows[r].cells[c] || '';
                 } else {
                     this.activeCellVal = '';
                 }
+            },
+
+            onCellMouseDown(e, r, c) {
+                if (e.button === 2) return; // Abaikan klik kanan agar seleksi tidak hilang sebelum context menu
+                this.contextMenu.show = false;
+                this.colContextMenu.show = false;
+                this.editingHeaderCol = null;
+                if (this.selectedHeaderCols.length > 0 && !this.colSelectStickyMode) {
+                    this.clearHeaderSelection();
+                }
+
+                const m = this.getCellRowMerge(r, c);
+                const cellMaxR = m ? Number(m.endRow) : r;
+                const cellMaxC = m ? Number(m.endCol !== undefined ? m.endCol : m.colIdx) : c;
+
+                if (e.shiftKey) {
+                    e.preventDefault();
+                    const baseR = this.selStart ? this.selStart.r : this.activeRow;
+                    const baseC = this.selStart ? this.selStart.c : this.activeCol;
+                    this.selStart = { r: Math.min(baseR, r), c: Math.min(baseC, c) };
+                    this.selEnd = { r: Math.max(baseR, cellMaxR), c: Math.max(baseC, cellMaxC) };
+                    return;
+                }
+                this.activeRow = r;
+                this.activeCol = c;
+                this.activeCellVal = this.rows[r]?.cells?.[c] || '';
+                this.selAnchorMin = { r, c };
+                this.selAnchorMax = { r: cellMaxR, c: cellMaxC };
+                this.selStart = { r, c };
+                this.selEnd = { r: cellMaxR, c: cellMaxC };
+                this.dragOriginPoint = (e && typeof e.clientX === 'number') ? { x: e.clientX, y: e.clientY } : null;
+                this.dragMoved = false;
+                this.isSelecting = true;
+            },
+
+            onCellMouseEnter(eOrR, rOrC, maybeC) {
+                let e = null, r, c;
+                if (eOrR && typeof eOrR === 'object') {
+                    e = eOrR; r = rOrC; c = maybeC;
+                } else {
+                    r = eOrR; c = rOrC;
+                }
+                if (e && typeof e.buttons === 'number' && (e.buttons & 1) === 0) {
+                    this.isSelecting = false;
+                    this.dragOriginPoint = null;
+                    this.dragMoved = false;
+                    if (this.isFilling) {
+                        this.applyFillHandle();
+                        this.isFilling = false;
+                        this.fillEndRow = null;
+                    }
+                    return;
+                }
+                if (this.isSelecting) {
+                    if (e && typeof e.clientX === 'number' && this.dragOriginPoint && !this.dragMoved) {
+                        const dist = Math.hypot(e.clientX - this.dragOriginPoint.x, e.clientY - this.dragOriginPoint.y);
+                        if (dist < 4) return;
+                        this.dragMoved = true;
+                    }
+                    const m = this.getCellRowMerge(r, c);
+                    const targetMaxR = m ? m.endRow : r;
+                    const targetMaxC = m ? (m.endCol !== undefined ? m.endCol : m.colIdx) : c;
+                    const aMin = this.selAnchorMin || this.selStart;
+                    const aMax = this.selAnchorMax || this.selStart;
+                    this.selStart = { r: Math.min(aMin.r, r), c: Math.min(aMin.c, c) };
+                    this.selEnd = { r: Math.max(aMax.r, targetMaxR), c: Math.max(aMax.c, targetMaxC) };
+                } else if (this.isFilling) {
+                    this.fillEndRow = r;
+                }
+            },
+
+            onGlobalMouseUp() {
+                if (this.isSelecting) {
+                    this.isSelecting = false;
+                }
+                this.dragOriginPoint = null;
+                this.dragMoved = false;
+                if (this.isSelectingCols) {
+                    this.isSelectingCols = false;
+                }
+                this.colDragOriginPoint = null;
+                this.colDragMoved = false;
+                if (this.isFilling) {
+                    this.applyFillHandle();
+                    this.isFilling = false;
+                    this.fillEndRow = null;
+                }
+            },
+
+            // ── Excel-Style Header Column Selection (Garis Biru di Pinggir) & Quick Merge ──
+            isColHeaderSelected(cIdx) {
+                return this.selectedHeaderCols.includes(cIdx);
+            },
+
+            isTopHeaderRowColSelected(cIdx) {
+                return !this.headerSubSelectOnly && this.isColHeaderSelected(cIdx);
+            },
+
+            isColGroupSelected(col) {
+                const span = col?.colspan || 1;
+                if (span <= 1 || this.headerSubSelectOnly || col.colIdx === undefined) return false;
+                for (let i = col.colIdx; i < col.colIdx + span; i++) {
+                    if (!this.selectedHeaderCols.includes(i)) return false;
+                }
+                return true;
+            },
+
+            getSelectedSingleGroup() {
+                if (this.headerSubSelectOnly || this.selectedHeaderCols.length < 2 || !this.columnGroups || this.columnGroups.length === 0) {
+                    return null;
+                }
+                const minC = Math.min(...this.selectedHeaderCols);
+                const maxC = Math.max(...this.selectedHeaderCols);
+                const match = this.columnGroups.find(g => g.startCol === minC && g.endCol === maxC);
+                if (!match) return null;
+                return (this.selectedHeaderCols.length === (maxC - minC + 1)) ? match : null;
+            },
+
+            canQuickMergeSelectedHeaders() {
+                if (this.selectedHeaderCols.length < 2 || this.headerSubSelectOnly) return false;
+                return !this.getSelectedSingleGroup();
+            },
+
+            clearHeaderSelection() {
+                this.selectedHeaderCols = [];
+                this.colSelAnchor = null;
+                this.headerSubSelectOnly = false;
+            },
+
+            collapseGridSelectionToActive() {
+                if (this.rows.length === 0 || this.headers.length === 0) return;
+                const r = Math.min(Math.max(0, this.activeRow), this.rows.length - 1);
+                const c = Math.min(Math.max(0, this.activeCol), this.headers.length - 1);
+                const m = this.getCellRowMerge(r, c);
+                this.isSelecting = false;
+                this.isFilling = false;
+                this.fillEndRow = null;
+                this.selStart = { r, c };
+                this.selEnd = m
+                    ? { r: Number(m.endRow), c: m.endCol !== undefined ? Number(m.endCol) : Number(m.colIdx) }
+                    : { r, c };
+                this.selAnchorMin = { ...this.selStart };
+                this.selAnchorMax = { ...this.selEnd };
+            },
+
+            setHeaderRangeSelection(fromIdx, toIdx, expandGroups = true) {
+                let start = Math.min(fromIdx, toIdx);
+                let end = Math.max(fromIdx, toIdx);
+                if (expandGroups && this.columnGroups && this.columnGroups.length > 0) {
+                    let changed = true;
+                    while (changed) {
+                        changed = false;
+                        for (const g of this.columnGroups) {
+                            if (g.startCol <= end && g.endCol >= start) {
+                                if (g.startCol < start) { start = g.startCol; changed = true; }
+                                if (g.endCol > end) { end = g.endCol; changed = true; }
+                            }
+                        }
+                    }
+                }
+                const cols = [];
+                for (let i = start; i <= end; i++) {
+                    cols.push(i);
+                }
+                this.selectedHeaderCols = cols;
+            },
+
+            blurActiveCellInput() {
+                const active = document.activeElement;
+                if (active && active.tagName === 'INPUT' && active.id && (active.id.startsWith('cell-') || active.id.startsWith('header-input-') || active.id.startsWith('header-group-input-'))) {
+                    active.blur();
+                }
+            },
+
+            onColHeaderMouseDown(e, cIdx, span = 1, isSubHeader = false) {
+                if (e.button === 2) return;
+                if (this.editingHeaderCol === cIdx && isSubHeader) return;
+                if (span > 1 && this.editingTier0GroupCol === cIdx) return;
+
+                this.blurActiveCellInput();
+                this.collapseGridSelectionToActive();
+                this.colContextMenu.show = false;
+                this.contextMenu.show = false;
+                this.editingHeaderCol = null;
+                this.editingTier0GroupCol = null;
+
+                let grpStart = cIdx;
+                let grpEnd = cIdx;
+                if (!isSubHeader) {
+                    this.headerSubSelectOnly = false;
+                    if (span > 1) {
+                        grpStart = cIdx;
+                        grpEnd = cIdx + span - 1;
+                    } else {
+                        const gIdx = this.getColumnGroupAt(cIdx);
+                        if (gIdx > -1) {
+                            grpStart = this.columnGroups[gIdx].startCol;
+                            grpEnd = this.columnGroups[gIdx].endCol;
+                        }
+                    }
+                } else {
+                    this.headerSubSelectOnly = true;
+                }
+
+                if (e.shiftKey && this.colSelAnchor !== null) {
+                    e.preventDefault();
+                    this.setHeaderRangeSelection(this.colSelAnchor, grpEnd, !isSubHeader);
+                } else if (e.ctrlKey || e.metaKey || this.colSelectStickyMode) {
+                    e.preventDefault();
+                    let allPresent = true;
+                    for (let i = grpStart; i <= grpEnd; i++) {
+                        if (!this.selectedHeaderCols.includes(i)) {
+                            allPresent = false;
+                            break;
+                        }
+                    }
+                    if (allPresent) {
+                        this.selectedHeaderCols = this.selectedHeaderCols.filter(i => i < grpStart || i > grpEnd);
+                    } else {
+                        const nextSet = new Set(this.selectedHeaderCols);
+                        for (let i = grpStart; i <= grpEnd; i++) nextSet.add(i);
+                        this.selectedHeaderCols = Array.from(nextSet).sort((a, b) => a - b);
+                    }
+                    if (this.colSelAnchor === null) this.colSelAnchor = grpStart;
+                } else {
+                    e.preventDefault();
+                    this.colSelAnchor = grpStart;
+                    const cols = [];
+                    for (let i = grpStart; i <= grpEnd; i++) cols.push(i);
+                    this.selectedHeaderCols = cols;
+                    this.colDragOriginPoint = (e && typeof e.clientX === 'number') ? { x: e.clientX, y: e.clientY } : null;
+                    this.colDragMoved = false;
+                    this.isSelectingCols = true;
+                }
+            },
+
+            onColHeaderMouseEnter(eOrCIdx, cIdxOrSpan = 1, spanOrIsSub = false, maybeIsSub = false) {
+                let e = null, cIdx, span, isSubHeader;
+                if (eOrCIdx && typeof eOrCIdx === 'object') {
+                    e = eOrCIdx; cIdx = cIdxOrSpan; span = typeof spanOrIsSub === 'number' ? spanOrIsSub : 1; isSubHeader = Boolean(maybeIsSub);
+                } else {
+                    cIdx = eOrCIdx; span = typeof cIdxOrSpan === 'number' ? cIdxOrSpan : 1; isSubHeader = Boolean(spanOrIsSub);
+                }
+                if (e && typeof e.buttons === 'number' && (e.buttons & 1) === 0) {
+                    this.isSelectingCols = false;
+                    this.colDragOriginPoint = null;
+                    this.colDragMoved = false;
+                    return;
+                }
+                if (!this.isSelectingCols || this.colSelAnchor === null) return;
+                if (e && typeof e.clientX === 'number' && this.colDragOriginPoint && !this.colDragMoved) {
+                    const dist = Math.hypot(e.clientX - this.colDragOriginPoint.x, e.clientY - this.colDragOriginPoint.y);
+                    if (dist < 4) return;
+                    this.colDragMoved = true;
+                }
+                const targetIdx = span > 1 ? (cIdx + span - 1) : cIdx;
+                this.setHeaderRangeSelection(this.colSelAnchor, targetIdx, !this.headerSubSelectOnly && !isSubHeader);
+            },
+
+            toggleColHeaderSelect(e, cIdx, isSubHeader = false) {
+                e.stopPropagation();
+                e.preventDefault();
+                this.blurActiveCellInput();
+                this.collapseGridSelectionToActive();
+                this.editingHeaderCol = null;
+                this.editingTier0GroupCol = null;
+                this.headerSubSelectOnly = isSubHeader;
+                const pos = this.selectedHeaderCols.indexOf(cIdx);
+                if (pos > -1) {
+                    this.selectedHeaderCols.splice(pos, 1);
+                } else {
+                    this.selectedHeaderCols.push(cIdx);
+                    this.selectedHeaderCols.sort((a, b) => a - b);
+                }
+                if (this.colSelAnchor === null) this.colSelAnchor = cIdx;
+            },
+
+            toggleColGroupSelect(e, col) {
+                e.stopPropagation();
+                e.preventDefault();
+                this.blurActiveCellInput();
+                this.collapseGridSelectionToActive();
+                this.editingHeaderCol = null;
+                this.editingTier0GroupCol = null;
+                this.headerSubSelectOnly = false;
+                const start = col.colIdx;
+                const end = col.colIdx + (col.colspan || 1) - 1;
+                if (this.isColGroupSelected(col)) {
+                    this.selectedHeaderCols = this.selectedHeaderCols.filter(i => i < start || i > end);
+                } else {
+                    const nextSet = new Set(this.selectedHeaderCols);
+                    for (let i = start; i <= end; i++) nextSet.add(i);
+                    this.selectedHeaderCols = Array.from(nextSet).sort((a, b) => a - b);
+                    this.colSelAnchor = start;
+                }
+            },
+
+            startEditingHeaderCol(cIdx) {
+                this.blurActiveCellInput();
+                this.clearHeaderSelection();
+                this.editingHeaderCol = cIdx;
+                this.isSelectingCols = false;
+                this.$nextTick(() => {
+                    const el = document.getElementById('header-input-' + cIdx);
+                    if (el) {
+                        el.focus();
+                        el.select();
+                    }
+                });
+            },
+
+            startEditingTier0Group(col) {
+                if (!col || col.colIdx === undefined) return;
+                this.blurActiveCellInput();
+                this.clearHeaderSelection();
+                this.editingTier0GroupCol = col.colIdx;
+                this.isSelectingCols = false;
+                this.$nextTick(() => {
+                    const el = document.getElementById('header-group-input-' + col.colIdx);
+                    if (el) {
+                        el.focus();
+                        el.select();
+                    }
+                });
+            },
+
+            clearSubHeaderTitle(cIdx) {
+                this.pushHistoryNow();
+                if (this.headers[cIdx] !== undefined) {
+                    this.headers[cIdx] = '';
+                }
+                if (this.headerStructure && Array.isArray(this.headerStructure[1])) {
+                    const sub = this.headerStructure[1].find(s => s.colIdx === cIdx);
+                    if (sub) sub.label = '';
+                }
+                this.saveStatusMessage = '✓ Judul sub-kolom dikosongkan.';
+                setTimeout(() => { if (this.saveStatusMessage.includes('dikosongkan')) this.saveStatusMessage = ''; }, 2500);
+            },
+
+            finishEditingHeaderCol() {
+                this.editingHeaderCol = null;
+                this.syncHeaderStructure();
+            },
+
+            getColHeaderSelectionStyle(cIdx, isTopRow = false, isBottomRow = false, isSubColCell = false) {
+                if (this.headerSubSelectOnly && !isSubColCell) return '';
+                if (!this.isColHeaderSelected(cIdx)) return '';
+                const hasLeft = this.isColHeaderSelected(cIdx - 1);
+                const hasRight = this.isColHeaderSelected(cIdx + 1);
+                const shadows = [];
+                if (isTopRow) shadows.push('inset 0 2.5px 0 0 #2563eb');
+                if (isBottomRow) shadows.push('inset 0 -2.5px 0 0 #2563eb');
+                if (!hasLeft) shadows.push('inset 2.5px 0 0 0 #2563eb');
+                if (!hasRight) shadows.push('inset -2.5px 0 0 0 #2563eb');
+                return 'background-color: #dbeafe !important; box-shadow: ' + shadows.join(', ') + ';';
+            },
+
+            getColGroupHeaderSelectionStyle(col) {
+                if (!this.isColGroupSelected(col)) return '';
+                const span = col.colspan || 1;
+                const hasLeft = this.isColHeaderSelected(col.colIdx - 1) && !this.headerSubSelectOnly;
+                const hasRight = this.isColHeaderSelected(col.colIdx + span) && !this.headerSubSelectOnly;
+                const shadows = [];
+                if (!hasLeft) shadows.push('inset 2.5px 0 0 0 #2563eb');
+                if (!hasRight) shadows.push('inset -2.5px 0 0 0 #2563eb');
+                return 'background-color: #dbeafe !important;' + (shadows.length ? ' box-shadow: ' + shadows.join(', ') + ';' : '');
+            },
+
+            getCellStyle(rIdx, cIdx) {
+                if (this.isCellRowHidden(rIdx, cIdx)) {
+                    return 'display: none !important;';
+                }
+                return this.getCellColWidth(cIdx) + this.getCellSelectionStyle(rIdx, cIdx);
+            },
+
+            getCellSelectionStyle(rIdx, cIdx) {
+                const b = this.getSelectionBounds();
+                const m = this.getCellRowMerge(rIdx, cIdx);
+                const cellEndR = m ? Number(m.endRow) : rIdx;
+                const cellEndC = m ? Number(m.endCol !== undefined ? m.endCol : m.colIdx) : cIdx;
+
+                const inRange = rIdx <= b.maxR && cellEndR >= b.minR && cIdx <= b.maxC && cellEndC >= b.minC;
+                const isActive = (this.activeRow === rIdx && this.activeCol === cIdx);
+                if (!inRange) {
+                    return isActive ? 'position: relative; z-index: 8; box-shadow: inset 0 0 0 2px #059669; background-color: #ffffff;' : '';
+                }
+
+                const isSingle = (b.minR === rIdx && b.maxR === cellEndR && b.minC === cIdx && b.maxC === cellEndC);
+                if (isSingle) {
+                    return 'position: relative; z-index: 8; box-shadow: inset 0 0 0 2px #059669; background-color: #ffffff;';
+                }
+
+                const shadows = [];
+                if (rIdx <= b.minR) shadows.push('inset 0 2.5px 0 0 #2563eb');
+                if (cellEndR >= b.maxR) shadows.push('inset 0 -2.5px 0 0 #2563eb');
+                if (cIdx <= b.minC) shadows.push('inset 2.5px 0 0 0 #2563eb');
+                if (cellEndC >= b.maxC) shadows.push('inset -2.5px 0 0 0 #2563eb');
+                if (isActive) {
+                    return 'position: relative; z-index: 8; background-color: #ffffff; box-shadow: ' + shadows.join(', ') + ';';
+                }
+                return 'position: relative; z-index: 5; background-color: #eff6ff; box-shadow: ' + shadows.join(', ') + ';';
+            },
+
+            openQuickMergeModal() {
+                if (this.selectedHeaderCols.length < 2) {
+                    alert('Tandai minimal 2 judul kolom terlebih dahulu (klik & seret judul kolom atau klik penanda kolom).');
+                    return;
+                }
+                const sorted = [...this.selectedHeaderCols].sort((a, b) => a - b);
+                this.selectedColumnsToMerge = [];
+                for (let c = sorted[0]; c <= sorted[sorted.length - 1]; c++) {
+                    this.selectedColumnsToMerge.push(c);
+                }
+                this.quickMergeTitle = '';
+                this.showQuickMergeModal = true;
+                this.$nextTick(() => {
+                    const el = document.getElementById('quick-merge-title-input');
+                    if (el) el.focus();
+                });
+            },
+
+            confirmQuickMergeColumns() {
+                const title = (this.quickMergeTitle || '').trim();
+                if (!title) {
+                    alert('Masukkan nama judul gabungan kolom terlebih dahulu.');
+                    return;
+                }
+                this.pushHistoryNow();
+                this.mergeGroupTitle = title;
+                this.applyMultiColumnMerge();
+                this.showQuickMergeModal = false;
+                this.clearHeaderSelection();
+                this.colSelectStickyMode = false;
+                this.saveStatusMessage = `✓ ${this.selectedColumnsToMerge.length} kolom berhasil digabung di bawah "${title}".`;
+                setTimeout(() => { if (this.saveStatusMessage.includes('digabung')) this.saveStatusMessage = ''; }, 3500);
+            },
+
+            getColumnGroupAt(cIdx) {
+                if (!this.columnGroups || this.columnGroups.length === 0) return -1;
+                return this.columnGroups.findIndex(g => cIdx >= g.startCol && cIdx <= g.endCol);
+            },
+
+            insertColumnAt(targetIdx, position = 'right') {
+                this.pushHistoryNow();
+                const insertIdx = position === 'left' ? targetIdx : targetIdx + 1;
+                const newName = 'Kolom ' + (this.headers.length + 1);
+                this.headers.splice(insertIdx, 0, newName);
+                this.rows.forEach(r => {
+                    if (!r.cells) r.cells = [];
+                    r.cells.splice(insertIdx, 0, '');
+                });
+                this.rowMerges.forEach(m => {
+                    if (m.colIdx >= insertIdx) m.colIdx += 1;
+                });
+                if (this.columnGroups && this.columnGroups.length > 0) {
+                    this.columnGroups.forEach(g => {
+                        if (insertIdx <= g.startCol) {
+                            g.startCol++;
+                            g.endCol++;
+                        } else if (insertIdx <= g.endCol) {
+                            g.endCol++;
+                        }
+                    });
+                }
+                this.syncHeaderStructure();
+                this.clearHeaderSelection();
+                this.startEditingHeaderCol(insertIdx);
+                this.saveStatusMessage = `✓ Kolom baru disisipkan.`;
+                setTimeout(() => { if (this.saveStatusMessage.includes('disisipkan')) this.saveStatusMessage = ''; }, 2500);
+            },
+
+            openColContextMenu(e, cIdx) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!this.isColHeaderSelected(cIdx)) {
+                    this.selectedHeaderCols = [cIdx];
+                    this.colSelAnchor = cIdx;
+                }
+                const menuW = 230;
+                const menuH = 240;
+                const x = Math.min(e.clientX, window.innerWidth - menuW - 12);
+                const y = Math.min(e.clientY, window.innerHeight - menuH - 12);
+                this.colContextMenu = { show: true, x: Math.max(8, x), y: Math.max(8, y), cIdx };
+            },
+
+            getSelectionBounds() {
+                const r1 = this.selStart?.r ?? this.activeRow ?? 0;
+                const c1 = this.selStart?.c ?? this.activeCol ?? 0;
+                const r2 = this.selEnd?.r ?? r1;
+                const c2 = this.selEnd?.c ?? c1;
+                return {
+                    minR: Math.min(r1, r2),
+                    maxR: Math.max(r1, r2),
+                    minC: Math.min(c1, c2),
+                    maxC: Math.max(c1, c2),
+                };
+            },
+
+            isCellSelected(r, c) {
+                const b = this.getSelectionBounds();
+                return r >= b.minR && r <= b.maxR && c >= b.minC && c <= b.maxC;
+            },
+
+            isSingleMergedCellSelected() {
+                const b = this.getSelectionBounds();
+                const exactSingle = this.getCellRowMerge(b.minR, b.minC);
+                if (!exactSingle) return false;
+                const endC = exactSingle.endCol !== undefined ? Number(exactSingle.endCol) : Number(exactSingle.colIdx);
+                return Number(exactSingle.endRow) === b.maxR && endC === b.maxC;
+            },
+
+            isMultiCellSelected() {
+                const b = this.getSelectionBounds();
+                if (b.minR === b.maxR && b.minC === b.maxC) return false;
+                return !this.isSingleMergedCellSelected();
+            },
+
+            getSelectionStats() {
+                const b = this.getSelectionBounds();
+                let count = 0;
+                let numericCount = 0;
+                let sum = 0;
+                for (let r = b.minR; r <= b.maxR; r++) {
+                    const row = this.rows[r];
+                    if (!row || !row.cells) continue;
+                    for (let c = b.minC; c <= b.maxC; c++) {
+                        const raw = String(row.cells[c] ?? '').trim();
+                        if (raw !== '') {
+                            count++;
+                            const cleaned = raw.replace(/\s+/g, '').replace(/,/g, '.');
+                            const num = Number(cleaned);
+                            if (!isNaN(num) && cleaned !== '') {
+                                numericCount++;
+                                sum += num;
+                            }
+                        }
+                    }
+                }
+                const avg = numericCount > 0 ? (sum / numericCount) : 0;
+                return {
+                    totalCells: (b.maxR - b.minR + 1) * (b.maxC - b.minC + 1),
+                    filledCount: count,
+                    numericCount,
+                    sum: Number.isInteger(sum) ? sum : Number(sum.toFixed(2)),
+                    avg: Number.isInteger(avg) ? avg : Number(avg.toFixed(2)),
+                };
+            },
+
+            selectColumn(cIdx) {
+                if (this.rows.length === 0) return;
+                this.blurActiveCellInput();
+                this.clearHeaderSelection();
+                this.activeRow = 0;
+                this.activeCol = cIdx;
+                this.selStart = { r: 0, c: cIdx };
+                this.selEnd = { r: this.rows.length - 1, c: cIdx };
+                this.activeCellVal = this.rows[0]?.cells?.[cIdx] || '';
+            },
+
+            selectRow(rIdx) {
+                if (this.headers.length === 0) return;
+                this.blurActiveCellInput();
+                this.clearHeaderSelection();
+                this.activeRow = rIdx;
+                this.activeCol = 0;
+                this.selStart = { r: rIdx, c: 0 };
+                this.selEnd = { r: rIdx, c: this.headers.length - 1 };
+                this.activeCellVal = this.rows[rIdx]?.cells?.[0] || '';
+            },
+
+            startFillHandle(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.isFilling = true;
+                this.fillEndRow = this.activeRow;
+            },
+
+            isFillPreviewCell(rIdx, cIdx) {
+                if (!this.isFilling || this.fillEndRow === null) return false;
+                const b = this.getSelectionBounds();
+                if (cIdx < b.minC || cIdx > b.maxC) return false;
+                return rIdx > b.maxR && rIdx <= this.fillEndRow;
+            },
+
+            applyFillHandle() {
+                if (this.fillEndRow === null) return;
+                const b = this.getSelectionBounds();
+                if (this.fillEndRow <= b.maxR) return;
+                this.pushHistoryNow();
+
+                for (let c = b.minC; c <= b.maxC; c++) {
+                    const sourceVals = [];
+                    for (let r = b.minR; r <= b.maxR; r++) {
+                        sourceVals.push(this.rows[r]?.cells?.[c] ?? '');
+                    }
+
+                    // Deteksi pola angka berurutan (misal 1, 2 -> lanjutkan 3, 4, 5)
+                    let isNumericSeq = false;
+                    let step = 1;
+                    if (sourceVals.length >= 2 && sourceVals.every(v => /^\s*-?\d+\s*$/.test(String(v)))) {
+                        const nums = sourceVals.map(v => parseInt(String(v).trim(), 10));
+                        const diff = nums[1] - nums[0];
+                        if (nums.every((n, idx) => idx === 0 || (n - nums[idx - 1]) === diff)) {
+                            isNumericSeq = true;
+                            step = diff;
+                        }
+                    }
+
+                    for (let targetR = b.maxR + 1; targetR <= this.fillEndRow; targetR++) {
+                        if (!this.rows[targetR]) continue;
+                        if (!this.rows[targetR].cells) this.rows[targetR].cells = this.headers.map(() => '');
+                        const offset = targetR - b.maxR;
+                        if (isNumericSeq) {
+                            const lastNum = parseInt(String(sourceVals[sourceVals.length - 1]).trim(), 10);
+                            this.rows[targetR].cells[c] = String(lastNum + (step * offset));
+                        } else {
+                            this.rows[targetR].cells[c] = sourceVals[(offset - 1) % sourceVals.length];
+                        }
+                    }
+                }
+
+                this.selEnd = { r: this.fillEndRow, c: b.maxC };
+                this.saveStatusMessage = '✓ Isian otomatis (Auto-Fill) diterapkan.';
+                setTimeout(() => { if (this.saveStatusMessage.includes('Auto-Fill')) this.saveStatusMessage = ''; }, 2500);
+            },
+
+            async copySelection(copyAll = false) {
+                let minR, maxR, minC, maxC;
+                if (copyAll) {
+                    minR = 0;
+                    maxR = Math.max(0, this.rows.length - 1);
+                    minC = 0;
+                    maxC = Math.max(0, this.headers.length - 1);
+                } else {
+                    const b = this.getSelectionBounds();
+                    minR = b.minR; maxR = b.maxR; minC = b.minC; maxC = b.maxC;
+                }
+
+                const lines = [];
+                if (copyAll) {
+                    lines.push(this.headers.join('\t'));
+                }
+                for (let r = minR; r <= maxR; r++) {
+                    const row = this.rows[r];
+                    if (!row || !row.cells) continue;
+                    const rowVals = [];
+                    for (let c = minC; c <= maxC; c++) {
+                        let val = String(row.cells[c] ?? '');
+                        if (val.includes('\t') || val.includes('\n') || val.includes('"')) {
+                            val = '"' + val.replace(/"/g, '""') + '"';
+                        }
+                        rowVals.push(val);
+                    }
+                    lines.push(rowVals.join('\t'));
+                }
+
+                const tsv = lines.join('\n');
+                try {
+                    await navigator.clipboard.writeText(tsv);
+                    const cellCount = (maxR - minR + 1) * (maxC - minC + 1);
+                    this.saveStatusMessage = copyAll
+                        ? `✓ Seluruh tabel (${this.rows.length} baris) disalin ke clipboard!`
+                        : `✓ ${cellCount} sel disalin! Bisa langsung di-paste ke Excel atau sel lain.`;
+                    setTimeout(() => { if (this.saveStatusMessage.includes('disalin')) this.saveStatusMessage = ''; }, 3000);
+                } catch (err) {
+                    this.saveStatusMessage = 'Gagal menyalin ke clipboard browser.';
+                }
+            },
+
+            clearSelectedCells() {
+                this.pushHistoryNow();
+                const b = this.getSelectionBounds();
+                for (let r = b.minR; r <= b.maxR; r++) {
+                    if (!this.rows[r]) continue;
+                    if (!this.rows[r].cells) this.rows[r].cells = this.headers.map(() => '');
+                    for (let c = b.minC; c <= b.maxC; c++) {
+                        this.rows[r].cells[c] = '';
+                    }
+                }
+                this.activeCellVal = '';
+                this.saveStatusMessage = '✓ Sel terpilih dikosongkan.';
+                setTimeout(() => { if (this.saveStatusMessage.includes('dikosongkan')) this.saveStatusMessage = ''; }, 2000);
+            },
+
+            duplicateRow(index) {
+                this.pushHistoryNow();
+                const source = this.rows[index];
+                if (!source) return;
+                const cloned = JSON.parse(JSON.stringify(source));
+                delete cloned.is_total;
+                this.rows.splice(index + 1, 0, cloned);
+                this.saveStatusMessage = `✓ Baris ${index + 1} berhasil diduplikat.`;
+                setTimeout(() => { if (this.saveStatusMessage.includes('diduplikat')) this.saveStatusMessage = ''; }, 2500);
+            },
+
+            openContextMenu(e, r, c) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!this.isCellSelected(r, c)) {
+                    this.activeRow = r;
+                    this.activeCol = c;
+                    this.selStart = { r, c };
+                    this.selEnd = { r, c };
+                }
+                const menuW = 210;
+                const menuH = 240;
+                const x = Math.min(e.clientX, window.innerWidth - menuW - 12);
+                const y = Math.min(e.clientY, window.innerHeight - menuH - 12);
+                this.contextMenu = { show: true, x: Math.max(8, x), y: Math.max(8, y), r, c };
             },
 
             updateActiveCellValue(val) {
@@ -872,6 +1865,10 @@
                         this.rows[this.activeRow].cells = this.headers.map(() => '');
                     }
                     this.rows[this.activeRow].cells[this.activeCol] = val;
+                    const mergeAnchor = this.getCellRowMerge(this.activeRow, this.activeCol);
+                    if (mergeAnchor) {
+                        mergeAnchor.value = val;
+                    }
                 }
             },
 
@@ -886,25 +1883,48 @@
             },
 
             getActiveCellCoord() {
-                const colLetter = this.getColLetter(this.activeCol);
-                const rowNum = this.activeRow + 1;
-                return colLetter + rowNum;
+                const b = this.getSelectionBounds();
+                const startCoord = this.getColLetter(b.minC) + (b.minR + 1);
+                if ((b.minR !== b.maxR || b.minC !== b.maxC) && !this.isSingleMergedCellSelected()) {
+                    return startCoord + ':' + this.getColLetter(b.maxC) + (b.maxR + 1);
+                }
+                return startCoord;
             },
 
             getActiveColName() {
                 const colLetter = this.getColLetter(this.activeCol);
-                const name = this.headers[this.activeCol] || ('Kolom ' + (this.activeCol + 1));
+                const raw = this.headers[this.activeCol];
+                if (raw === '') return colLetter;
+                const name = (raw !== undefined && raw !== null) ? raw : ('Kolom ' + (this.activeCol + 1));
                 return `${colLetter}: ${name}`;
             },
 
-            focusCell(r, c) {
+            focusCell(r, c, preserveSelection = false, selectAllText = true) {
                 if (r < 0) r = 0;
                 if (r >= this.rows.length) r = this.rows.length - 1;
                 if (c < 0) c = 0;
                 if (c >= this.headers.length) c = this.headers.length - 1;
 
+                const covering = this.getMergeCoveringCell(r, c);
+                if (covering && !preserveSelection) {
+                    r = Number(covering.startRow);
+                    c = Number(covering.colIdx);
+                }
+
                 this.activeRow = r;
                 this.activeCol = c;
+                if (!preserveSelection) {
+                    const m = this.getCellRowMerge(r, c);
+                    const cellMaxR = m ? Number(m.endRow) : r;
+                    const cellMaxC = m ? Number(m.endCol !== undefined ? m.endCol : m.colIdx) : c;
+                    this.selStart = { r, c };
+                    this.selEnd = { r: cellMaxR, c: cellMaxC };
+                } else {
+                    const endR = covering ? Math.max(r, Number(covering.endRow)) : r;
+                    const endC = covering ? Math.max(c, Number(covering.endCol !== undefined ? covering.endCol : covering.colIdx)) : c;
+                    this.selEnd = { r: endR, c: endC };
+                }
+
                 if (this.rows[r] && this.rows[r].cells) {
                     this.activeCellVal = this.rows[r].cells[c] || '';
                 }
@@ -913,7 +1933,12 @@
                     const el = document.getElementById(`cell-${r}-${c}`);
                     if (el) {
                         el.focus();
-                        el.select();
+                        if (selectAllText && !preserveSelection) {
+                            el.select();
+                        } else if (!selectAllText) {
+                            const len = el.value.length;
+                            el.setSelectionRange(len, len);
+                        }
                         el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
                     }
                 });
@@ -921,6 +1946,52 @@
 
             // ── Full Excel Keyboard Navigation ──
             handleKeyNavigation(e, rIdx, cIdx) {
+                const isMod = e.ctrlKey || e.metaKey;
+
+                if (isMod && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    this.saveTableData();
+                    return;
+                }
+
+                if (isMod && e.key.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    if (e.shiftKey) {
+                        this.redo();
+                    } else {
+                        this.undo();
+                    }
+                    return;
+                }
+
+                if (isMod && e.key.toLowerCase() === 'y') {
+                    e.preventDefault();
+                    this.redo();
+                    return;
+                }
+
+                if (isMod && e.key.toLowerCase() === 'c' && this.isMultiCellSelected()) {
+                    e.preventDefault();
+                    this.copySelection(false);
+                    return;
+                }
+
+                if ((e.key === 'Delete' || e.key === 'Backspace') && this.isMultiCellSelected()) {
+                    e.preventDefault();
+                    this.clearSelectedCells();
+                    return;
+                }
+
+                if (e.key === 'F2') {
+                    e.preventDefault();
+                    const el = e.target;
+                    if (el) {
+                        const len = el.value.length;
+                        el.setSelectionRange(len, len);
+                    }
+                    return;
+                }
+
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     if (e.shiftKey) {
@@ -928,13 +1999,15 @@
                         if (rIdx > 0) this.focusCell(rIdx - 1, cIdx);
                     } else {
                         // Enter: Move Down (Auto-add row if at bottom, just like Excel!)
-                        const nextR = rIdx + 1;
+                        const curMerge = this.getCellRowMerge(rIdx, cIdx);
+                        const nextR = curMerge ? Number(curMerge.endRow) + 1 : rIdx + 1;
                         if (nextR >= this.rows.length) {
                             this.addRow();
                         }
                         this.focusCell(nextR, cIdx);
                     }
                 } else if (e.key === 'Tab') {
+                    const curMerge = this.getCellRowMerge(rIdx, cIdx);
                     if (e.shiftKey) {
                         // Shift + Tab: Move Left
                         if (cIdx > 0) {
@@ -946,12 +2019,13 @@
                         }
                     } else {
                         // Tab: Move Right (Wrap to next row if at end)
-                        if (cIdx + 1 < this.headers.length) {
+                        const nextC = (curMerge && curMerge.endCol !== undefined ? Number(curMerge.endCol) : cIdx) + 1;
+                        if (nextC < this.headers.length) {
                             e.preventDefault();
-                            this.focusCell(rIdx, cIdx + 1);
+                            this.focusCell(rIdx, nextC);
                         } else {
                             e.preventDefault();
-                            const nextR = rIdx + 1;
+                            const nextR = curMerge ? Number(curMerge.endRow) + 1 : rIdx + 1;
                             if (nextR >= this.rows.length) {
                                 this.addRow();
                             }
@@ -960,32 +2034,65 @@
                     }
                 } else if (e.key === 'ArrowDown') {
                     e.preventDefault();
-                    const nextR = rIdx + 1;
+                    const curMerge = !e.shiftKey ? this.getCellRowMerge(rIdx, cIdx) : null;
+                    const baseR = e.shiftKey ? this.selEnd.r : (curMerge ? Number(curMerge.endRow) : rIdx);
+                    const baseC = e.shiftKey ? this.selEnd.c : cIdx;
+                    const nextR = baseR + 1;
                     if (nextR < this.rows.length) {
-                        this.focusCell(nextR, cIdx);
+                        this.focusCell(nextR, baseC, e.shiftKey);
                     }
                 } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
-                    if (rIdx > 0) {
-                        this.focusCell(rIdx - 1, cIdx);
+                    const baseR = e.shiftKey ? this.selEnd.r : rIdx;
+                    const baseC = e.shiftKey ? this.selEnd.c : cIdx;
+                    if (baseR > 0) {
+                        this.focusCell(baseR - 1, baseC, e.shiftKey);
                     }
                 } else if (e.key === 'ArrowRight') {
+                    if (e.shiftKey) {
+                        e.preventDefault();
+                        const nextC = this.selEnd.c + 1;
+                        if (nextC < this.headers.length) {
+                            this.focusCell(this.selEnd.r, nextC, true);
+                        }
+                        return;
+                    }
                     const input = e.target;
-                    if (input && (input.selectionStart === input.value.length && input.selectionEnd === input.value.length)) {
-                        if (cIdx + 1 < this.headers.length) {
+                    if (input && (input.selectionStart === input.value.length && input.selectionEnd === input.value.length || (input.selectionStart === 0 && input.selectionEnd === input.value.length))) {
+                        const curMerge = this.getCellRowMerge(rIdx, cIdx);
+                        const nextC = (curMerge && curMerge.endCol !== undefined ? Number(curMerge.endCol) : cIdx) + 1;
+                        if (nextC < this.headers.length) {
                             e.preventDefault();
-                            this.focusCell(rIdx, cIdx + 1);
+                            this.focusCell(rIdx, nextC);
                         }
                     }
                 } else if (e.key === 'ArrowLeft') {
+                    if (e.shiftKey) {
+                        e.preventDefault();
+                        const prevC = this.selEnd.c - 1;
+                        if (prevC >= 0) {
+                            this.focusCell(this.selEnd.r, prevC, true);
+                        }
+                        return;
+                    }
                     const input = e.target;
-                    if (input && (input.selectionStart === 0 && input.selectionEnd === 0)) {
+                    if (input && ((input.selectionStart === 0 && input.selectionEnd === 0) || (input.selectionStart === 0 && input.selectionEnd === input.value.length))) {
                         if (cIdx > 0) {
                             e.preventDefault();
                             this.focusCell(rIdx, cIdx - 1);
                         }
                     }
                 } else if (e.key === 'Escape') {
+                    const m = this.getCellRowMerge(rIdx, cIdx);
+                    const cellMaxR = m ? Number(m.endRow) : rIdx;
+                    const cellMaxC = m ? Number(m.endCol !== undefined ? m.endCol : m.colIdx) : cIdx;
+                    this.isSelecting = false;
+                    this.isFilling = false;
+                    this.selStart = { r: rIdx, c: cIdx };
+                    this.selEnd = { r: cellMaxR, c: cellMaxC };
+                    this.clearHeaderSelection();
+                    this.contextMenu.show = false;
+                    this.colContextMenu.show = false;
                     if (e.target) e.target.blur();
                 }
             },
@@ -1266,15 +2373,23 @@
 
             removeRow(index) {
                 this.rows.splice(index, 1);
-                // Adjust row merges
-                this.rowMerges = this.rowMerges.filter(m => !(m.startRow <= index && m.endRow >= index && m.rowspan <= 2));
+                // Adjust 2D cell merges
+                this.rowMerges = this.rowMerges.filter(m => {
+                    if (m.startRow <= index && m.endRow >= index) {
+                        const rSpan = m.rowspan || (m.endRow - m.startRow + 1);
+                        const cSpan = m.colspan || 1;
+                        if (rSpan <= 1) return false;
+                        if (rSpan <= 2 && cSpan <= 1) return false;
+                    }
+                    return true;
+                });
                 this.rowMerges.forEach(m => {
                     if (m.startRow > index) {
                         m.startRow -= 1;
                         m.endRow -= 1;
                     } else if (m.startRow <= index && m.endRow >= index) {
                         m.endRow -= 1;
-                        m.rowspan -= 1;
+                        m.rowspan = Math.max(1, (m.rowspan || 1) - 1);
                     }
                 });
 
@@ -1286,7 +2401,14 @@
             setCellVal(row, cIdx, val) {
                 if (!row.cells) row.cells = [];
                 row.cells[cIdx] = val;
-                if (this.activeRow === this.rows.indexOf(row) && this.activeCol === cIdx) {
+                const rIdx = this.rows.indexOf(row);
+                if (rIdx > -1) {
+                    const mergeAnchor = this.getCellRowMerge(rIdx, cIdx);
+                    if (mergeAnchor) {
+                        mergeAnchor.value = val;
+                    }
+                }
+                if (this.activeRow === rIdx && this.activeCol === cIdx) {
                     this.activeCellVal = val;
                 }
             },
@@ -1389,10 +2511,26 @@
                         r.cells.splice(index, 1);
                     }
                 });
-                this.rowMerges = this.rowMerges.filter(m => m.colIdx !== index);
+                this.rowMerges = this.rowMerges.filter(m => {
+                    const startC = Number(m.colIdx);
+                    const endC = m.endCol !== undefined ? Number(m.endCol) : startC;
+                    const rSpan = m.rowspan || (m.endRow - m.startRow + 1);
+                    if (index >= startC && index <= endC) {
+                        const newCSpan = (endC - startC);
+                        if (newCSpan <= 0) return false;
+                        if (newCSpan === 1 && rSpan <= 1) return false;
+                    }
+                    return true;
+                });
                 this.rowMerges.forEach(m => {
-                    if (m.colIdx > index) {
+                    const startC = Number(m.colIdx);
+                    const endC = m.endCol !== undefined ? Number(m.endCol) : startC;
+                    if (startC > index) {
                         m.colIdx -= 1;
+                        if (m.endCol !== undefined) m.endCol -= 1;
+                    } else if (index >= startC && index <= endC) {
+                        if (m.endCol !== undefined) m.endCol -= 1;
+                        m.colspan = Math.max(1, (m.colspan || 1) - 1);
                     }
                 });
 
@@ -1407,14 +2545,54 @@
                             }
                         });
                         this.columnGroups = this.columnGroups.filter(g => g.startCol < g.endCol);
-                        this.syncHeaderStructure();
+                        this.rebuildHeaderStructure();
                     } else {
-                        this.headerStructure[0] = (this.headerStructure[0] || []).filter(c => c.colIdx !== index);
-                        this.headerStructure[0].forEach(c => {
-                            if (c.colIdx > index) c.colIdx--;
+                        const dissolvedSingleCols = new Set();
+                        const nextTier0 = [];
+                        (this.headerStructure[0] || []).forEach(c => {
+                            const start = c.colIdx !== undefined ? c.colIdx : 0;
+                            const span = c.colspan || 1;
+                            const end = start + span - 1;
+                            if (index >= start && index <= end) {
+                                const newSpan = span - 1;
+                                if (newSpan >= 2) {
+                                    nextTier0.push({ ...c, colspan: newSpan });
+                                } else if (newSpan === 1 && span > 1) {
+                                    const remOldIdx = (index === start) ? start + 1 : start;
+                                    const remNewIdx = remOldIdx > index ? remOldIdx - 1 : remOldIdx;
+                                    dissolvedSingleCols.add(remOldIdx);
+                                    nextTier0.push({
+                                        label: this.headers[remNewIdx] || c.label,
+                                        rowspan: 2,
+                                        colIdx: remNewIdx,
+                                        width: c.width || '170px'
+                                    });
+                                }
+                            } else {
+                                nextTier0.push({ ...c, colIdx: start > index ? start - 1 : start });
+                            }
                         });
-                        this.syncHeaderStructure();
+                        const nextTier1 = (this.headerStructure[1] || [])
+                            .filter(s => s.colIdx !== index && !dissolvedSingleCols.has(s.colIdx))
+                            .map(s => ({ ...s, colIdx: s.colIdx > index ? s.colIdx - 1 : s.colIdx }));
+                        if (nextTier1.length === 0) {
+                            this.headerStructure = null;
+                        } else {
+                            this.headerStructure = [nextTier0, nextTier1];
+                            this.syncHeaderStructure();
+                        }
                     }
+                }
+
+                this.clearHeaderSelection();
+                this.editingHeaderCol = null;
+                this.editingTier0GroupCol = null;
+                this.activeCol = Math.min(this.activeCol, Math.max(0, this.headers.length - 1));
+                this.collapseGridSelectionToActive();
+                if (this.rows[this.activeRow] && this.rows[this.activeRow].cells) {
+                    this.activeCellVal = this.rows[this.activeRow].cells[this.activeCol] || '';
+                } else {
+                    this.activeCellVal = '';
                 }
 
                 this.saveStatusMessage = `✓ Kolom "${colName}" dihapus.`;
@@ -1423,12 +2601,34 @@
 
             // ── Interactive Merge Columns & Rows Feature ──
             openMergeModal(defaultTab = 'rows') {
+                const b = this.getSelectionBounds();
                 this.mergeTab = defaultTab;
                 this.mergeGroupTitle = '';
-                this.selectedColumnsToMerge = [];
-                this.rowMergeColIdx = 0;
-                this.selectedRowsToMerge = [];
-                this.rowMergeValue = '';
+
+                if (this.selectedHeaderCols.length >= 2) {
+                    const sortedCols = [...this.selectedHeaderCols].sort((a, b) => a - b);
+                    const cols = [];
+                    for (let c = sortedCols[0]; c <= sortedCols[sortedCols.length - 1]; c++) cols.push(c);
+                    this.selectedColumnsToMerge = cols;
+                } else if (b.maxC > b.minC) {
+                    const cols = [];
+                    for (let c = b.minC; c <= b.maxC; c++) cols.push(c);
+                    this.selectedColumnsToMerge = cols;
+                } else {
+                    this.selectedColumnsToMerge = [];
+                }
+
+                this.rowMergeColIdx = this.selectedHeaderCols.length === 1 ? this.selectedHeaderCols[0] : (b.minC || 0);
+                if (b.maxR > b.minR) {
+                    const rList = [];
+                    for (let r = b.minR; r <= b.maxR; r++) rList.push(r);
+                    this.selectedRowsToMerge = rList;
+                    this.rowMergeValue = this.rows[b.minR]?.cells?.[this.rowMergeColIdx] || '';
+                } else {
+                    this.selectedRowsToMerge = [];
+                    this.rowMergeValue = '';
+                }
+
                 this.showMergeModal = true;
             },
 
@@ -1516,8 +2716,157 @@
                 return this.rowMerges.find(m => m.colIdx === cIdx && m.startRow === rIdx) || null;
             },
 
+            getMergeCoveringCell(rIdx, cIdx) {
+                return this.rowMerges.find(m => {
+                    const startC = Number(m.colIdx);
+                    const endC = m.endCol !== undefined ? Number(m.endCol) : startC;
+                    const startR = Number(m.startRow);
+                    const endR = Number(m.endRow);
+                    return rIdx >= startR && rIdx <= endR && cIdx >= startC && cIdx <= endC;
+                }) || null;
+            },
+
             isCellRowHidden(rIdx, cIdx) {
-                return this.rowMerges.some(m => m.colIdx === cIdx && rIdx > m.startRow && rIdx <= m.endRow);
+                return this.rowMerges.some(m => {
+                    const startC = Number(m.colIdx);
+                    const endC = m.endCol !== undefined ? Number(m.endCol) : startC;
+                    const startR = Number(m.startRow);
+                    const endR = Number(m.endRow);
+                    const insideBox = (rIdx >= startR && rIdx <= endR && cIdx >= startC && cIdx <= endC);
+                    const isAnchor = (rIdx === startR && cIdx === startC);
+                    return insideBox && !isAnchor;
+                });
+            },
+
+            canMergeSelectedCells() {
+                const b = this.getSelectionBounds();
+                const total = (b.maxR - b.minR + 1) * (b.maxC - b.minC + 1);
+                if (total < 2) return false;
+                const exactSingle = this.getCellRowMerge(b.minR, b.minC);
+                if (exactSingle) {
+                    const endC = exactSingle.endCol !== undefined ? Number(exactSingle.endCol) : Number(exactSingle.colIdx);
+                    if (Number(exactSingle.endRow) === b.maxR && endC === b.maxC) {
+                        return false;
+                    }
+                }
+                return true;
+            },
+
+            selectionHasMerge() {
+                const b = this.getSelectionBounds();
+                return this.rowMerges.some(m => {
+                    const startC = Number(m.colIdx);
+                    const endC = m.endCol !== undefined ? Number(m.endCol) : startC;
+                    const startR = Number(m.startRow);
+                    const endR = Number(m.endRow);
+                    return startR <= b.maxR && endR >= b.minR && startC <= b.maxC && endC >= b.minC;
+                });
+            },
+
+            mergeSelectedCells() {
+                const b = this.getSelectionBounds();
+                if (!this.canMergeSelectedCells()) return;
+                this.pushHistoryNow();
+
+                // Cari teks pertama yang ada di dalam blok sel (termasuk dari sel gabungan yang tertimpa)
+                let mergedVal = '';
+                for (let r = b.minR; r <= b.maxR && !mergedVal; r++) {
+                    for (let c = b.minC; c <= b.maxC && !mergedVal; c++) {
+                        const existing = this.getCellRowMerge(r, c);
+                        if (existing && String(existing.value || '').trim() !== '') {
+                            mergedVal = String(existing.value).trim();
+                            break;
+                        }
+                        const cellText = String(this.rows[r]?.cells?.[c] ?? '').trim();
+                        if (cellText !== '') {
+                            mergedVal = cellText;
+                            break;
+                        }
+                    }
+                }
+
+                // Hapus merge lama yang bertumpukan dengan rentang kotak baru
+                this.rowMerges = this.rowMerges.filter(m => {
+                    const startC = Number(m.colIdx);
+                    const endC = m.endCol !== undefined ? Number(m.endCol) : startC;
+                    const startR = Number(m.startRow);
+                    const endR = Number(m.endRow);
+                    const overlaps = (startR <= b.maxR && endR >= b.minR && startC <= b.maxC && endC >= b.minC);
+                    return !overlaps;
+                });
+
+                // Sinkronkan nilai ke sel anchor dan bersihkan sel tersembunyi lainnya
+                for (let r = b.minR; r <= b.maxR; r++) {
+                    if (!this.rows[r]) continue;
+                    if (!this.rows[r].cells) this.rows[r].cells = this.headers.map(() => '');
+                    for (let c = b.minC; c <= b.maxC; c++) {
+                        this.rows[r].cells[c] = (r === b.minR && c === b.minC) ? mergedVal : '';
+                    }
+                }
+
+                const colSpan = b.maxC - b.minC + 1;
+                const rowSpan = b.maxR - b.minR + 1;
+                const startColName = this.headers[b.minC] || ('Kolom ' + (b.minC + 1));
+                const endColName = this.headers[b.maxC] || ('Kolom ' + (b.maxC + 1));
+
+                this.rowMerges.push({
+                    colIdx: b.minC,
+                    endCol: b.maxC,
+                    colspan: colSpan,
+                    colName: b.minC === b.maxC ? startColName : `${startColName} – ${endColName}`,
+                    startRow: b.minR,
+                    endRow: b.maxR,
+                    rowspan: rowSpan,
+                    value: mergedVal,
+                });
+
+                this.isSelecting = false;
+                this.isFilling = false;
+                this.fillEndRow = null;
+                this.selAnchorMin = { r: b.minR, c: b.minC };
+                this.selAnchorMax = { r: b.maxR, c: b.maxC };
+                this.activeRow = b.minR;
+                this.activeCol = b.minC;
+                this.activeCellVal = mergedVal;
+                this.selStart = { r: b.minR, c: b.minC };
+                this.selEnd = { r: b.maxR, c: b.maxC };
+
+                this.$nextTick(() => {
+                    const el = document.getElementById(`cell-${b.minR}-${b.minC}`);
+                    if (el) el.focus();
+                });
+
+                this.saveStatusMessage = `✓ ${rowSpan} baris × ${colSpan} kolom berhasil digabungkan!`;
+                setTimeout(() => { if (this.saveStatusMessage.includes('berhasil digabungkan')) this.saveStatusMessage = ''; }, 3000);
+            },
+
+            unmergeSelectedCells() {
+                if (!this.selectionHasMerge()) return;
+                this.pushHistoryNow();
+                const b = this.getSelectionBounds();
+                this.rowMerges = this.rowMerges.filter(m => {
+                    const startC = Number(m.colIdx);
+                    const endC = m.endCol !== undefined ? Number(m.endCol) : startC;
+                    const startR = Number(m.startRow);
+                    const endR = Number(m.endRow);
+                    const overlaps = (startR <= b.maxR && endR >= b.minR && startC <= b.maxC && endC >= b.minC);
+                    return !overlaps;
+                });
+                this.isSelecting = false;
+                this.isFilling = false;
+                this.selAnchorMin = { r: b.minR, c: b.minC };
+                this.selAnchorMax = { r: b.minR, c: b.minC };
+                this.activeRow = b.minR;
+                this.activeCol = b.minC;
+                this.selStart = { r: b.minR, c: b.minC };
+                this.selEnd = { r: b.minR, c: b.minC };
+                this.activeCellVal = this.rows[b.minR]?.cells?.[b.minC] || '';
+                this.$nextTick(() => {
+                    const el = document.getElementById(`cell-${b.minR}-${b.minC}`);
+                    if (el) el.focus();
+                });
+                this.saveStatusMessage = '✓ Sel berhasil dipisahkan kembali.';
+                setTimeout(() => { if (this.saveStatusMessage.includes('dipisahkan')) this.saveStatusMessage = ''; }, 2500);
             },
 
             // Column Selection & Merge (Colspan)
@@ -1560,7 +2909,7 @@
                         const count = (group.endCol - group.startCol + 1);
                         const prevCol = prevTier0.find(c => c.colIdx === group.startCol && (c.colspan || 1) > 1);
                         tier0.push({
-                            label: group.title,
+                            label: (group.title !== undefined && group.title !== null) ? String(group.title) : '',
                             colspan: count,
                             colIdx: group.startCol,
                             width: prevCol?.width || undefined
@@ -1568,7 +2917,7 @@
                         for (let i = group.startCol; i <= group.endCol; i++) {
                             const prevSub = prevTier1.find(s => s.colIdx === i);
                             tier1.push({
-                                label: this.headers[i] || ('Kolom ' + (i + 1)),
+                                label: (this.headers[i] !== undefined && this.headers[i] !== null) ? String(this.headers[i]) : ('Kolom ' + (i + 1)),
                                 colIdx: i,
                                 width: prevSub?.width || '85px'
                             });
@@ -1578,7 +2927,7 @@
                         const prevCol = prevTier0.find(c => c.colIdx === colIdx && (!c.colspan || c.colspan === 1));
                         const defaultWidth = (colIdx === 0 && (this.headers[0] === 'No' || this.headers[0] === 'No.')) ? '50px' : '170px';
                         tier0.push({
-                            label: this.headers[colIdx] || ('Kolom ' + (colIdx + 1)),
+                            label: (this.headers[colIdx] !== undefined && this.headers[colIdx] !== null) ? String(this.headers[colIdx]) : ('Kolom ' + (colIdx + 1)),
                             rowspan: 2,
                             colIdx: colIdx,
                             width: prevCol?.width || defaultWidth
@@ -1732,6 +3081,12 @@
 
                     const res = await response.json();
                     if (res.success) {
+                        try {
+                            localStorage.removeItem(this.draftStorageKey);
+                        } catch (e) {}
+                        this.serverSnapshotStr = JSON.stringify(this.buildStateSnapshot());
+                        this.hasUnsavedChanges = false;
+                        this.lastAutoSavedLabel = '';
                         this.saveStatusMessage = '✓ Data berhasil disimpan (' + new Date().toLocaleTimeString('id-ID') + ')';
                         setTimeout(() => {
                             window.location.reload();

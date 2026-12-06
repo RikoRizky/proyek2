@@ -1651,22 +1651,27 @@ class LkpsExcelService
             $rowNum++;
         }
 
-        // Apply custom row merges (vertical cell merges spanning > 1 row)
+        // Apply custom cell merges (vertical row merges, horizontal column merges, or 2D cell blocks)
         $rowMerges = $summaryData['row_merges'] ?? [];
         if (!empty($rowMerges) && is_array($rowMerges)) {
             foreach ($rowMerges as $rm) {
                 if (isset($rm['colIdx'], $rm['startRow'], $rm['endRow'])) {
-                    $colLetter = Coordinate::stringFromColumnIndex((int)$rm['colIdx'] + 1);
+                    $startColIdx = (int) $rm['colIdx'];
+                    $endColIdx = isset($rm['endCol']) ? (int) $rm['endCol'] : $startColIdx;
+                    $startColLetter = Coordinate::stringFromColumnIndex($startColIdx + 1);
+                    $endColLetter = Coordinate::stringFromColumnIndex($endColIdx + 1);
                     $startR = $dataStartRow + (int)$rm['startRow'];
                     $endR = $dataStartRow + (int)$rm['endRow'];
-                    if ($startR < $endR && $endR < $rowNum) {
-                        $sheet->mergeCells("{$colLetter}{$startR}:{$colLetter}{$endR}");
+                    if (($startR < $endR || $startColIdx < $endColIdx) && $endR < $rowNum && $endColIdx < count($headers)) {
+                        $sheet->mergeCells("{$startColLetter}{$startR}:{$endColLetter}{$endR}");
                         if (isset($rm['value']) && $rm['value'] !== '') {
-                            $sheet->setCellValue("{$colLetter}{$startR}", $rm['value']);
+                            $sheet->setCellValue("{$startColLetter}{$startR}", $rm['value']);
                         }
-                        $sheet->getStyle("{$colLetter}{$startR}:{$colLetter}{$endR}")
-                            ->getAlignment()
-                            ->setVertical(Alignment::VERTICAL_CENTER);
+                        $align = $sheet->getStyle("{$startColLetter}{$startR}:{$endColLetter}{$endR}")->getAlignment();
+                        $align->setVertical(Alignment::VERTICAL_CENTER);
+                        if ($startColIdx < $endColIdx) {
+                            $align->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                        }
                     }
                 }
             }

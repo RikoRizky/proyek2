@@ -29,8 +29,11 @@
         $sumCols = $summary['sum_cols'] ?? ($schema['sum_cols'] ?? []);
 
         $rows = $submission?->table_rows ?? [];
-        $headers = $submission?->dynamic_headers ?? [];
-        if (empty($headers)) {
+        $hasDynamicHeaders = is_array($submission?->dynamic_headers) && count($submission->dynamic_headers) > 0;
+        $headers = $hasDynamicHeaders
+            ? array_values(array_map(fn ($h) => $h === null ? '' : (string) $h, $submission->dynamic_headers))
+            : [];
+        if (!$hasDynamicHeaders) {
             if (!empty($schema['leaf_headers'])) {
                 $headers = $schema['leaf_headers'];
             } elseif (!empty($rows)) {
@@ -46,6 +49,19 @@
             $rows = $schema['default_rows'];
         }
 
+        if ($hasMultiHeader) {
+            foreach ($headerStructure as $tierIdx => $tierCols) {
+                if (!is_array($tierCols)) {
+                    continue;
+                }
+                foreach ($tierCols as $colKey => $colDef) {
+                    if (is_array($colDef)) {
+                        $headerStructure[$tierIdx][$colKey]['label'] = (string) ($colDef['label'] ?? '');
+                    }
+                }
+            }
+        }
+
         // Pastikan struktur header mencakup semua kolom dinamis jika sebelumnya sudah ditambah kolom
         if ($hasMultiHeader && !empty($headers)) {
             $coveredCols = 0;
@@ -55,7 +71,7 @@
             if (count($headers) > $coveredCols) {
                 for ($c = $coveredCols; $c < count($headers); $c++) {
                     $headerStructure[0][] = [
-                        'label' => $headers[$c] ?? ('Kolom ' . ($c + 1)),
+                        'label' => array_key_exists($c, $headers) ? (string) $headers[$c] : ('Kolom ' . ($c + 1)),
                         'rowspan' => 2,
                         'colIdx' => $c,
                         'width' => '170px',
@@ -115,7 +131,55 @@
     @include('unit.submissions._lkps-modals')
 
     {{-- Main Container with Alpine View Mode Controller --}}
-    <div x-data="{ viewMode: '{{ $initialMode }}', searchQuery: '' }" class="flex-1 min-h-0 min-w-0 flex flex-col w-full max-w-full overflow-hidden">
+    <div x-data="{ viewMode: '{{ $initialMode }}', searchQuery: '', pendingDraft: null }"
+         @lkps-draft-available.window="pendingDraft = $event.detail"
+         @lkps-draft-resolved.window="pendingDraft = null"
+         class="flex-1 min-h-0 min-w-0 flex flex-col w-full max-w-full overflow-hidden">
+
+        {{-- Banner Pemulihan Draft Lokal (Muncul jika ada pekerjaan belum tersimpan dari sesi sebelumnya) --}}
+        @if ($routePrefix === 'unit')
+            <div x-show="pendingDraft !== null" x-cloak
+                 style="background-color: #fef3c7; border-bottom: 2px solid #f59e0b; color: #78350f;"
+                 class="shrink-0 px-4 sm:px-6 py-3 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span style="background-color: #fde68a; color: #92400e; border: 1px solid #f59e0b;"
+                              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                        </span>
+                        <div class="min-w-0">
+                            <p style="color: #451a03;" class="text-xs sm:text-sm font-bold">
+                                Pekerjaan yang belum sempat disimpan ditemukan! Ingin melanjutkan?
+                            </p>
+                            <p style="color: #78350f;" class="mt-0.5 text-[11px] sm:text-xs">
+                                Terakhir diubah <span class="font-bold" x-text="pendingDraft ? (pendingDraft.savedDateLabel + ' pukul ' + pendingDraft.savedTimeLabel) : ''"></span>
+                                · <span class="font-semibold" x-text="pendingDraft ? (pendingDraft.rowCount + ' baris, ' + pendingDraft.colCount + ' kolom') : ''"></span>
+                                (tersimpan otomatis di browser ini).
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <button type="button"
+                                @click="window.dispatchEvent(new CustomEvent('lkps-discard-draft'))"
+                                style="background-color: #ffffff; color: #78350f; border: 1.5px solid #d97706;"
+                                class="rounded-xl px-3.5 py-1.5 text-xs font-bold hover:opacity-90 transition cursor-pointer">
+                            Abaikan &amp; Pakai Data Server
+                        </button>
+                        <button type="button"
+                                @click="viewMode = 'edit'; window.dispatchEvent(new CustomEvent('lkps-restore-draft'))"
+                                style="background-color: #059669; color: #ffffff; border: 1.5px solid #047857;"
+                                class="inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold shadow-sm hover:opacity-95 transition cursor-pointer">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                            </svg>
+                            <span>Lanjutkan Pekerjaan</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         {{-- ──────────────────────────────────────────────────────────── --}}
         {{-- TOP ACTION BAR & MODE TOGGLE                                 --}}
@@ -269,9 +333,16 @@
 
                             @if ($hasMultiHeader)
                                 {{-- 1. MULTI-LEVEL MERGED HEADERS (Rowspan & Colspan) --}}
+                                @php $hasNoInMultiHeader = in_array(strtolower($headers[0] ?? ''), ['no', 'no.']); @endphp
                                 <thead class="bg-slate-50 text-slate-700 font-bold sticky top-0 z-10 border-b border-slate-200 shadow-xs">
                                     @foreach ($headerStructure as $hRowIdx => $hRow)
                                         <tr class="divide-x divide-slate-200">
+                                            @if ($loop->first && !$hasNoInMultiHeader)
+                                                <th rowspan="{{ count($headerStructure) }}"
+                                                    class="py-2.5 px-3.5 w-12 text-center bg-slate-100/90 text-slate-500 border-b border-slate-200 font-bold align-middle">
+                                                    No
+                                                </th>
+                                            @endif
                                             @foreach ($hRow as $hCol)
                                                 <th rowspan="{{ $hCol['rowspan'] ?? 1 }}"
                                                     colspan="{{ $hCol['colspan'] ?? 1 }}"
@@ -372,22 +443,25 @@
                                                     $isRowHidden = false;
                                                     if (!empty($rowMerges) && is_array($rowMerges)) {
                                                         foreach ($rowMerges as $rm) {
-                                                            if ((int)$rm['colIdx'] === $cIdx) {
-                                                                if ($idx === (int)$rm['startRow']) {
+                                                            $startC = (int) ($rm['colIdx'] ?? 0);
+                                                            $endC = isset($rm['endCol']) ? (int) $rm['endCol'] : $startC;
+                                                            $startR = (int) ($rm['startRow'] ?? 0);
+                                                            $endR = (int) ($rm['endRow'] ?? 0);
+                                                            if ($idx >= $startR && $idx <= $endR && $cIdx >= $startC && $cIdx <= $endC) {
+                                                                if ($idx === $startR && $cIdx === $startC) {
                                                                     $activeRowMerge = $rm;
-                                                                    break;
-                                                                } elseif ($idx > (int)$rm['startRow'] && $idx <= (int)$rm['endRow']) {
+                                                                } else {
                                                                     $isRowHidden = true;
-                                                                    break;
                                                                 }
+                                                                break;
                                                             }
                                                         }
                                                     }
                                                 @endphp
 
                                                 @if (!$isRowHidden)
-                                                    <td @if($activeRowMerge) rowspan="{{ $activeRowMerge['rowspan'] }}" @endif
-                                                        class="py-2.5 px-3 border-r border-slate-100 {{ $isTotalRow ? 'font-bold bg-slate-50 text-slate-900' : 'text-slate-700' }} {{ $cIdx === 0 && $hasNoInHeaders ? 'text-center font-bold text-slate-400 bg-slate-50/40' : '' }} {{ $activeRowMerge ? 'bg-violet-50/30 align-middle font-medium' : '' }}">
+                                                    <td @if($activeRowMerge) rowspan="{{ $activeRowMerge['rowspan'] ?? 1 }}" colspan="{{ $activeRowMerge['colspan'] ?? 1 }}" @endif
+                                                        class="py-2.5 px-3 border-r border-slate-100 {{ $isTotalRow ? 'font-bold bg-slate-50 text-slate-900' : 'text-slate-700' }} {{ $cIdx === 0 && $hasNoInHeaders ? 'text-center font-bold text-slate-400 bg-slate-50/40' : '' }} {{ $activeRowMerge ? 'bg-violet-50/30 align-middle font-medium' : '' }} {{ ($activeRowMerge['colspan'] ?? 1) > 1 ? 'text-center' : '' }}">
                                                         {{ $activeRowMerge['value'] ?? ($cells[$cIdx] ?? ($r[$h] ?? '-')) }}
                                                     </td>
                                                 @endif
@@ -444,128 +518,287 @@
         {{-- ──────────────────────────────────────────────────────────── --}}
         @if ($routePrefix === 'unit')
             <div x-show="viewMode === 'edit'" class="flex-1 min-h-0 min-w-0 flex flex-col w-full max-w-full overflow-hidden"
-                 x-data="lkpsTableEditor('{{ $tableCode }}', {{ $headersJson }}, {{ $rowsJson }}, {{ $summaryJson }})">
+                 x-data="lkpsTableEditor('{{ $tableCode }}', {{ $headersJson }}, {{ $rowsJson }}, {{ $summaryJson }}, {{ (int) auth()->id() }})"
+                 @keydown.window="if (viewMode === 'edit' && ($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 's') { $event.preventDefault(); saveTableData(); }">
 
-                {{-- Toolbar Atas Editor (Excel Style Toolbar) --}}
-                <div class="shrink-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                    <div class="flex items-center flex-wrap gap-2 text-xs text-slate-500">
-                        <span class="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z"/></svg>
-                            Editor Excel
-                        </span>
-                        <span>Klik sel &amp; ketik. Gunakan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-[10px] text-slate-700 border border-slate-300">Panah</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-[10px] text-slate-700 border border-slate-300">Tab</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-[10px] text-slate-700 border border-slate-300">Enter</kbd> untuk navigasi.</span>
-                        <span class="text-slate-300">|</span>
-                        <span class="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-700"><span x-text="rows.length"></span> baris</span>
-                        <span class="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-700"><span x-text="headers.length"></span> kolom</span>
-                        <span x-show="headerStructure" class="rounded-full bg-violet-100 px-2 py-0.5 font-bold text-violet-800">Kolom Gabungan Aktif</span>
-                        <span x-show="rowMerges && rowMerges.length > 0" class="rounded-full bg-indigo-100 px-2 py-0.5 font-bold text-indigo-800">
-                            <span x-text="rowMerges.length"></span> Baris Digabung
-                        </span>
+                {{-- Ribbon Header & Status Sinkronisasi --}}
+                <div class="shrink-0 bg-white border-b border-slate-200 px-4 sm:px-6 pt-2.5 pb-2 space-y-2 shadow-2xs select-none">
+                    {{-- Baris 1: Identitas Editor, Dimensi Grid, Status Draft & Tombol Simpan --}}
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center flex-wrap gap-2 text-xs">
+                            <span class="inline-flex items-center gap-1.5 font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                <svg class="h-3.5 w-3.5 text-emerald-600" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z"/></svg>
+                                <span>Editor Excel</span>
+                            </span>
+                            <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-bold text-slate-700"><span x-text="rows.length"></span> baris × <span x-text="headers.length"></span> kolom</span>
+                            <span x-show="headerStructure" class="rounded-lg bg-violet-100 px-2.5 py-1 font-bold text-violet-800">Kolom Gabungan Aktif</span>
+                            <span x-show="rowMerges && rowMerges.length > 0" class="rounded-lg bg-indigo-100 px-2.5 py-1 font-bold text-indigo-800">
+                                <span x-text="rowMerges.length"></span> Baris Digabung
+                            </span>
+
+                            {{-- Indikator Status Auto-Save / Perubahan Belum Tersimpan --}}
+                            <template x-if="hasUnsavedChanges">
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-800"
+                                      title="Perubahan Anda disimpan otomatis sebagai draft di browser agar bisa dilanjutkan kapan saja, namun belum dikirim ke server.">
+                                    <span class="h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                    <span>Draft Lokal Tersimpan <span x-show="lastAutoSavedLabel" x-text="'(' + lastAutoSavedLabel + ')'"></span> · Belum Disimpan ke Server</span>
+                                </span>
+                            </template>
+                            <template x-if="!hasUnsavedChanges">
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+                                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                                    <span>Semua perubahan tersimpan</span>
+                                </span>
+                            </template>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span x-show="saveStatusMessage" x-text="saveStatusMessage" class="text-xs font-bold text-emerald-700 hidden sm:inline"></span>
+
+                            {{-- Simpan Data --}}
+                            <button type="button" @click="saveTableData()" :disabled="saving"
+                                style="background-color: #059669; color: #ffffff;"
+                                class="inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold shadow-xs hover:opacity-95 transition disabled:opacity-50"
+                                title="Simpan ke server (Ctrl+S / Cmd+S)">
+                                <svg x-show="!saving" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                                <svg x-show="saving" class="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                </svg>
+                                <span x-text="saving ? 'Menyimpan...' : 'Simpan Data'">Simpan Data</span>
+                                <kbd style="background-color: rgba(255,255,255,0.2);" class="hidden md:inline-block rounded px-1.5 py-0.5 text-[10px] font-mono">Ctrl+S</kbd>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                        {{-- Tombol Asisten Tempel dari Excel (Paste) --}}
-                        <button type="button" @click="openPasteModal()"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition shadow-xs"
-                            title="Tempel data yang disalin (Copy) dari berkas Excel secara langsung">
-                            <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
-                            </svg>
-                            <span>Tempel dari Excel</span>
-                        </button>
+                    {{-- Baris 2: Excel Action Ribbon (Terkelompok Rapi) --}}
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                        {{-- Grup Undo / Redo --}}
+                        <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50/70 p-0.5">
+                            <button type="button" @click="undo()" :disabled="undoStack.length === 0 && JSON.stringify(buildStateSnapshot()) === lastHistorySnap"
+                                class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-white hover:shadow-2xs transition disabled:opacity-35 disabled:pointer-events-none"
+                                title="Undo (Ctrl+Z)">
+                                <span>↶</span>
+                                <span class="hidden lg:inline">Undo</span>
+                            </button>
+                            <button type="button" @click="redo()" :disabled="redoStack.length === 0"
+                                class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-white hover:shadow-2xs transition disabled:opacity-35 disabled:pointer-events-none"
+                                title="Redo (Ctrl+Y)">
+                                <span>↷</span>
+                                <span class="hidden lg:inline">Redo</span>
+                            </button>
+                        </div>
 
-                        {{-- Tombol Tambah Baris Cepat (+1, +5, +10) --}}
-                        <div class="inline-flex rounded-lg border border-slate-200 bg-white shadow-xs p-0.5">
-                            <button type="button" @click="tableCode === '2.B.1' ? addRow2B1() : (tableCode === '2.B.2' ? addRow2B2() : addRow())"
-                                class="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold text-violet-700 hover:bg-violet-50 transition" title="Tambah 1 baris kosong">
+                        <span class="h-5 w-px bg-slate-200 mx-0.5"></span>
+
+                        {{-- Grup Clipboard (Tempel & Salin) --}}
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" @click="openPasteModal()"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+                                title="Tempel data yang disalin dari Microsoft Excel atau Google Sheets">
+                                <svg class="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
+                                </svg>
+                                <span>Tempel dari Excel</span>
+                            </button>
+                            <button type="button" @click="copySelection(!isMultiCellSelected())"
+                                class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                                :title="isMultiCellSelected() ? 'Salin sel yang sedang diblok (Ctrl+C)' : 'Salin seluruh isi tabel ke clipboard (format Excel)'">
+                                <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
+                                </svg>
+                                <span x-text="isMultiCellSelected() ? 'Salin Sel' : 'Salin Tabel'"></span>
+                            </button>
+                        </div>
+
+                        <span class="h-5 w-px bg-slate-200 mx-0.5"></span>
+
+                        {{-- Grup Baris & Kolom --}}
+                        <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                            <button type="button" @click="pushHistoryNow(); tableCode === '2.B.1' ? addRow2B1() : (tableCode === '2.B.2' ? addRow2B2() : addRow())"
+                                class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-violet-700 hover:bg-violet-50 transition" title="Tambah 1 baris kosong">
                                 <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                                 <span>+1 Baris</span>
                             </button>
                             <span class="text-slate-200 my-auto">|</span>
-                            <button type="button" @click="addRowsBatch(5)" class="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition" title="Tambah 5 baris">
-                                +5
-                            </button>
+                            <button type="button" @click="pushHistoryNow(); addRowsBatch(5)" class="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition" title="Tambah 5 baris">+5</button>
                             <span class="text-slate-200 my-auto">|</span>
-                            <button type="button" @click="addRowsBatch(10)" class="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition" title="Tambah 10 baris">
-                                +10
-                            </button>
+                            <button type="button" @click="pushHistoryNow(); addRowsBatch(10)" class="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition" title="Tambah 10 baris">+10</button>
                         </div>
 
-                        {{-- Tombol Tambah Kolom Bebas --}}
-                        <button type="button" @click="addColumn()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs" title="Tambah kolom baru ke tabel">
+                        <button type="button" @click="pushHistoryNow(); addColumn()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" title="Tambah kolom baru ke tabel">
                             <span class="font-bold text-emerald-600 leading-none text-sm">+</span>
-                            <span>Tambah Kolom</span>
+                            <span>Kolom</span>
                         </button>
 
-                        {{-- Tombol Kembalikan Format Standar LAM INFOKOM --}}
-                        <button type="button" @click="resetToDefaultColumns()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs" title="Pulihkan nama kolom ke format template resmi LAM INFOKOM (tidak mengunci kebebasan Anda)">
+                        <span class="h-5 w-px bg-slate-200 mx-0.5"></span>
+
+                        {{-- Grup Tandai & Gabung Kolom / Sel --}}
+                        <button type="button" @click="colSelectStickyMode = !colSelectStickyMode"
+                            :style="colSelectStickyMode ? 'background-color: #2563eb; color: #ffffff; border-color: #1d4ed8;' : ''"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-blue-50 transition"
+                            title="Aktifkan untuk langsung mengklik beberapa judul kolom lalu menggabungkannya">
+                            <span>☑</span>
+                            <span x-text="colSelectStickyMode ? 'Mode Tandai Kolom: Aktif' : 'Tandai Judul Kolom'"></span>
+                        </button>
+
+                        <button type="button" @click="openMergeModal(selectedHeaderCols.length >= 2 ? 'columns' : 'rows')" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/90 px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition" title="Gabungkan kolom header (Colspan) atau baris vertikal (Rowspan)">
+                            <span>Gabung Sel / Kolom</span>
+                        </button>
+
+                        <button type="button" @click="openMergeModal('active')" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition" title="Lihat daftar gabungan kolom & baris, atau pisahkan kembali">
+                            <span>↺ Kelola Gabungan</span>
+                        </button>
+
+                        <button type="button" @click="pushHistoryNow(); toggleTotalRow()"
+                            :class="hasTotal ? 'bg-violet-100 text-violet-800 border-violet-300 font-bold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-semibold'"
+                            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition"
+                            title="Aktifkan atau matikan baris Total / Penjumlahan di bawah tabel">
+                            <span class="font-bold leading-none" :class="hasTotal ? 'text-violet-700' : 'text-slate-400'">∑</span>
+                            <span x-text="hasTotal ? 'Total: Aktif' : '+ Baris Total'">+ Baris Total</span>
+                        </button>
+
+                        <button type="button" @click="pushHistoryNow(); resetToDefaultColumns()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" title="Pulihkan nama kolom ke format template resmi LAM INFOKOM">
                             <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                             <span>Format Standar</span>
                         </button>
 
-                        {{-- Tombol Gabungkan Sel / Baris (Rowspan) --}}
-                        <button type="button" @click="openMergeModal('rows')" class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/90 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition shadow-xs" title="Gabungkan beberapa baris yang memiliki nilai sama secara vertikal">
-                            <span class="text-xs">🧱</span>
-                            <span>Gabung Baris</span>
-                        </button>
-
-                        {{-- Tombol Kelola Gabungan jika sedang ada gabungan kolom atau baris --}}
-                        <button x-show="headerStructure || (rowMerges && rowMerges.length > 0)" type="button" @click="openMergeModal('active')" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition shadow-xs" title="Lihat daftar gabungan kolom & baris, atau pisahkan kembali">
-                            <span>↺ Kelola Gabungan</span>
-                        </button>
-
-                        {{-- Bebas Toggle Baris Total (Excel Total Row, TIDAK DIPAKSA) --}}
-                        <button type="button" @click="toggleTotalRow()"
-                            :class="hasTotal ? 'bg-violet-100 text-violet-800 border-violet-300 font-bold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-semibold'"
-                            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs transition shadow-xs"
-                            title="Aktifkan atau matikan baris Total / Penjumlahan di bawah tabel">
-                            <span class="font-bold leading-none" :class="hasTotal ? 'text-violet-700' : 'text-slate-400'">∑</span>
-                            <span x-text="hasTotal ? 'Baris Total: Aktif' : 'Baris Total: Nonaktif'"></span>
-                        </button>
-
-                        {{-- Bersihkan Baris Kosong --}}
-                        <button type="button" @click="removeEmptyRows()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition shadow-xs" title="Hapus baris yang seluruhnya kosong">
-                            <svg class="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
+                        <button type="button" @click="pushHistoryNow(); removeEmptyRows()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition" title="Hapus baris yang seluruhnya kosong">
+                            <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
                             <span>Bersihkan Kosong</span>
                         </button>
 
-                        {{-- Hapus Baris Total Tersasar (Hanya muncul jika tabel non-numerik menyimpan baris bertuliskan Total) --}}
                         <button x-show="!hasTotal && rows.some(r => r.is_total || (r.cells && r.cells.some(c => String(c).trim().toLowerCase() === 'total')))"
-                            type="button" @click="removeTotalRows()"
-                            class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition shadow-xs"
+                            type="button" @click="pushHistoryNow(); removeTotalRows()"
+                            class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
                             title="Hapus baris yang berisi tulisan Total dari tabel ini">
                             <span>🗑️ Hapus Baris Total</span>
                         </button>
+                    </div>
+                </div>
 
-                        {{-- Simpan Data --}}
-                        <button type="button" @click="saveTableData()" :disabled="saving"
-                            class="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:from-emerald-700 hover:to-teal-700 transition disabled:opacity-50">
-                            <svg x-show="!saving" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                            </svg>
-                            <svg x-show="saving" class="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                            </svg>
-                            <span x-text="saving ? 'Menyimpan...' : 'Simpan Data'">Simpan Data</span>
+                {{-- Contextual Action Bar (Tinggi tetap agar tabel tidak pernah lompat/bergeser saat klik) --}}
+                <div :style="(selectedHeaderCols.length > 0 || canMergeSelectedCells()) ? 'background-color: #eff6ff; border-bottom: 1.5px solid #93c5fd; color: #1e3a8a; height: 38px; min-height: 38px;' : 'background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #64748b; height: 38px; min-height: 38px;'"
+                     class="shrink-0 px-4 sm:px-6 flex items-center justify-between gap-2 text-xs select-none overflow-x-auto whitespace-nowrap transition-colors">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <template x-if="selectedHeaderCols.length > 0 && headerSubSelectOnly">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span style="background-color: #2563eb; color: #ffffff;" class="inline-flex h-5 items-center rounded-md px-2 text-[10px] font-bold shrink-0">
+                                    <span x-text="selectedHeaderCols.length === 1 ? 'Sub-Kolom Ditandai' : (selectedHeaderCols.length + ' Sub-Kolom Ditandai')"></span>
+                                </span>
+                                <span class="truncate font-semibold" x-text="selectedHeaderCols.length === 1 ? ('Sub-kolom: ' + (headers[selectedHeaderCols[0]] || 'Kosong')) : 'Sub-kolom ditandai.'"></span>
+                            </div>
+                        </template>
+                        <template x-if="selectedHeaderCols.length > 0 && !headerSubSelectOnly && getSelectedSingleGroup()">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span style="background-color: #2563eb; color: #ffffff;" class="inline-flex h-5 items-center rounded-md px-2 text-[10px] font-bold shrink-0">
+                                    <span x-text="'Grup Kolom (' + selectedHeaderCols.length + ' Sub-Kolom)'"></span>
+                                </span>
+                                <span class="truncate font-semibold" x-text="'Judul Induk: ' + (getSelectedSingleGroup()?.title || 'Grup Kolom') + ' · Double-klik untuk ubah nama atau pisahkan grup.'"></span>
+                            </div>
+                        </template>
+                        <template x-if="selectedHeaderCols.length > 0 && !headerSubSelectOnly && !getSelectedSingleGroup()">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span style="background-color: #2563eb; color: #ffffff;" class="inline-flex h-5 items-center rounded-md px-2 text-[10px] font-bold shrink-0">
+                                    <span x-text="selectedHeaderCols.length + ' Kolom Ditandai'"></span>
+                                </span>
+                                <span x-show="selectedHeaderCols.length === 1" class="truncate">
+                                    <strong>Tip:</strong> Klik kotak penanda / seret ke judul sebelah / <kbd class="px-1 py-0.5 rounded bg-white border border-blue-300 font-mono text-[10px]">Shift+Klik</kbd> judul lain untuk gabung kolom · <strong>Double-klik</strong> judul untuk ubah nama.
+                                </span>
+                                <span x-show="selectedHeaderCols.length >= 2" class="truncate font-semibold">
+                                    Judul kolom siap digabung di bawah 1 header induk.
+                                </span>
+                            </div>
+                        </template>
+                        <template x-if="selectedHeaderCols.length === 0 && canMergeSelectedCells()">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span style="background-color: #2563eb; color: #ffffff;" class="inline-flex h-5 items-center rounded-md px-2 text-[10px] font-bold shrink-0">
+                                    <span x-text="'Blok Sel ' + getActiveCellCoord()"></span>
+                                </span>
+                                <span class="truncate font-semibold">
+                                    Blok sel ditandai (bisa gabung ke samping/kolom maupun ke bawah/baris).
+                                </span>
+                            </div>
+                        </template>
+                        <template x-if="selectedHeaderCols.length === 0 && !canMergeSelectedCells() && selectionHasMerge()">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span style="background-color: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe;" class="inline-flex h-5 items-center rounded-md px-2 text-[10px] font-bold shrink-0">
+                                    Sel Gabungan
+                                </span>
+                                <span class="truncate">Sel ini merupakan sel gabungan. Anda bisa mengetik langsung atau klik <strong>Pisahkan Sel</strong>.</span>
+                            </div>
+                        </template>
+                        <template x-if="selectedHeaderCols.length === 0 && !canMergeSelectedCells() && !selectionHasMerge()">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="truncate">💡 <strong>Tips Cepat:</strong> Seret beberapa sel untuk memblok &amp; gabung sel · Klik judul kolom untuk gabung header · Klik kanan untuk menu cepat.</span>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button x-show="canQuickMergeSelectedHeaders()" type="button" @click="openQuickMergeModal()"
+                            style="background-color: #2563eb; color: #ffffff;"
+                            class="inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold shadow-xs hover:opacity-95 transition">
+                            <span>🔲 Gabungkan <span x-text="selectedHeaderCols.length"></span> Judul Kolom</span>
+                        </button>
+                        <button x-show="selectedHeaderCols.length === 1 && headerSubSelectOnly" type="button" @click="startEditingHeaderCol(selectedHeaderCols[0])"
+                            style="background-color: #ffffff; color: #1e40af; border: 1px solid #93c5fd;"
+                            class="rounded-lg px-2.5 py-1 text-xs font-bold hover:opacity-95 transition">
+                            ✎ Ubah Nama Sub-Kolom
+                        </button>
+                        <button x-show="selectedHeaderCols.length === 1 && headerSubSelectOnly" type="button" @click="clearSubHeaderTitle(selectedHeaderCols[0])"
+                            style="background-color: #ffffff; color: #b45309; border: 1px solid #fcd34d;"
+                            class="rounded-lg px-2.5 py-1 text-xs font-bold hover:opacity-95 transition">
+                            ✕ Kosongkan Sub-Judul
+                        </button>
+                        <button x-show="selectedHeaderCols.length === 1 && headerSubSelectOnly && headers.length > 1" type="button" @click="pushHistoryNow(); removeColumn(selectedHeaderCols[0])"
+                            style="background-color: #fff1f2; color: #be123c; border: 1px solid #fda4af;"
+                            class="rounded-lg px-2.5 py-1 text-xs font-bold hover:opacity-95 transition">
+                            🗑 Hapus Sub-Kolom
+                        </button>
+                        <button x-show="getSelectedSingleGroup()" type="button" @click="const g = getSelectedSingleGroup(); if (g) startEditingTier0Group({ colIdx: g.startCol })"
+                            style="background-color: #ffffff; color: #1e40af; border: 1px solid #93c5fd;"
+                            class="rounded-lg px-2.5 py-1 text-xs font-bold hover:opacity-95 transition">
+                            ✎ Ubah Nama Grup
+                        </button>
+                        <button x-show="getSelectedSingleGroup()" type="button" @click="pushHistoryNow(); const g = getSelectedSingleGroup(); const gIdx = g ? getColumnGroupAt(g.startCol) : -1; if (gIdx > -1) removeColumnGroup(gIdx); clearHeaderSelection();"
+                            style="background-color: #fff1f2; color: #be123c; border: 1px solid #fda4af;"
+                            class="rounded-lg px-2.5 py-1 text-xs font-bold hover:opacity-95 transition">
+                            ↺ Pisahkan Grup Kolom
+                        </button>
+                        <button x-show="selectedHeaderCols.length === 0 && canMergeSelectedCells()" type="button" @click="mergeSelectedCells()"
+                            style="background-color: #059669; color: #ffffff;"
+                            class="inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold shadow-xs hover:opacity-95 transition">
+                            <span>🧱 Gabungkan Sel Terpilih</span>
+                        </button>
+                        <button x-show="selectedHeaderCols.length === 0 && selectionHasMerge()" type="button" @click="unmergeSelectedCells()"
+                            style="background-color: #fff1f2; color: #be123c; border: 1px solid #fda4af;"
+                            class="rounded-lg px-2.5 py-1 text-xs font-bold hover:opacity-95 transition">
+                            ↺ Pisahkan Sel
+                        </button>
+                        <button x-show="selectedHeaderCols.length > 0" type="button" @click="clearHeaderSelection()"
+                            style="background-color: #ffffff; color: #1e40af; border: 1px solid #93c5fd;"
+                            class="rounded-lg px-2.5 py-1 text-xs font-semibold hover:bg-blue-50 transition">
+                            Batal
                         </button>
                     </div>
                 </div>
 
                 {{-- Formula Bar (Bilah Rumus & Koordinat Sel Aktif Excel + Tombol Navigasi Scroll) --}}
                 <div class="shrink-0 bg-slate-50 border-b border-slate-300 px-4 sm:px-6 py-1.5 flex items-center gap-2 text-xs select-none">
-                    <div class="flex items-center gap-1 px-2 py-0.5 bg-white border border-slate-300 rounded font-mono text-slate-800 font-bold shadow-2xs min-w-[70px] justify-center" title="Koordinat Sel Aktif">
-                        <span class="text-emerald-700 text-[10px] uppercase font-bold">Sel</span>
+                    <div class="flex items-center gap-1 px-2.5 py-0.5 bg-white border border-slate-300 rounded-md font-mono text-slate-800 font-bold shadow-2xs min-w-[76px] justify-center" title="Koordinat Sel / Rentang Aktif">
+                        <span class="text-emerald-700 text-[10px] uppercase font-bold">SEL</span>
                         <span x-text="getActiveCellCoord()"></span>
                     </div>
-                    <span class="px-2 py-0.5 rounded bg-slate-200/90 text-[11px] font-semibold text-slate-700 truncate max-w-[220px]" x-text="getActiveColName()" :title="getActiveColName()"></span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-200/80 text-[11px] font-semibold text-slate-700 truncate max-w-[200px]" x-text="getActiveColName()" :title="getActiveColName()"></span>
                     <span class="font-serif italic font-bold text-slate-400 select-none text-xs px-1">fx</span>
                     <input type="text"
                         :value="activeCellVal"
                         @input="updateActiveCellValue($event.target.value)"
-                        placeholder="Klik sel pada tabel di bawah untuk mulai mengedit atau melihat isinya..."
-                        class="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 shadow-2xs font-sans">
-                    <span x-show="saveStatusMessage" x-text="saveStatusMessage" class="text-xs font-bold text-emerald-700 animate-pulse shrink-0"></span>
+                        @keydown.enter.prevent="const nextR = activeRow + 1; if (nextR >= rows.length) addRow(); focusCell(nextR, activeCol);"
+                        placeholder="Klik sel di bawah atau seret untuk memblok rentang sel (Shift+Klik juga didukung)..."
+                        class="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 shadow-2xs font-sans">
 
                     {{-- Tombol Navigasi Scroll Cepat (Geser Kiri / Kanan) --}}
                     <div class="flex items-center gap-1 shrink-0 border-l border-slate-300 pl-2">
@@ -713,24 +946,101 @@
                             @else
                                 {{-- TABEL UMUM / STANDAR EXCEL SPREADSHEET GRID --}}
                                 <thead class="bg-slate-100 text-slate-700 font-bold sticky top-0 z-20 border-b-2 border-slate-300 shadow-xs select-none">
+                                    {{-- Baris Huruf Kolom Excel (A, B, C, D...) --}}
+                                    <tr class="bg-slate-200/80 border-b border-slate-300">
+                                        <th class="py-1 px-2 w-11 text-center bg-slate-200 text-slate-500 font-mono text-[10px] border-r border-slate-300 sticky top-0 left-0 z-30"></th>
+                                        <template x-for="(col, cIdx) in headers" :key="'letter-' + cIdx">
+                                            <th @mousedown="onColHeaderMouseDown($event, cIdx, 1, false)"
+                                                @mouseenter="onColHeaderMouseEnter($event, cIdx, 1, false)"
+                                                @contextmenu="openColContextMenu($event, cIdx)"
+                                                :style="getColHeaderSelectionStyle(cIdx, true, false) || (activeCol === cIdx ? 'background-color: #d1fae5; color: #064e3b;' : 'background-color: #e2e8f0;')"
+                                                class="py-1 px-2 text-center font-mono text-[10px] font-bold border-r border-slate-300 cursor-pointer transition"
+                                                :class="isTopHeaderRowColSelected(cIdx) ? 'text-blue-900 font-black' : (activeCol === cIdx ? 'font-extrabold' : 'text-slate-600 hover:bg-slate-300/60')"
+                                                title="Klik & seret untuk menandai beberapa kolom, atau klik kanan untuk menu kolom">
+                                                <span x-text="getColLetter(cIdx)"></span>
+                                            </th>
+                                        </template>
+                                        <th class="py-1 px-2 w-10 bg-slate-200 border-l border-slate-300"></th>
+                                    </tr>
+
                                     {{-- Multi-tier Tier 1 (Jika ada header gabungan bertingkat aktif) --}}
                                     <tr x-show="headerStructure && headerStructure.length >= 2">
-                                        <th rowspan="2" class="py-2 px-2 w-10 text-center bg-slate-200 text-slate-500 font-mono text-[11px] border-b-2 border-r border-slate-300 sticky top-0 left-0 z-30 shadow-xs">#</th>
+                                        <th rowspan="2" class="py-2 px-2 w-11 text-center bg-slate-200 text-slate-500 font-mono text-[11px] border-b-2 border-r border-slate-300 sticky left-0 z-30 shadow-xs">#</th>
                                         <template x-for="(col, cIdx) in (headerStructure ? headerStructure[0] : [])" :key="'h0-' + cIdx">
                                             <th :rowspan="col.rowspan || 1"
                                                 :colspan="col.colspan || 1"
-                                                :style="col.width ? 'min-width: ' + col.width : 'min-width: 110px;'"
-                                                class="py-2 px-2.5 text-center border-b-2 border-r border-slate-300 font-bold text-xs sticky top-0 z-20"
-                                                :class="(col.colspan || 1) > 1 ? 'bg-violet-100 text-violet-900 border-b-2 border-violet-400' : 'bg-slate-100 text-slate-800'">
+                                                @mousedown="onColHeaderMouseDown($event, col.colIdx, col.colspan || 1, false)"
+                                                @mouseenter="onColHeaderMouseEnter($event, col.colIdx, col.colspan || 1, false)"
+                                                @dblclick="if (!col.colspan || col.colspan === 1) startEditingHeaderCol(col.colIdx); else startEditingTier0Group(col);"
+                                                @contextmenu="openColContextMenu($event, col.colIdx)"
+                                                :style="(col.width ? 'min-width: ' + col.width + ';' : 'min-width: 110px;') + ((col.colspan || 1) > 1 ? getColGroupHeaderSelectionStyle(col) : getColHeaderSelectionStyle(col.colIdx, false, true))"
+                                                class="py-2 px-2.5 text-center border-b-2 border-r border-slate-300 font-bold text-xs group/col cursor-pointer transition"
+                                                :class="(col.colspan || 1) > 1 ? (isColGroupSelected(col) ? 'text-blue-950 font-black' : 'bg-violet-100 text-violet-900 border-b-2 border-violet-400') : (isTopHeaderRowColSelected(col.colIdx) ? 'text-blue-950' : 'bg-slate-100 text-slate-800')">
                                                 <div class="flex items-center justify-between gap-1">
-                                                    <input type="text" x-model="col.label"
-                                                        @input="onHeaderTier0Input(col)"
-                                                        class="w-full text-center border-0 bg-transparent text-xs font-bold p-0 focus:ring-0 focus:bg-white rounded transition"
-                                                        :class="(col.colspan || 1) > 1 ? 'text-violet-900' : 'text-slate-800'"
-                                                        title="Klik untuk mengubah nama header ini">
+                                                    <template x-if="(!col.colspan || col.colspan === 1) && col.colIdx !== undefined">
+                                                        <button type="button"
+                                                            @mousedown.stop
+                                                            @click.stop="toggleColHeaderSelect($event, col.colIdx, false)"
+                                                            :style="isTopHeaderRowColSelected(col.colIdx) ? 'background-color: #2563eb; color: #ffffff; border-color: #1d4ed8;' : ''"
+                                                            :class="isTopHeaderRowColSelected(col.colIdx) ? 'opacity-100' : 'opacity-0 group-hover/col:opacity-100 bg-white text-slate-400 border-slate-300 hover:border-blue-500 hover:text-blue-600'"
+                                                            class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold transition"
+                                                            title="Tandai kolom ini (klik beberapa untuk gabung)">✓</button>
+                                                    </template>
+
+                                                    <template x-if="(col.colspan || 1) > 1 && col.colIdx !== undefined">
+                                                        <button type="button"
+                                                            @mousedown.stop
+                                                            @click.stop="toggleColGroupSelect($event, col)"
+                                                            :style="isColGroupSelected(col) ? 'background-color: #2563eb; color: #ffffff; border-color: #1d4ed8;' : ''"
+                                                            :class="isColGroupSelected(col) ? 'opacity-100' : 'opacity-0 group-hover/col:opacity-100 bg-white text-slate-400 border-slate-300 hover:border-blue-500 hover:text-blue-600'"
+                                                            class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold transition"
+                                                            title="Tandai grup kolom ini sebagai 1 blok">✓</button>
+                                                    </template>
+
+                                                    <template x-if="(!col.colspan || col.colspan === 1) && editingHeaderCol === col.colIdx">
+                                                        <input type="text"
+                                                            :id="'header-input-' + col.colIdx"
+                                                            x-model="col.label"
+                                                            @mousedown.stop
+                                                            @input="onHeaderTier0Input(col)"
+                                                            @keydown.enter.prevent="finishEditingHeaderCol()"
+                                                            @blur="finishEditingHeaderCol()"
+                                                            class="w-full text-center border-0 bg-white text-xs font-bold p-0.5 text-slate-900 focus:ring-1 focus:ring-blue-500 rounded transition"
+                                                            title="Ketik nama header lalu tekan Enter">
+                                                    </template>
+
+                                                    <template x-if="(col.colspan || 1) > 1 && editingTier0GroupCol === col.colIdx">
+                                                        <input type="text"
+                                                            :id="'header-group-input-' + col.colIdx"
+                                                            x-model="col.label"
+                                                            @mousedown.stop
+                                                            @input="onHeaderTier0Input(col)"
+                                                            @keydown.enter.prevent="finishEditingHeaderCol(); editingTier0GroupCol = null"
+                                                            @blur="finishEditingHeaderCol(); editingTier0GroupCol = null"
+                                                            class="w-full text-center border-0 bg-white text-xs font-bold p-0.5 text-violet-900 focus:ring-1 focus:ring-blue-500 rounded transition"
+                                                            title="Ketik nama grup kolom lalu tekan Enter">
+                                                    </template>
+
+                                                    <template x-if="((!col.colspan || col.colspan === 1) && editingHeaderCol !== col.colIdx) || ((col.colspan || 1) > 1 && editingTier0GroupCol !== col.colIdx)">
+                                                        <span class="flex-1 truncate text-center px-1 min-h-[16px]" x-text="(col.label !== undefined && col.label !== null) ? col.label : ((col.colspan || 1) > 1 ? 'Grup Kolom' : 'Kolom')" title="Klik untuk tandai · Double-klik untuk ubah nama"></span>
+                                                    </template>
+
+                                                    <template x-if="(col.colspan || 1) > 1">
+                                                        <div class="flex items-center gap-0.5 shrink-0">
+                                                            <button type="button" @mousedown.stop @click.stop="startEditingTier0Group(col)"
+                                                                class="opacity-0 group-hover/col:opacity-100 text-slate-500 hover:text-blue-600 p-0.5 rounded transition text-[11px]"
+                                                                title="Ubah nama grup kolom">✎</button>
+                                                            <button type="button"
+                                                                @mousedown.stop
+                                                                @click.stop="pushHistoryNow(); const gIdx = getColumnGroupAt(col.colIdx); if (gIdx > -1) removeColumnGroup(gIdx); else clearColumnGroups(); clearHeaderSelection();"
+                                                                class="opacity-0 group-hover/col:opacity-100 shrink-0 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition"
+                                                                title="Pisahkan gabungan kolom ini">↺ Pisah</button>
+                                                        </div>
+                                                    </template>
+
                                                     <template x-if="col.colIdx !== undefined && (!col.colspan || col.colspan === 1) && headers.length > 1">
-                                                        <button type="button" @click="removeColumn(col.colIdx)"
-                                                            class="text-slate-300 hover:text-rose-600 p-0.5 rounded transition shrink-0 opacity-60 hover:opacity-100 font-bold text-xs"
+                                                        <button type="button" @mousedown.stop @click.stop="pushHistoryNow(); removeColumn(col.colIdx)"
+                                                            class="opacity-0 group-hover/col:opacity-100 text-slate-400 hover:text-rose-600 p-0.5 rounded transition shrink-0 font-bold text-xs"
                                                             title="Hapus kolom ini">
                                                             <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                                                         </button>
@@ -738,105 +1048,182 @@
                                                 </div>
                                             </th>
                                         </template>
-                                        <th rowspan="2" class="py-2 px-2 w-10 text-center bg-slate-100 border-b-2 border-slate-300 sticky top-0 z-20">
-                                            <button type="button" @click="addColumn()" class="flex h-6 w-6 mx-auto items-center justify-center rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition font-bold text-xs" title="Tambah kolom baru">+</button>
+                                        <th rowspan="2" class="py-2 px-2 w-10 text-center bg-slate-100 border-b-2 border-slate-300">
+                                            <button type="button" @click="pushHistoryNow(); addColumn()" class="flex h-6 w-6 mx-auto items-center justify-center rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition font-bold text-xs" title="Tambah kolom baru">+</button>
                                         </th>
                                     </tr>
 
                                     {{-- Multi-tier Tier 2 (Sub-Kolom) --}}
                                     <tr x-show="headerStructure && headerStructure.length >= 2" class="bg-slate-100">
                                         <template x-for="(subCol, sIdx) in (headerStructure && headerStructure[1] ? headerStructure[1] : [])" :key="'h1-' + sIdx">
-                                            <th :style="subCol.width ? 'min-width: ' + subCol.width : 'min-width: 85px;'"
-                                                class="py-1.5 px-2 text-center border-b border-r border-slate-300 text-slate-700 font-bold text-xs sticky top-0 z-20"
-                                                :class="activeCol === subCol.colIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : ''">
-                                                <input type="text" x-model="subCol.label"
-                                                    @input="if (headers[subCol.colIdx] !== undefined) headers[subCol.colIdx] = subCol.label"
-                                                    class="w-full text-center border-0 bg-transparent text-xs font-bold text-slate-800 p-0 focus:ring-0 focus:bg-white rounded transition"
-                                                    title="Klik untuk mengubah nama sub-kolom ini">
+                                            <th @mousedown="onColHeaderMouseDown($event, subCol.colIdx, 1, true)"
+                                                @mouseenter="onColHeaderMouseEnter($event, subCol.colIdx, 1, true)"
+                                                @dblclick="startEditingHeaderCol(subCol.colIdx)"
+                                                @contextmenu="openColContextMenu($event, subCol.colIdx)"
+                                                :style="(subCol.width ? 'min-width: ' + subCol.width + ';' : 'min-width: 85px;') + getColHeaderSelectionStyle(subCol.colIdx, headerSubSelectOnly, true, true)"
+                                                class="py-1.5 px-2 text-center border-b border-r border-slate-300 text-slate-700 font-bold text-xs group/col cursor-pointer transition"
+                                                :class="isColHeaderSelected(subCol.colIdx) ? 'text-blue-950' : (activeCol === subCol.colIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : '')">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <button type="button"
+                                                        @mousedown.stop
+                                                        @click.stop="toggleColHeaderSelect($event, subCol.colIdx, true)"
+                                                        :style="headerSubSelectOnly && isColHeaderSelected(subCol.colIdx) ? 'background-color: #2563eb; color: #ffffff; border-color: #1d4ed8;' : ''"
+                                                        :class="headerSubSelectOnly && isColHeaderSelected(subCol.colIdx) ? 'opacity-100' : 'opacity-0 group-hover/col:opacity-100 bg-white text-slate-400 border-slate-300 hover:border-blue-500 hover:text-blue-600'"
+                                                        class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold transition"
+                                                        title="Tandai sub-kolom ini">✓</button>
+                                                    <template x-if="editingHeaderCol === subCol.colIdx">
+                                                        <input type="text"
+                                                            :id="'header-input-' + subCol.colIdx"
+                                                            x-model="subCol.label"
+                                                            @mousedown.stop
+                                                            @input="if (headers[subCol.colIdx] !== undefined) headers[subCol.colIdx] = subCol.label"
+                                                            @keydown.enter.prevent="finishEditingHeaderCol()"
+                                                            @blur="finishEditingHeaderCol()"
+                                                            class="w-full text-center border-0 bg-white text-xs font-bold text-slate-900 p-0.5 focus:ring-1 focus:ring-blue-500 rounded transition">
+                                                    </template>
+                                                    <template x-if="editingHeaderCol !== subCol.colIdx">
+                                                        <span class="flex-1 truncate text-center min-h-[18px]"
+                                                            x-text="(subCol.label !== undefined && subCol.label !== null) ? subCol.label : (headers[subCol.colIdx] ?? '')"
+                                                            title="Klik untuk tandai · Double-klik untuk ubah nama sub-kolom"></span>
+                                                    </template>
+                                                    <div class="flex items-center gap-0.5 shrink-0">
+                                                        <button type="button" @mousedown.stop @click.stop="startEditingHeaderCol(subCol.colIdx)"
+                                                            class="opacity-0 group-hover/col:opacity-100 text-slate-400 hover:text-blue-600 p-0.5 rounded transition text-[11px]"
+                                                            title="Ubah nama sub-kolom">✎</button>
+                                                        <button x-show="headers.length > 1" type="button" @mousedown.stop @click.stop="pushHistoryNow(); removeColumn(subCol.colIdx)"
+                                                            class="opacity-0 group-hover/col:opacity-100 text-slate-400 hover:text-rose-600 p-0.5 rounded transition font-bold text-xs"
+                                                            title="Hapus sub-kolom ini">
+                                                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             </th>
                                         </template>
                                     </tr>
 
-                                    {{-- Header 1 Baris Standar Excel (Column Letters A, B, C... & Names) --}}
+                                    {{-- Header 1 Baris Standar Excel (Names) --}}
                                     <tr x-show="!headerStructure || headerStructure.length < 2">
-                                        {{-- Top-Left Corner Box (Sticky Top and Left!) --}}
-                                        <th class="py-2 px-2 w-10 text-center bg-slate-200 text-slate-500 font-mono text-[11px] border-b-2 border-r border-slate-300 sticky top-0 left-0 z-30 shadow-xs">#</th>
+                                        <th class="py-2 px-2 w-11 text-center bg-slate-200 text-slate-500 font-mono text-[11px] border-b-2 border-r border-slate-300 sticky left-0 z-30 shadow-xs">#</th>
                                         <template x-for="(col, cIdx) in headers" :key="'col-' + cIdx">
-                                            <th class="py-1.5 px-2.5 border-b-2 border-r border-slate-300 transition sticky top-0 z-20"
-                                                :class="activeCol === cIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : 'bg-slate-100 text-slate-700'"
-                                                :style="(cIdx === 0 && (headers[0] === 'No' || headers[0] === 'No.')) ? 'min-width: 60px; width: 60px;' : 'min-width: 170px;'">
-                                                <div class="flex items-center justify-between gap-1">
-                                                    <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                                                        <span class="text-[10px] font-mono font-bold shrink-0 px-1 py-0.5 rounded bg-slate-200/80 text-slate-600" x-text="getColLetter(cIdx)"></span>
-                                                        <input type="text" x-model="headers[cIdx]"
-                                                            class="w-full border-0 text-xs font-bold p-1 bg-transparent focus:ring-1 focus:ring-emerald-500 focus:bg-white rounded transition outline-none"
-                                                            :class="activeCol === cIdx ? 'text-emerald-900 font-black' : 'text-slate-800'"
-                                                            title="Klik untuk mengubah nama judul kolom ini">
+                                            <th @mousedown="onColHeaderMouseDown($event, cIdx, 1, false)"
+                                                @mouseenter="onColHeaderMouseEnter($event, cIdx, 1, false)"
+                                                @dblclick="startEditingHeaderCol(cIdx)"
+                                                @contextmenu="openColContextMenu($event, cIdx)"
+                                                class="py-2 px-2.5 border-b-2 border-r border-slate-300 transition group/col cursor-pointer"
+                                                :class="isColHeaderSelected(cIdx) ? 'text-blue-950 font-black' : (activeCol === cIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : 'bg-slate-100 text-slate-700 hover:bg-slate-200/60')"
+                                                :style="((cIdx === 0 && (headers[0] === 'No' || headers[0] === 'No.')) ? 'min-width: 60px; width: 60px;' : 'min-width: 170px;') + getColHeaderSelectionStyle(cIdx, false, true)">
+                                                <div class="flex items-center justify-between gap-1.5">
+                                                    <button type="button"
+                                                        @mousedown.stop
+                                                        @click.stop="toggleColHeaderSelect($event, cIdx)"
+                                                        :style="isColHeaderSelected(cIdx) ? 'background-color: #2563eb; color: #ffffff; border-color: #1d4ed8;' : ''"
+                                                        :class="isColHeaderSelected(cIdx) ? 'opacity-100' : 'opacity-0 group-hover/col:opacity-100 bg-white text-slate-400 border-slate-300 hover:border-blue-500 hover:text-blue-600'"
+                                                        class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold transition"
+                                                        title="Tandai judul kolom ini (klik beberapa kolom untuk digabung)">✓</button>
+
+                                                    <template x-if="editingHeaderCol === cIdx">
+                                                        <input type="text"
+                                                            :id="'header-input-' + cIdx"
+                                                            x-model="headers[cIdx]"
+                                                            @mousedown.stop
+                                                            @keydown.enter.prevent="finishEditingHeaderCol()"
+                                                            @blur="finishEditingHeaderCol()"
+                                                            class="w-full border-0 text-xs font-bold p-1 bg-white text-slate-900 focus:ring-2 focus:ring-blue-500 rounded transition outline-none">
+                                                    </template>
+
+                                                    <template x-if="editingHeaderCol !== cIdx">
+                                                        <span class="flex-1 truncate text-left py-0.5 text-xs font-bold min-h-[18px]"
+                                                              x-text="(headers[cIdx] !== undefined && headers[cIdx] !== null) ? headers[cIdx] : ('Kolom ' + (cIdx + 1))"
+                                                              title="Klik untuk menandai · Seret / Shift+Klik untuk blok 2+ judul · Double-klik untuk ubah nama"></span>
+                                                    </template>
+
+                                                    <div class="flex items-center gap-0.5 shrink-0">
+                                                        <button type="button" @mousedown.stop @click.stop="startEditingHeaderCol(cIdx)"
+                                                            class="opacity-0 group-hover/col:opacity-100 text-slate-400 hover:text-blue-600 p-0.5 rounded transition text-[11px]"
+                                                            title="Ubah nama judul kolom">✎</button>
+                                                        <button type="button" @mousedown.stop @click.stop="pushHistoryNow(); removeColumn(cIdx)"
+                                                            class="opacity-0 group-hover/col:opacity-100 text-slate-400 hover:text-rose-600 p-0.5 rounded transition font-bold text-xs"
+                                                            title="Hapus kolom ini">
+                                                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                                                        </button>
                                                     </div>
-                                                    <button type="button" @click="removeColumn(cIdx)"
-                                                        class="text-slate-300 hover:text-rose-600 p-0.5 rounded transition shrink-0 opacity-60 hover:opacity-100 font-bold text-xs"
-                                                        title="Hapus kolom ini">
-                                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-                                                    </button>
                                                 </div>
                                             </th>
                                         </template>
-                                        <th class="py-2 px-2 w-10 text-center bg-slate-100 border-b-2 border-slate-300 sticky top-0 z-20">
-                                            <button type="button" @click="addColumn()" class="flex h-6 w-6 mx-auto items-center justify-center rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition font-bold text-xs" title="Tambah kolom baru">+</button>
+                                        <th class="py-2 px-2 w-10 text-center bg-slate-100 border-b-2 border-slate-300">
+                                            <button type="button" @click="pushHistoryNow(); addColumn()" class="flex h-6 w-6 mx-auto items-center justify-center rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition font-bold text-xs" title="Tambah kolom baru">+</button>
                                         </th>
                                     </tr>
                                 </thead>
 
                                 {{-- Spreadsheet Grid Data Cells --}}
-                                <tbody class="bg-white">
+                                <tbody class="bg-white select-none">
                                     <template x-for="(row, rIdx) in rows" :key="rIdx">
-                                        <tr class="hover:bg-slate-50/60 transition group" :class="row.is_total ? 'bg-slate-100/70 font-bold' : ''">
-                                            {{-- Sticky Row Number Column (Excel Style) --}}
-                                            <td class="py-1 px-2 text-center font-mono text-[11px] select-none border-b border-r border-slate-300 sticky left-0 z-10 transition shadow-2xs"
-                                                :class="activeRow === rIdx ? 'bg-emerald-100 text-emerald-900 font-bold' : 'bg-slate-100 text-slate-500'">
+                                        <tr class="transition group" :class="row.is_total ? 'bg-slate-100/70 font-bold' : ''">
+                                            {{-- Sticky Row Number Column (Excel Style: klik untuk pilih baris) --}}
+                                            <td @click="selectRow(rIdx)"
+                                                @contextmenu="openContextMenu($event, rIdx, 0)"
+                                                :style="(rIdx >= getSelectionBounds().minR && rIdx <= getSelectionBounds().maxR) ? 'background-color: #d1fae5; color: #064e3b; font-weight: 700;' : 'background-color: #f1f5f9;'"
+                                                class="py-1 px-2 text-center font-mono text-[11px] select-none border-b border-r border-slate-300 sticky left-0 z-10 cursor-pointer transition shadow-2xs"
+                                                :class="(rIdx >= getSelectionBounds().minR && rIdx <= getSelectionBounds().maxR) ? '' : 'text-slate-500 hover:bg-slate-200'"
+                                                title="Klik nomor baris untuk memilih seluruh baris, klik kanan untuk menu baris">
                                                 <div class="flex items-center justify-center gap-0.5">
                                                     <span x-text="rIdx + 1"></span>
-                                                    <button type="button" @click="removeRow(rIdx)"
-                                                        class="hidden group-hover:inline text-rose-400 hover:text-rose-600 text-[10px] ml-0.5 font-bold"
+                                                    <button type="button" @click.stop="pushHistoryNow(); removeRow(rIdx)"
+                                                        class="hidden group-hover:inline text-rose-500 hover:text-rose-700 text-[10px] ml-0.5 font-bold"
                                                         title="Hapus baris ini">×</button>
                                                 </div>
                                             </td>
 
                                             {{-- Data Cells --}}
                                             <template x-for="(col, cIdx) in headers" :key="'cell-' + cIdx">
-                                                <td x-show="!isCellRowHidden(rIdx, cIdx)"
-                                                    class="p-0 border-b border-r border-slate-200 relative transition-all bg-white"
-                                                    :rowspan="getCellRowMerge(rIdx, cIdx) ? getCellRowMerge(rIdx, cIdx).rowspan : 1"
+                                                <td @mousedown="onCellMouseDown($event, rIdx, cIdx)"
+                                                    @mouseenter="onCellMouseEnter($event, rIdx, cIdx)"
+                                                    @contextmenu="openContextMenu($event, rIdx, cIdx)"
+                                                    class="p-0 border-b border-r border-slate-200 relative transition-colors"
+                                                    :rowspan="getCellRowMerge(rIdx, cIdx) ? (getCellRowMerge(rIdx, cIdx).rowspan || 1) : 1"
+                                                    :colspan="getCellRowMerge(rIdx, cIdx) ? (getCellRowMerge(rIdx, cIdx).colspan || 1) : 1"
                                                     :class="[
-                                                        (activeRow === rIdx && activeCol === cIdx) ? 'ring-2 ring-inset ring-emerald-600 bg-emerald-50/20 z-10' : '',
-                                                        getCellRowMerge(rIdx, cIdx) ? 'bg-indigo-50/30' : ''
+                                                        (activeRow === rIdx && activeCol === cIdx) ? 'z-10' : '',
+                                                        isFillPreviewCell(rIdx, cIdx) ? 'bg-emerald-100/60 ring-1 ring-dashed ring-emerald-500' : '',
+                                                        (!isCellSelected(rIdx, cIdx) && !isFillPreviewCell(rIdx, cIdx) && getCellRowMerge(rIdx, cIdx)) ? 'bg-indigo-50/30' : '',
+                                                        (!isCellSelected(rIdx, cIdx) && !isFillPreviewCell(rIdx, cIdx) && !getCellRowMerge(rIdx, cIdx)) ? 'bg-white' : ''
                                                     ]"
-                                                    :style="getCellColWidth(cIdx)">
-                                                    <div class="relative w-full h-full flex items-center group">
+                                                    :style="getCellStyle(rIdx, cIdx)">
+                                                    <div class="relative w-full h-full flex items-center group/cell">
                                                         <input type="text"
                                                             :id="'cell-' + rIdx + '-' + cIdx"
                                                             :value="row.cells ? row.cells[cIdx] : ''"
                                                             @focus="onCellFocus(rIdx, cIdx)"
                                                             @input="setCellVal(row, cIdx, $event.target.value)"
-                                                            @paste="handleExcelPaste($event, rIdx, cIdx)"
+                                                            @paste="pushHistoryNow(); handleExcelPaste($event, rIdx, cIdx)"
                                                             @keydown="handleKeyNavigation($event, rIdx, cIdx)"
-                                                            class="w-full h-full py-2 px-2.5 text-xs text-slate-900 bg-transparent border-0 outline-none focus:outline-none focus:ring-0 font-sans"
+                                                            class="w-full h-full py-2 px-2.5 text-xs text-slate-900 bg-transparent border-0 outline-none focus:outline-none focus:ring-0 font-sans select-text"
                                                             :class="[
                                                                 row.is_total ? 'font-bold text-slate-900' : '',
-                                                                (cIdx === 0 && (headers[0] === 'No' || headers[0] === 'No.')) ? 'text-center font-bold text-slate-500' : ''
+                                                                (cIdx === 0 && (headers[0] === 'No' || headers[0] === 'No.')) ? 'text-center font-bold text-slate-500' : '',
+                                                                (getCellRowMerge(rIdx, cIdx) && (getCellRowMerge(rIdx, cIdx).colspan || 1) > 1) ? 'text-center font-semibold' : ''
                                                             ]">
-                                                        {{-- Tombol Undo/Pisahkan Baris (Unmerge) halus hanya saat di-hover, TANPA label teks yang mengganggu isi sel --}}
+
+                                                        {{-- Excel Auto-Fill Handle di pojok kanan bawah sel/rentang terpilih --}}
+                                                        <div x-show="(getCellRowMerge(rIdx, cIdx) ? Number(getCellRowMerge(rIdx, cIdx).endRow) : rIdx) === getSelectionBounds().maxR && (getCellRowMerge(rIdx, cIdx) ? Number(getCellRowMerge(rIdx, cIdx).endCol ?? getCellRowMerge(rIdx, cIdx).colIdx) : cIdx) === getSelectionBounds().maxC"
+                                                             @mousedown="startFillHandle($event)"
+                                                             style="background-color: #059669;"
+                                                             class="absolute -bottom-[3px] -right-[3px] h-2.5 w-2.5 rounded-[1px] border border-white cursor-crosshair z-20 hover:scale-125 transition-transform shadow-2xs"
+                                                             title="Seret ke bawah untuk mengisi otomatis (Auto-Fill seperti Excel)"></div>
+
+                                                        {{-- Tombol Unmerge halus hanya saat hover --}}
                                                         <button x-show="getCellRowMerge(rIdx, cIdx)"
                                                             type="button"
-                                                            @click.stop="unmergeCell(rIdx, cIdx)"
-                                                            class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 flex h-4 w-4 items-center justify-center rounded bg-slate-500/80 text-white hover:bg-rose-600 text-[10px] transition z-10"
-                                                            title="Pisahkan baris gabungan (Unmerge)">↺</button>
+                                                            @click.stop="pushHistoryNow(); unmergeCell(rIdx, cIdx)"
+                                                            class="absolute top-1 right-1 opacity-0 group-hover/cell:opacity-100 flex h-4 w-4 items-center justify-center rounded bg-slate-500/80 text-white hover:bg-rose-600 text-[10px] transition z-10"
+                                                            title="Pisahkan sel gabungan (Unmerge)">↺</button>
                                                     </div>
                                                 </td>
                                             </template>
                                             {{-- Row Action Cell --}}
-                                            <td class="py-1 px-1.5 text-center border-b border-slate-200 w-10">
-                                                <button type="button" @click="insertRow(rIdx, 'below')" class="text-slate-300 hover:text-emerald-600 p-1 rounded hover:bg-slate-100 transition" title="Sisipkan baris baru di bawah">+</button>
+                                            <td class="py-1 px-1.5 text-center border-b border-slate-200 w-10 bg-white">
+                                                <button type="button" @click="pushHistoryNow(); insertRow(rIdx, 'below')" class="text-slate-300 hover:text-emerald-600 p-1 rounded hover:bg-slate-100 transition" title="Sisipkan baris baru di bawah">+</button>
                                             </td>
                                         </tr>
                                     </template>
@@ -1199,34 +1586,182 @@
                     </div>
                 </div>
 
-                {{-- Bar Aksi Bawah Sticky --}}
-                <div class="shrink-0 bg-white border-t border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                    <div>
-                        <p class="text-xs font-semibold text-emerald-700" x-text="saveStatusMessage"></p>
+                {{-- Context Menu Klik Kanan Ala Excel --}}
+                <div x-show="contextMenu.show" x-cloak @click.stop>
+                    <div :style="'left: ' + contextMenu.x + 'px; top: ' + contextMenu.y + 'px; z-index: 80; width: 215px;'"
+                         class="fixed overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-2xl ring-1 ring-slate-900/5 text-xs select-none">
+                    <button type="button" @click="pushHistoryNow(); insertRow(contextMenu.r, 'above'); contextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition">
+                        <span class="font-bold text-emerald-600">+</span>
+                        <span>Sisipkan Baris di Atas</span>
+                    </button>
+                    <button type="button" @click="pushHistoryNow(); insertRow(contextMenu.r, 'below'); contextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition">
+                        <span class="font-bold text-emerald-600">+</span>
+                        <span>Sisipkan Baris di Bawah</span>
+                    </button>
+                    <button type="button" @click="duplicateRow(contextMenu.r); contextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 transition">
+                        <span>⎘</span>
+                        <span>Duplikat Baris Ini</span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button type="button" @click="copySelection(false); contextMenu.show = false"
+                        class="flex w-full items-center justify-between px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 transition">
+                        <span>Salin Sel Terpilih</span>
+                        <span class="text-[10px] font-mono text-slate-400">Ctrl+C</span>
+                    </button>
+                    <button x-show="canMergeSelectedCells()" type="button" @click="mergeSelectedCells(); contextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 transition font-bold">
+                        <span>🔲</span>
+                        <span>Gabung Sel Terpilih (Merge)</span>
+                    </button>
+                    <button x-show="selectionHasMerge()" type="button" @click="unmergeSelectedCells(); contextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-rose-700 hover:bg-rose-50 transition font-semibold">
+                        <span>↺</span>
+                        <span>Pisahkan Sel Gabungan</span>
+                    </button>
+                    <button type="button" @click="openMergeModal('rows'); contextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-indigo-700 hover:bg-indigo-50 transition font-semibold">
+                        <span>Pengaturan Gabung Lainnya...</span>
+                    </button>
+                    <button type="button" @click="clearSelectedCells(); contextMenu.show = false"
+                        class="flex w-full items-center justify-between px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 transition">
+                        <span>Kosongkan Sel</span>
+                        <span class="text-[10px] font-mono text-slate-400">Del</span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button type="button" @click="pushHistoryNow(); removeRow(contextMenu.r); contextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 transition font-semibold">
+                        <span>🗑</span>
+                        <span>Hapus Baris Ini</span>
+                    </button>
+                    </div>
+                </div>
+
+                {{-- Context Menu Klik Kanan Header Kolom Ala Excel --}}
+                <div x-show="colContextMenu.show" x-cloak @click.stop>
+                    <div :style="'left: ' + colContextMenu.x + 'px; top: ' + colContextMenu.y + 'px; z-index: 80; width: 230px;'"
+                         class="fixed overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-2xl ring-1 ring-slate-900/5 text-xs select-none">
+                    <button type="button" @click="selectColumn(colContextMenu.cIdx); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition">
+                        <span>▦</span>
+                        <span>Pilih Semua Sel Kolom Ini</span>
+                    </button>
+                    <button type="button" @click="insertColumnAt(colContextMenu.cIdx, 'left'); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition">
+                        <span class="font-bold text-blue-600">+</span>
+                        <span>Sisipkan Kolom di Kiri</span>
+                    </button>
+                    <button type="button" @click="insertColumnAt(colContextMenu.cIdx, 'right'); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition">
+                        <span class="font-bold text-blue-600">+</span>
+                        <span>Sisipkan Kolom di Kanan</span>
+                    </button>
+                    <button type="button" @click="startEditingHeaderCol(colContextMenu.cIdx); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 transition">
+                        <span>✎</span>
+                        <span>Ubah Nama Judul Kolom</span>
+                    </button>
+                    <button x-show="headerStructure && headerStructure.length >= 2" type="button" @click="clearSubHeaderTitle(colContextMenu.cIdx); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-amber-700 hover:bg-amber-50 transition">
+                        <span>✕</span>
+                        <span>Kosongkan Judul Sub-Kolom</span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button x-show="canQuickMergeSelectedHeaders()" type="button" @click="openQuickMergeModal(); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 transition font-bold">
+                        <span>🔲</span>
+                        <span x-text="'Gabungkan ' + selectedHeaderCols.length + ' Kolom Terpilih...'"></span>
+                    </button>
+                    <button x-show="getColumnGroupAt(colContextMenu.cIdx) > -1" type="button"
+                        @click="pushHistoryNow(); const gIdx = getColumnGroupAt(colContextMenu.cIdx); if (gIdx > -1) removeColumnGroup(gIdx); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-amber-700 hover:bg-amber-50 transition font-semibold">
+                        <span>↺</span>
+                        <span>Pisahkan Gabungan Kolom</span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button type="button" @click="pushHistoryNow(); removeColumn(colContextMenu.cIdx); colContextMenu.show = false"
+                        class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 transition font-semibold">
+                        <span>🗑</span>
+                        <span>Hapus Kolom Ini</span>
+                    </button>
+                    </div>
+                </div>
+
+                {{-- Modal Cepat Gabungkan Judul Kolom Terpilih --}}
+                <div x-show="showQuickMergeModal" x-cloak
+                    style="z-index: 85; background-color: rgba(15, 23, 42, 0.6);"
+                    class="fixed inset-0 overflow-y-auto backdrop-blur-xs flex min-h-screen items-center justify-center p-4"
+                    @click.self="showQuickMergeModal = false">
+                    <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10">
+                        <div style="background-color: #eff6ff; border-bottom: 1px solid #bfdbfe;" class="p-4 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span style="background-color: #2563eb; color: #ffffff;" class="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold">🔲</span>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">Gabungkan <span x-text="selectedColumnsToMerge.length"></span> Kolom Terpilih</h3>
+                                    <p class="text-[11px] text-slate-600">
+                                        Kolom ke-<span x-text="selectedColumnsToMerge.length ? (Math.min(...selectedColumnsToMerge) + 1) : 1"></span>
+                                        s/d ke-<span x-text="selectedColumnsToMerge.length ? (Math.max(...selectedColumnsToMerge) + 1) : 1"></span>
+                                    </p>
+                                </div>
+                            </div>
+                            <button type="button" @click="showQuickMergeModal = false" class="text-slate-400 hover:text-slate-700 font-bold p-1">✕</button>
+                        </div>
+
+                        <div class="p-5 space-y-4 text-xs">
+                            <div>
+                                <label for="quick-merge-title-input" class="block font-bold text-slate-800 mb-1.5">
+                                    Nama Judul Induk (Header Gabungan):
+                                </label>
+                                <input id="quick-merge-title-input" type="text" x-model="quickMergeTitle"
+                                    @keydown.enter.prevent="confirmQuickMergeColumns()"
+                                    placeholder="Contoh: Jumlah Pendanaan (Rp Juta)"
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20">
+                            </div>
+
+                            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                <button type="button" @click="showQuickMergeModal = false"
+                                    class="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                    Batal
+                                </button>
+                                <button type="button" @click="confirmQuickMergeColumns()"
+                                    style="background-color: #2563eb; color: #ffffff;"
+                                    class="rounded-xl px-4 py-2 font-bold shadow-xs hover:opacity-95 transition">
+                                    ✓ Gabungkan Sekarang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Excel Status Bar & Aksi Simpan Bawah Sticky --}}
+                <div class="shrink-0 bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs select-none">
+                    <div class="flex flex-wrap items-center gap-3 text-slate-500">
+                        <template x-if="isMultiCellSelected()">
+                            <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-semibold text-slate-700">
+                                <span class="rounded-md bg-emerald-100/80 px-2 py-0.5 text-emerald-900">
+                                    Terpilih: <strong x-text="getSelectionStats().totalCells"></strong> sel
+                                    (<span x-text="getSelectionStats().filledCount"></span> terisi)
+                                </span>
+                                <template x-if="getSelectionStats().numericCount > 0">
+                                    <span class="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono">
+                                        Sum: <strong class="text-emerald-700" x-text="getSelectionStats().sum"></strong>
+                                        · Rata-rata: <strong class="text-violet-700" x-text="getSelectionStats().avg"></strong>
+                                    </span>
+                                </template>
+                            </div>
+                        </template>
+                        <template x-if="!isMultiCellSelected()">
+                            <span class="text-[11px] text-slate-500">
+                                Tips: <kbd class="px-1 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px]">Seret</kbd> / <kbd class="px-1 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px]">Shift+Klik</kbd> judul kolom untuk tandai &amp; gabung · <kbd class="px-1 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px]">Double-Klik</kbd> judul untuk ubah nama · <kbd class="px-1 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px]">Klik Kanan</kbd> menu cepat
+                            </span>
+                        </template>
                     </div>
                     <div class="flex items-center gap-2">
-                        {{-- Toggle Baris Total --}}
-                        <button type="button" @click="toggleTotalRow()"
-                            :class="hasTotal ? 'bg-violet-100 text-violet-800 border-violet-300 font-bold' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 font-semibold'"
-                            class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs shadow-xs transition"
-                            title="Aktifkan atau matikan baris Total penjumlahan di bawah tabel">
-                            <span class="font-bold text-violet-600">∑</span>
-                            <span x-text="hasTotal ? 'Matikan Baris Total' : 'Aktifkan Baris Total'"></span>
-                        </button>
-                        {{-- Tambah Kolom Baru --}}
-                        <button type="button" @click="addColumn()"
-                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition"
-                            title="Tambah kolom baru">
-                            <span class="font-bold text-emerald-600 text-sm leading-none">+</span>
-                            <span>Tambah Kolom</span>
-                        </button>
-                        <button type="button" @click="tableCode === '2.B.1' ? addRow2B1() : (tableCode === '2.B.2' ? addRow2B2() : addRow())"
-                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition">
-                            <svg class="h-4 w-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                            <span>+ Tambah Baris Baru</span>
-                        </button>
                         <button type="button" @click="saveTableData()" :disabled="saving"
-                            class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-2 text-xs font-bold text-white shadow-md shadow-violet-500/20 hover:from-violet-700 hover:to-indigo-700 transition disabled:opacity-50">
+                            style="background-color: #4f46e5; color: #ffffff;"
+                            class="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold shadow-md hover:opacity-95 transition disabled:opacity-50">
                             <svg x-show="!saving" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
                             </svg>
