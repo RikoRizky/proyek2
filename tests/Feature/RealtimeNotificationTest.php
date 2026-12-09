@@ -4,15 +4,18 @@ namespace Tests\Feature;
 
 use App\Enums\SubmissionStatus;
 use App\Enums\UserRole;
+use App\Models\BroadcastLog;
 use App\Models\LkpsSubmission;
 use App\Models\Module;
 use App\Models\Requirement;
 use App\Models\Submission;
 use App\Models\User;
+use App\Jobs\SendBroadcastEmail;
 use App\Notifications\AccreditationActivityNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -193,5 +196,81 @@ class RealtimeNotificationTest extends TestCase
             fn (AccreditationActivityNotification $n) => $n->eventType === 'revision'
                 && str_contains($n->title, '1.A.1')
         );
+    }
+
+    public function test_admin_broadcast_sends_in_app_notifications_queues_emails_and_displays_history(): void
+    {
+        Queue::fake();
+
+        $adminUser = User::factory()->create([
+            'name' => 'Administrator SILADATA',
+            'email' => 'admin-uji@example.com',
+            'role' => UserRole::Admin,
+        ]);
+
+        [$pertiUser, , $prodiUser] = $this->createPertiAndProdi();
+
+        // Kirim khusus ke Prodi
+        $this->actingAs($adminUser)
+            ->post(route('admin.broadcast.send'), [
+                'recipient_type' => 'prodi',
+                'subject' => 'Batas Akhir Unggah LKPS',
+                'message' => "Mohon lengkapi tabel sebelum Jumat.\nTerima kasih.",
+            ])
+            ->assertRedirect(route('admin.broadcast.index'))
+            ->assertSessionHas('success');
+
+        Queue::assertPushed(SendBroadcastEmail::class, 1);
+
+        $this->assertDatabaseHas('broadcast_logs', [
+            'sender_id' => $adminUser->id,
+            'recipient_type' => 'prodi',
+            'subject' => 'Batas Akhir Unggah LKPS',
+            'recipient_count' => 1,
+            'email_queued_count' => 1,
+        ]);
+
+        // Prodi menerima notifikasi real-time di lonceng web, Perti & Admin tidak
+        $prodiNotifs = $this->actingAs($prodiUser)->getJson(route('notifications.index'));
+        $prodiNotifs->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('notifications.0.event_type', 'admin_broadcast')
+            ->assertJsonPath('notifications.0.module_name', 'Pengumuman Admin')
+            ->assertJsonPath('notifications.0.title', 'Batas Akhir Unggah LKPS');
+
+        $this->actingAs($pertiUser)->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 0);
+
+        $this->actingAs($adminUser)->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 0);
+
+        // Kirim ke Semua (Perti & Prodi)
+        $this->actingAs($adminUser)
+            ->post(route('admin.broadcast.send'), [
+                'recipient_type' => 'all',
+                'subject' => 'Pemeliharaan Sistem',
+                'message' => 'Sistem akan diperbarui pukul 23:00 WIB.',
+            ])
+            ->assertRedirect(route('admin.broadcast.index'));
+
+        $this->assertSame(2, BroadcastLog::query()->count());
+        $this->actingAs($pertiUser)->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('notifications.0.title', 'Pemeliharaan Sistem');
+
+        // Halaman admin menampilkan tabel riwayat beserta filter
+        $indexRes = $this->actingAs($adminUser)->get(route('admin.broadcast.index'));
+        $indexRes->assertOk()
+            ->assertSee('Riwayat Notifikasi Terkirim')
+            ->assertSee('Batas Akhir Unggah LKPS')
+            ->assertSee('Pemeliharaan Sistem');
+
+        $filteredProdi = $this->actingAs($adminUser)->get(route('admin.broadcast.index', ['filter' => 'prodi']));
+        $filteredProdi->assertOk()
+            ->assertSee('Batas Akhir Unggah LKPS')
+            ->assertDontSee('Pemeliharaan Sistem');
     }
 }

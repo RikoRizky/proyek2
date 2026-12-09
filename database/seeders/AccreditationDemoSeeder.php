@@ -30,6 +30,16 @@ class AccreditationDemoSeeder extends Seeder
             ]
         );
 
+        User::query()->updateOrCreate(
+            ['email' => 'siladata.official@gmail.com'],
+            [
+                'name'              => 'SILADATA Official',
+                'password'          => Hash::make('12345678'),
+                'role'              => UserRole::Admin,
+                'email_verified_at' => now(),
+            ]
+        );
+
         // ── Perguruan Tinggi ───────────────────────────────
         $pertiUser = User::query()->updateOrCreate(
             ['email' => 'ulbi@gmail.com'],
@@ -84,6 +94,45 @@ class AccreditationDemoSeeder extends Seeder
             [
                 'perti_id'   => $pertiProfile->id,
                 'kode_prodi' => 'LG001',
+            ]
+        );
+
+        // ── Akun Pengguna Kustom (Perti & Prodi) ──────────
+        $customPertiUser = User::query()->updateOrCreate(
+            ['email' => 'rikorizky20@gmail.com'],
+            [
+                'name'                => 'Universitas Teknologi Nusantara',
+                'password'            => Hash::make('12345678'),
+                'role'                => UserRole::Perti,
+                'email_verified_at'   => now(),
+                'active_package'      => 'Enterprise',
+                'package_valid_until' => now()->addYear(),
+            ]
+        );
+
+        $customPertiProfile = Perti::query()->updateOrCreate(
+            ['user_id' => $customPertiUser->id],
+            [
+                'kode_pt' => '041199',
+                'alamat'  => 'Bandung, Jawa Barat',
+            ]
+        );
+
+        $customProdiUser = User::query()->updateOrCreate(
+            ['email' => 'acilpersib33@gmail.com'],
+            [
+                'name'              => 'Program Studi Teknik Informatika',
+                'password'          => Hash::make('12345678'),
+                'role'              => UserRole::Prodi,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        Prodi::query()->updateOrCreate(
+            ['user_id' => $customProdiUser->id],
+            [
+                'perti_id'   => $customPertiProfile->id,
+                'kode_prodi' => 'TI033',
             ]
         );
 

@@ -59,7 +59,7 @@ class NotificationDispatcher
                     statusBadge: $statusBadge,
                     notes: $notes,
                     moduleName: $moduleName,
-                    c˜hannels: ['mail']
+                    channels: ['mail']
                 ));
             } catch (\Throwable $e) {
                 Log::warning('Gagal mengirim email notifikasi.', [

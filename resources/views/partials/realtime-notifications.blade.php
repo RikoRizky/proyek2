@@ -97,11 +97,14 @@
                     </span>
 
                     <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 mb-0.5" x-show="notif.module_name">
+                            <span class="rounded bg-violet-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-700" x-text="notif.module_name"></span>
+                        </div>
                         <div class="flex items-start justify-between gap-2">
                             <p class="text-xs font-bold text-slate-900 leading-snug line-clamp-2" x-text="notif.title"></p>
                             <span x-show="notif.is_unread" class="mt-1 h-2 w-2 shrink-0 rounded-full bg-rose-500"></span>
                         </div>
-                        <p class="mt-0.5 text-[11px] text-slate-600 leading-relaxed line-clamp-2" x-text="notif.message"></p>
+                        <p class="mt-0.5 text-[11px] text-slate-600 leading-relaxed whitespace-pre-line" :class="notif.event_type === 'admin_broadcast' ? 'line-clamp-4' : 'line-clamp-2'" x-text="notif.message"></p>
                         <template x-if="notif.notes">
                             <p class="mt-1 rounded-lg bg-slate-100/80 px-2 py-1 text-[10px] text-slate-600 line-clamp-2" x-text="notif.notes"></p>
                         </template>

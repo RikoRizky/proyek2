@@ -2,17 +2,34 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\User;
 use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
 use App\Jobs\SendBroadcastEmail;
+use App\Models\BroadcastLog;
+use App\Models\User;
+use App\Notifications\AccreditationActivityNotification;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class BroadcastController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.broadcast.index');
+        $filter = (string) $request->query('filter', '');
+
+        $broadcastLogs = BroadcastLog::query()
+            ->with('sender:id,name')
+            ->when(in_array($filter, ['all', 'perti', 'prodi'], true), fn ($q) => $q->where('recipient_type', $filter))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('admin.broadcast.index', [
+            'broadcastLogs' => $broadcastLogs,
+            'filter' => $filter,
+            'totalBroadcasts' => BroadcastLog::query()->count(),
+            'totalRecipientsNotified' => (int) BroadcastLog::query()->sum('recipient_count'),
+        ]);
     }
 
     public function send(Request $request)
@@ -31,16 +48,50 @@ class BroadcastController extends Controller
             $query->where('role', UserRole::Prodi);
         }
 
-        $users = $query->get(['email']);
+        $users = $query->get();
+        $actorName = $request->user()?->name ?? 'Administrator';
 
-        $count = 0;
+        $dbCount = 0;
+        $emailCount = 0;
+
         foreach ($users as $user) {
-            if ($user->email) {
+            try {
+                $user->notify(new AccreditationActivityNotification(
+                    eventType: 'admin_broadcast',
+                    title: $request->subject,
+                    message: $request->message,
+                    url: route('dashboard'),
+                    actorName: $actorName,
+                    statusBadge: 'info',
+                    notes: null,
+                    moduleName: 'Pengumuman Admin',
+                    channels: ['database']
+                ));
+                $dbCount++;
+            } catch (\Throwable $e) {
+                Log::warning('Gagal menyimpan notifikasi broadcast ke database.', [
+                    'recipient_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            if (! empty($user->email)) {
                 SendBroadcastEmail::dispatch($user->email, $request->subject, $request->message);
-                $count++;
+                $emailCount++;
             }
         }
 
-        return redirect()->route('admin.broadcast.index')->with('success', "Notifikasi sedang dikirim ke {$count} pengguna di latar belakang (queue).");
+        BroadcastLog::query()->create([
+            'sender_id' => $request->user()?->id,
+            'recipient_type' => $request->recipient_type,
+            'subject' => $request->subject,
+            'message' => $request->message,
+            'recipient_count' => $dbCount,
+            'email_queued_count' => $emailCount,
+        ]);
+
+        return redirect()
+            ->route('admin.broadcast.index')
+            ->with('success', "Notifikasi berhasil dikirim ke {$dbCount} akun di lonceng notifikasi web dan {$emailCount} antrean email.");
     }
 }
