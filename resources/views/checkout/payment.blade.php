@@ -9,13 +9,13 @@
         <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
     @endif
 
-    <div class="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+    <div class="siladata-public-page-offset mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-8 lg:grid-cols-5">
 
             {{-- ── Kiri: Ringkasan ───────────────────────────── --}}
             <div class="lg:col-span-2">
                 {{-- Progress Steps --}}
-                <ol class="flex flex-col gap-3 mb-8">
+                <ol class="flex flex-wrap items-center gap-3 lg:flex-col lg:items-start mb-8">
                     @foreach(['Isi Data' => true, 'Pembayaran' => true, 'Akun Aktif' => false] as $step => $done)
                         <li class="flex items-center gap-3">
                             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold
@@ -65,12 +65,12 @@
 
             {{-- ── Kanan: Bayar ──────────────────────────────── --}}
             <div class="lg:col-span-3">
-                <div class="rounded-3xl bg-white p-8 shadow-sm border border-slate-200/70">
+                <div class="rounded-3xl bg-white p-6 sm:p-8 shadow-sm border border-slate-200/70">
                     <h1 class="text-2xl font-black text-slate-900">Selesaikan Pembayaran</h1>
                     <p class="mt-1 text-sm text-slate-500">Klik tombol di bawah untuk memilih metode pembayaran yang tersedia.</p>
 
                     {{-- Metode Pembayaran yang tersedia --}}
-                    <div class="mt-8 grid grid-cols-3 gap-3">
+                    <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
                         @foreach(['Transfer Bank', 'Virtual Account', 'Kartu Kredit'] as $method)
                             <div class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-center">
                                 @if($method === 'Transfer Bank')

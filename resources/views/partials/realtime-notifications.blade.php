@@ -2,9 +2,9 @@
 <div
     x-data="realtimeNotifications({
         userId: {{ (int) auth()->id() }},
-        fetchUrl: '{{ route('notifications.index') }}',
-        readAllUrl: '{{ route('notifications.read-all') }}',
-        readUrlBase: '{{ url('/notifications') }}',
+        fetchUrl: '{{ route('notifications.index', [], false) }}',
+        readAllUrl: '{{ route('notifications.read-all', [], false) }}',
+        readUrlBase: '/notifications',
         csrf: '{{ csrf_token() }}'
     })"
     x-init="init()"

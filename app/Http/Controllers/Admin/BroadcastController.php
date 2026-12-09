@@ -9,13 +9,24 @@ use App\Models\BroadcastLog;
 use App\Models\User;
 use App\Notifications\AccreditationActivityNotification;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class BroadcastController extends Controller
 {
     public function index(Request $request)
     {
         $filter = (string) $request->query('filter', '');
+
+        if (! Schema::hasTable('broadcast_logs')) {
+            return view('admin.broadcast.index', [
+                'broadcastLogs' => new LengthAwarePaginator([], 0, 10),
+                'filter' => $filter,
+                'totalBroadcasts' => 0,
+                'totalRecipientsNotified' => 0,
+            ]);
+        }
 
         $broadcastLogs = BroadcastLog::query()
             ->with('sender:id,name')
@@ -81,14 +92,16 @@ class BroadcastController extends Controller
             }
         }
 
-        BroadcastLog::query()->create([
-            'sender_id' => $request->user()?->id,
-            'recipient_type' => $request->recipient_type,
-            'subject' => $request->subject,
-            'message' => $request->message,
-            'recipient_count' => $dbCount,
-            'email_queued_count' => $emailCount,
-        ]);
+        if (Schema::hasTable('broadcast_logs')) {
+            BroadcastLog::query()->create([
+                'sender_id' => $request->user()?->id,
+                'recipient_type' => $request->recipient_type,
+                'subject' => $request->subject,
+                'message' => $request->message,
+                'recipient_count' => $dbCount,
+                'email_queued_count' => $emailCount,
+            ]);
+        }
 
         return redirect()
             ->route('admin.broadcast.index')

@@ -38,22 +38,19 @@ class AccreditationActivityNotification extends Notification
             default => '[Info Akreditasi]',
         };
 
-        $mail = (new MailMessage)
+        return (new MailMessage)
             ->subject("{$prefix} {$this->title} - SILADATA")
-            ->greeting("Halo, {$notifiable->name}")
-            ->line($this->message);
-
-        if ($this->moduleName) {
-            $mail->line("Modul / Kriteria: {$this->moduleName}");
-        }
-
-        if ($this->notes) {
-            $mail->line('Catatan: '.$this->notes);
-        }
-
-        return $mail
-            ->action('Buka di SILADATA', $this->url)
-            ->line('Notifikasi ini dikirim secara otomatis oleh Sistem Layanan Dokumen Akreditasi (SILADATA).');
+            ->view('emails.accreditation_activity', [
+                'notifiable' => $notifiable,
+                'eventType' => $this->eventType,
+                'title' => $this->title,
+                'messageText' => $this->message,
+                'url' => $this->url,
+                'actorName' => $this->actorName,
+                'statusBadge' => $this->statusBadge,
+                'notes' => $this->notes,
+                'moduleName' => $this->moduleName,
+            ]);
     }
 
     /**

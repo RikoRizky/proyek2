@@ -122,8 +122,18 @@ class User extends Authenticatable
 
     public function getProfilePhotoUrlAttribute(): string
     {
-        return $this->profile_photo_path
-            ? asset('uploads/profile_photos/' . $this->profile_photo_path)
-            : 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&color=7F9CF5&background=EBF4FF';
+        if ($this->profile_photo_path) {
+            if (file_exists(public_path('uploads/profile_photos/' . $this->profile_photo_path))) {
+                return asset('uploads/profile_photos/' . $this->profile_photo_path);
+            }
+
+            if (file_exists(public_path('images/' . $this->profile_photo_path))) {
+                return asset('images/' . $this->profile_photo_path);
+            }
+
+            return asset('uploads/profile_photos/' . $this->profile_photo_path);
+        }
+
+        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&color=7F9CF5&background=EBF4FF';
     }
 }

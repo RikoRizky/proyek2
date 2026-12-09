@@ -255,6 +255,12 @@
             box-shadow: 0 6px 18px rgba(27, 38, 50, 0.25);
         }
 
+        /* Safe top offset for public pages without a full-bleed hero banner */
+        .siladata-public-page-offset {
+            padding-top: 104px !important;
+            padding-bottom: 56px !important;
+        }
+
         @media (min-width: 640px) {
             .siladata-floating-nav {
                 padding: 13px 34px;
@@ -262,6 +268,13 @@
             .siladata-nav-brand {
                 font-size: 24px;
             }
+            .siladata-public-page-offset {
+                padding-top: 128px !important;
+                padding-bottom: 72px !important;
+            }
+        }
+
+        @media (min-width: 820px) {
             .siladata-nav-divider {
                 display: block;
             }
@@ -270,11 +283,18 @@
             }
         }
 
+        @media (min-width: 1024px) {
+            .siladata-public-page-offset {
+                padding-top: 136px !important;
+                padding-bottom: 80px !important;
+            }
+        }
+
         @media (max-width: 767px) {
             .siladata-sticky-wrapper,
             .siladata-other-header {
-                top: 16px;
-                padding: 0 16px;
+                top: 14px;
+                padding: 0 14px;
             }
             .siladata-floating-nav {
                 padding: 10px 18px;
@@ -284,17 +304,43 @@
                 width: 28px;
             }
             .siladata-nav-brand {
-                font-size: 20px;
+                font-size: 19px;
             }
             .siladata-nav-right {
-                gap: 16px;
+                gap: 14px;
             }
             .siladata-nav-link {
                 font-size: 13.5px;
             }
             .siladata-nav-btn {
-                padding: 7.5px 20px;
+                padding: 7.5px 18px;
                 font-size: 13px;
+            }
+        }
+
+        @media (max-width: 390px) {
+            .siladata-floating-nav {
+                padding: 9px 14px;
+            }
+            .siladata-nav-brand-main {
+                gap: 7px;
+            }
+            .siladata-nav-logo {
+                height: 24px;
+                width: 24px;
+            }
+            .siladata-nav-brand {
+                font-size: 16.5px;
+            }
+            .siladata-nav-right {
+                gap: 10px;
+            }
+            .siladata-nav-link {
+                font-size: 12.5px;
+            }
+            .siladata-nav-btn {
+                padding: 6.5px 14px;
+                font-size: 12px;
             }
         }
     </style>
@@ -343,7 +389,7 @@
                     </div>
 
                     {{-- Navigasi Grid --}}
-                    <div class="grid grid-cols-3 gap-8 md:col-span-7">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-8 md:col-span-7">
                         {{-- Navigasi --}}
                         <div>
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-white mb-4">Navigasi</h3>

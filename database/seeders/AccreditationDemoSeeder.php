@@ -30,13 +30,26 @@ class AccreditationDemoSeeder extends Seeder
             ]
         );
 
+        $officialAvatarFile = 'siladata-official-avatar.jpg';
+        $sourceAvatarPath = public_path('images/' . $officialAvatarFile);
+        $targetAvatarDir = public_path('uploads/profile_photos');
+        $targetAvatarPath = $targetAvatarDir . '/' . $officialAvatarFile;
+
+        if (is_file($sourceAvatarPath) && ! is_file($targetAvatarPath)) {
+            if (! is_dir($targetAvatarDir)) {
+                @mkdir($targetAvatarDir, 0755, true);
+            }
+            @copy($sourceAvatarPath, $targetAvatarPath);
+        }
+
         User::query()->updateOrCreate(
             ['email' => 'siladata.official@gmail.com'],
             [
-                'name'              => 'SILADATA Official',
-                'password'          => Hash::make('12345678'),
-                'role'              => UserRole::Admin,
-                'email_verified_at' => now(),
+                'name'               => 'SILADATA Official',
+                'password'           => Hash::make('12345678'),
+                'role'               => UserRole::Admin,
+                'profile_photo_path' => $officialAvatarFile,
+                'email_verified_at'  => now(),
             ]
         );
 

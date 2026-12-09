@@ -4,11 +4,19 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class NotificationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        if (! Schema::hasTable('notifications')) {
+            return response()->json([
+                'unread_count' => 0,
+                'notifications' => [],
+            ]);
+        }
+
         $user = $request->user();
 
         $notifications = $user->notifications()
@@ -43,6 +51,10 @@ class NotificationController extends Controller
 
     public function markAsRead(Request $request, string $id): JsonResponse
     {
+        if (! Schema::hasTable('notifications')) {
+            return response()->json(['success' => true, 'unread_count' => 0]);
+        }
+
         $notification = $request->user()
             ->notifications()
             ->where('id', $id)
@@ -60,7 +72,9 @@ class NotificationController extends Controller
 
     public function markAllAsRead(Request $request): JsonResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        if (Schema::hasTable('notifications')) {
+            $request->user()->unreadNotifications->markAsRead();
+        }
 
         return response()->json([
             'success' => true,

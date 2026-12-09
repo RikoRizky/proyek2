@@ -2,11 +2,11 @@
     title="Status Pembayaran" 
     description="Status pembayaran paket berlangganan SILADATA Anda."
 >
-    <div class="flex min-h-[70vh] items-center justify-center px-4 py-16">
+    <div class="siladata-public-page-offset flex min-h-[70vh] items-center justify-center px-4 sm:px-6">
         <div class="w-full max-w-lg">
             @if(!$transaction)
                 {{-- ── Transaksi Tidak Ditemukan ── --}}
-                <div class="rounded-3xl bg-white p-10 text-center shadow-sm border border-slate-200/70">
+                <div class="rounded-3xl bg-white p-6 sm:p-10 text-center shadow-sm border border-slate-200/70">
                     <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-slate-100">
                         <svg class="h-10 w-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
@@ -19,7 +19,7 @@
 
             @elseif($transaction->status === 'success')
                 {{-- ── SUKSES ── --}}
-                <div class="rounded-3xl bg-white p-10 text-center shadow-sm border border-slate-200/70">
+                <div class="rounded-3xl bg-white p-6 sm:p-10 text-center shadow-sm border border-slate-200/70">
                     {{-- Ikon Sukses Animasi --}}
                     <div class="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100">
                         <svg class="h-12 w-12 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -31,9 +31,9 @@
 
                     {{-- Ringkasan Transaksi --}}
                     <div class="mt-8 rounded-2xl bg-slate-50 border border-slate-100 p-5 text-left text-sm space-y-3">
-                        <div class="flex justify-between">
-                            <span class="text-slate-500">ID Pesanan</span>
-                            <span class="font-mono font-semibold text-slate-900">{{ $transaction->order_id }}</span>
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500 shrink-0">ID Pesanan</span>
+                            <span class="font-mono font-semibold text-slate-900 text-right break-all">{{ $transaction->order_id }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-slate-500">Paket</span>
@@ -57,7 +57,7 @@
                                     <p class="mt-1 text-sm text-blue-700 leading-relaxed">
                                         Kami telah mengirimkan <strong>link pembuatan akun</strong> ke email:
                                     </p>
-                                    <p class="mt-2 rounded-lg bg-blue-100 px-3 py-2 text-sm font-mono font-semibold text-blue-900">
+                                    <p class="mt-2 rounded-lg bg-blue-100 px-3 py-2 text-sm font-mono font-semibold text-blue-900 break-all">
                                         {{ $transaction->customer_email }}
                                     </p>
                                     <p class="mt-2 text-xs text-blue-600">
@@ -87,7 +87,7 @@
 
             @elseif($transaction->status === 'pending')
                 {{-- ── PENDING ── --}}
-                <div class="rounded-3xl bg-white p-10 text-center shadow-sm border border-slate-200/70">
+                <div class="rounded-3xl bg-white p-6 sm:p-10 text-center shadow-sm border border-slate-200/70">
                     <div class="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-amber-100">
                         <svg class="h-12 w-12 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
@@ -106,7 +106,7 @@
 
             @else
                 {{-- ── GAGAL ── --}}
-                <div class="rounded-3xl bg-white p-10 text-center shadow-sm border border-slate-200/70">
+                <div class="rounded-3xl bg-white p-6 sm:p-10 text-center shadow-sm border border-slate-200/70">
                     <div class="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-red-100">
                         <svg class="h-12 w-12 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>

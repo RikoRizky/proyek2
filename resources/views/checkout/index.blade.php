@@ -2,13 +2,13 @@
     title="Checkout Paket" 
     description="Isi data untuk melanjutkan pembayaran paket berlangganan SILADATA."
 >
-    <div class="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+    <div class="siladata-public-page-offset mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-8 lg:grid-cols-5">
 
             {{-- ── Kiri: Ringkasan Paket ─────────────────────── --}}
             <div class="lg:col-span-2">
                 {{-- Progress Steps --}}
-                <ol class="flex flex-col gap-3 mb-8">
+                <ol class="flex flex-wrap items-center gap-3 lg:flex-col lg:items-start mb-8">
                     @foreach(['Isi Data', 'Pembayaran', 'Akun Aktif'] as $i => $step)
                         <li class="flex items-center gap-3">
                             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold
@@ -55,7 +55,7 @@
 
             {{-- ── Kanan: Form ───────────────────────────────── --}}
             <div class="lg:col-span-3">
-                <div class="rounded-3xl bg-white p-8 shadow-sm border border-slate-200/70">
+                <div class="rounded-3xl bg-white p-6 sm:p-8 shadow-sm border border-slate-200/70">
                     <h1 class="text-2xl font-black text-slate-900">Informasi Pemesanan</h1>
                     <p class="mt-1 text-sm text-slate-500">Isi data di bawah ini untuk melanjutkan ke tahap pembayaran.</p>
 
