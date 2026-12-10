@@ -68,11 +68,13 @@
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
 >
     <div class="flex h-16 items-center gap-3 border-b border-[#2C3B4D]/70 px-5">
-        <img
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-lg shadow-[#A35139]/20 object-contain bg-white p-1"
-            src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
-            alt="SILADATA"
-        />
+        <a href="{{ route('dashboard') }}" class="shrink-0" @click="sidebarOpen = false">
+            <img
+                class="h-9 w-9 shrink-0 rounded-xl shadow-lg shadow-[#A35139]/20 object-cover ring-1 ring-white/10"
+                src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
+                alt="SILADATA"
+            />
+        </a>
         <a href="{{ route('dashboard') }}" class="min-w-0 leading-tight" @click="sidebarOpen = false">
             <span class="block truncate text-sm font-semibold tracking-tight text-white">SILADATA</span>
             <span class="block truncate text-[11px] font-medium text-[#C9C1B1]">Sistem Layanan Dokumen Akreditasi</span>

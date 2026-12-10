@@ -10,16 +10,16 @@
         $pageDesc = $description ?? 'SILADATA (Sistem Layanan Dokumen Akreditasi) adalah platform sistem layanan dokumen akreditasi perguruan tinggi sesuai standar Lembaga Akreditasi Mandiri (LAM Infokom, LAMEMBA, LAM-PTKes, LAMDIK). Memudahkan pengunggahan data, manajemen berkas prodi, dan pemantauan mutu akreditasi.';
         $pageKeywords = $keywords ?? 'SILADATA, Sistem Layanan Dokumen Akreditasi, Sistem Layanan Dokumen Akreditasi berdasarkan LAM Infokom, LAM Infokom, akreditasi perguruan tinggi, akreditasi LAM, dokumen akreditasi prodi, upload data akreditasi, monitoring akreditasi, siladata.my.id, mutu pendidikan tinggi Indonesia';
         $pageUrl = $canonical ?? url()->current();
-        $pageImage = $metaImage ?? asset('images/logoname.png');
+        $pageImage = $metaImage ?? (asset('images/logoname.png') . '?v=3');
     @endphp
 
     <title>{{ $pageTitle }}</title>
     <link rel="canonical" href="{{ $pageUrl }}">
 
     <!-- Favicons & Apple Touch Icons -->
-    <link rel="icon" href="{{ asset('favicon.ico') }}?v=5" sizes="any">
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=5">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=5">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=6" sizes="any">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=6">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=6">
 
     <!-- Meta SEO & Keywords -->
     <meta name="description" content="{{ $pageDesc }}">
@@ -64,7 +64,7 @@
           "@id": "{{ url('/') }}/#organization",
           "name": "SILADATA - Sistem Layanan Dokumen Akreditasi",
           "url": "{{ url('/') }}",
-          "logo": "{{ asset('images/logoname.png') }}",
+          "logo": "{{ asset('images/logoname.png') }}?v=3",
           "contactPoint": {
             "@type": "ContactPoint",
             "telephone": "+62881023300457",
@@ -363,8 +363,15 @@
                     {{-- Logo & Deskripsi --}}
                     <div class="md:col-span-5 flex flex-col justify-between">
                         <div>
-                            <span class="text-3xl font-black tracking-wider text-white">SILADATA</span>
-                            <p class="mt-1 text-xs font-bold text-[#FFB162] tracking-wider uppercase">Sistem Layanan Dokumen Akreditasi</p>
+                            <div class="flex items-center gap-3">
+                                <img src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
+                                     alt="SILADATA"
+                                     class="h-11 w-11 shrink-0 rounded-xl object-cover shadow-lg ring-1 ring-white/10" />
+                                <div>
+                                    <span class="block text-3xl font-black tracking-wider text-white leading-none">SILADATA</span>
+                                    <p class="mt-1 text-xs font-bold text-[#FFB162] tracking-wider uppercase">Sistem Layanan Dokumen Akreditasi</p>
+                                </div>
+                            </div>
                             <p class="mt-4 max-w-sm text-sm leading-relaxed text-[#C9C1B1]">
                                 Platform digital yang membantu perguruan tinggi dalam mengelola, menyimpan, dan mempersiapkan dokumen akreditasi sesuai standar LAM Infokom, LAMEMBA, LAM-PTKes, dan LAMDIK secara efisien dan transparan.
                             </p>

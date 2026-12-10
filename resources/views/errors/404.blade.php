@@ -6,7 +6,9 @@
         <title>404 Halaman Tidak Ditemukan - SILADATA</title>
 
         <!-- Favicons -->
-        <link rel="icon" href="{{ asset('favicon.ico') }}?v=5" sizes="any">
+        <link rel="icon" href="{{ asset('favicon.ico') }}?v=6" sizes="any">
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=6">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=6">
         
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800&display=swap" rel="stylesheet" />
@@ -26,8 +28,8 @@
                 <div class="mb-8 relative">
                     <div class="absolute inset-0 bg-[#A35139]/10 blur-2xl rounded-full scale-150"></div>
                     <img
-                        class="relative z-10 flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-[2rem] shadow-2xl shadow-[#A35139]/30 ring-8 ring-white/60 object-contain bg-white p-4 transform transition hover:scale-105 duration-300"
-                        src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
+                        class="relative z-10 h-24 w-24 sm:h-28 sm:w-28 rounded-[2rem] shadow-2xl shadow-[#A35139]/30 ring-8 ring-white/60 object-cover transform transition hover:scale-105 duration-300"
+                        src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
                         alt="SILADATA"
                     />
                 </div>

@@ -9,7 +9,7 @@
            class="siladata-nav-brand-wrap"
            title="SILADATA - Beranda">
             <div class="siladata-nav-brand-main">
-                <img src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
+                <img src="{{ asset('images/logonobg.png') }}?v={{ file_exists(public_path('images/logonobg.png')) ? filemtime(public_path('images/logonobg.png')) : time() }}"
                      alt="SILADATA"
                      class="siladata-nav-logo"
                      style="pointer-events: none;" />

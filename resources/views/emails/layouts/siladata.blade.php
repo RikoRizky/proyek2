@@ -47,7 +47,7 @@
                             <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
                                 <tr>
                                     <td width="58" valign="middle" style="width: 58px; vertical-align: middle;">
-                                        <img src="https://siladata.my.id/public/images/logoname.png" alt="SILADATA" width="54" height="54" style="height: 54px; width: 54px; border-radius: 12px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25); display: block; border: 1px solid rgba(255, 255, 255, 0.12);">
+                                        <img src="https://siladata.my.id/public/images/logoname.png?v=3" alt="SILADATA" width="54" height="54" style="height: 54px; width: 54px; border-radius: 12px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25); display: block; border: 1px solid rgba(255, 255, 255, 0.12);">
                                     </td>
                                     <td valign="middle" style="padding-left: 18px; vertical-align: middle; text-align: left;">
                                         <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #FFB162; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; margin: 0 0 4px 0;">

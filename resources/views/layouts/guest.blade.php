@@ -8,9 +8,9 @@
         <title>SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi & LAM Infokom</title>
 
         <!-- Favicons & Apple Touch Icons -->
-        <link rel="icon" href="{{ asset('favicon.ico') }}?v=5" sizes="any">
-        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=5">
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=5">
+        <link rel="icon" href="{{ asset('favicon.ico') }}?v=6" sizes="any">
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=6">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=6">
 
         <link rel="canonical" href="{{ url()->current() }}">
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -26,13 +26,13 @@
         <meta property="og:url" content="{{ url()->current() }}">
         <meta property="og:title" content="SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi & LAM Infokom">
         <meta property="og:description" content="SILADATA membantu perguruan tinggi mengelola dan mempersiapkan dokumen akreditasi sesuai kebutuhan Lembaga Akreditasi Mandiri (LAM Infokom).">
-        <meta property="og:image" content="{{ asset('images/logoname.png') }}?v=2">
+        <meta property="og:image" content="{{ asset('images/logoname.png') }}?v=3">
 
         <!-- Twitter Cards -->
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi & LAM Infokom">
         <meta name="twitter:description" content="SILADATA membantu perguruan tinggi mengelola dan mempersiapkan dokumen akreditasi sesuai kebutuhan Lembaga Akreditasi Mandiri (LAM Infokom).">
-        <meta name="twitter:image" content="{{ asset('images/logoname.png') }}?v=2">
+        <meta name="twitter:image" content="{{ asset('images/logoname.png') }}?v=3">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800&display=swap" rel="stylesheet" />
@@ -49,8 +49,8 @@
             <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-6">
                 <a href="{{ url('/') }}" class="mb-8 flex flex-col items-center gap-3 transition hover:opacity-90">
                     <img
-                        class="flex h-14 w-14 items-center justify-center rounded-2xl shadow-xl shadow-[#A35139]/20 ring-4 ring-white/60 object-contain bg-white p-2"
-                        src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
+                        class="h-16 w-16 rounded-2xl shadow-xl shadow-[#A35139]/20 ring-4 ring-white/60 object-cover"
+                        src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
                         alt="SILADATA"
                     />
                     <span class="text-center text-sm font-bold text-[#1B2632]">SILADATA (Sistem Layanan Dokumen Akreditasi)</span>

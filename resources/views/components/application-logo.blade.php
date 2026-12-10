@@ -1,5 +1,5 @@
 <img
-    src="{{ asset('images/logo-new.png') }}?v={{ file_exists(public_path('images/logo-new.png')) ? filemtime(public_path('images/logo-new.png')) : time() }}"
+    src="{{ asset('images/logonobg.png') }}?v={{ file_exists(public_path('images/logonobg.png')) ? filemtime(public_path('images/logonobg.png')) : time() }}"
     alt="SILADATA"
     {{ $attributes }}
 />
