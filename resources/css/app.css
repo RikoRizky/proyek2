@@ -18,7 +18,7 @@
     }
 
     .ui-card {
-        @apply rounded-2xl border border-[#B8AE9C]/60 bg-white shadow-xl shadow-[#141E28]/8 backdrop-blur-sm;
+        @apply rounded-2xl border border-[#B8AE9C]/60 bg-white shadow-xl shadow-[#141E28]/10 backdrop-blur-sm;
     }
 
     .ui-card-inner {
@@ -109,7 +109,6 @@
     .bg-abyssal-blue { background-color: #141E28 !important; }
     .text-abyssal-blue { color: #141E28 !important; }
     .border-abyssal-blue { border-color: #141E28 !important; }
-    .border-abyssal-blue { border-color: #1B2632 !important; }
 
     /* Brand helpers */
     .bg-navy-dark { background-color: #1B2632 !important; }

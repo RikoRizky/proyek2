@@ -874,8 +874,9 @@
 
                 {{-- Stats Grid (Palette Colors: Abyssal, Blue Fantastic, Oatmeal, Truffle Trouble & Burning Flame - Bold) --}}
                 <div class="grid grid-cols-2 gap-5">
-                    <div class="rounded-3xl bg-gradient-to-br from-[#141E28] via-[#1D2A38] to-[#223142] p-7 text-white shadow-xl shadow-[#141E28]/30">
-                        <p class="text-4xl font-black text-[#F59E0B]">1.300+</p>
+                    <div class="rounded-3xl bg-gradient-to-br from-[#141E28] via-[#1D2A38] to-[#223142] p-7 text-white shadow-xl shadow-[#141E28]/30"
+                         style="background: linear-gradient(135deg, #141E28 0%, #1D2A38 50%, #223142 100%);">
+                        <p class="text-4xl font-black text-[#F59E0B]" style="color: #F59E0B;">1.300+</p>
                         <p class="mt-2 text-sm font-medium text-[#F7F4EC]">Kampus bergabung di seluruh Indonesia</p>
                     </div>
                     <div class="rounded-3xl bg-white border border-[#B8AE9C]/70 p-7 shadow-sm">
@@ -886,7 +887,8 @@
                         <p class="text-4xl font-black text-[#141E28]">4</p>
                         <p class="mt-2 text-sm font-semibold text-[#223142]">LAM didukung: Infokom, EMBA, PTKes, DIK</p>
                     </div>
-                    <div class="rounded-3xl bg-gradient-to-br from-[#B34728] to-[#F59E0B] p-7 text-white shadow-xl shadow-[#B34728]/30">
+                    <div class="rounded-3xl bg-gradient-to-br from-[#B34728] to-[#F59E0B] p-7 text-white shadow-xl shadow-[#B34728]/30"
+                         style="background: linear-gradient(135deg, #B34728 0%, #F59E0B 100%);">
                         <p class="text-4xl font-black text-white">24/7</p>
                         <p class="mt-2 text-sm font-medium text-white/90">Dukungan tim kami selalu siap membantu</p>
                     </div>
@@ -913,37 +915,49 @@
             </div>
 
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {{-- Kartu Fitur 1: Abyssal Blue --}}
+                {{-- Kartu Fitur 1: Abyssal Blue (Dokumen Akreditasi) --}}
                 <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#141E28] shadow-lg shadow-[#141E28]/30 text-white">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#141E28] shadow-lg shadow-[#141E28]/30 text-white"
+                         style="background-color: #141E28; color: #FFFFFF;">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                        </svg>
                     </div>
                     <h3 class="text-lg font-bold text-[#141E28]">Dokumen Akreditasi</h3>
                     <p class="mt-2 text-sm text-[#223142] leading-relaxed">Kelola semua berkas LED & LKPS secara terpusat, terstruktur, dan sesuai standar LAM.</p>
                 </div>
 
-                {{-- Kartu Fitur 2: Truffle Trouble --}}
+                {{-- Kartu Fitur 2: Truffle Trouble (Cloud Storage) --}}
                 <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#B34728] shadow-lg shadow-[#B34728]/30 text-white">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#B34728] shadow-lg shadow-[#B34728]/30 text-white"
+                         style="background-color: #B34728; color: #FFFFFF;">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                        </svg>
                     </div>
                     <h3 class="text-lg font-bold text-[#141E28]">Cloud Storage</h3>
                     <p class="mt-2 text-sm text-[#223142] leading-relaxed">Simpan dokumen akreditasi di cloud yang aman, dapat diakses kapan saja dan di mana saja.</p>
                 </div>
 
-                {{-- Kartu Fitur 3: Blue Fantastic --}}
+                {{-- Kartu Fitur 3: Blue Fantastic (Monitoring Progress) --}}
                 <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#223142] shadow-lg shadow-[#223142]/30 text-white">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#223142] shadow-lg shadow-[#223142]/30 text-white"
+                         style="background-color: #223142; color: #FFFFFF;">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                        </svg>
                     </div>
                     <h3 class="text-lg font-bold text-[#141E28]">Monitoring Progress</h3>
                     <p class="mt-2 text-sm text-[#223142] leading-relaxed">Pantau kelengkapan dokumen setiap program studi secara real-time dengan grafik interaktif.</p>
                 </div>
 
-                {{-- Kartu Fitur 4: Burning Flame --}}
+                {{-- Kartu Fitur 4: Burning Flame (Keamanan Data) --}}
                 <div class="group relative overflow-hidden rounded-3xl bg-[#FBF9F4] p-7 shadow-sm border border-[#B8AE9C]/60 transition-all hover:-translate-y-1 hover:shadow-xl">
-                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F59E0B] shadow-lg shadow-[#F59E0B]/30 text-[#141E28]">
-                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+                    <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F59E0B] shadow-lg shadow-[#F59E0B]/30 text-[#141E28]"
+                         style="background-color: #F59E0B; color: #141E28;">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                        </svg>
                     </div>
                     <h3 class="text-lg font-bold text-[#141E28]">Keamanan Data</h3>
                     <p class="mt-2 text-sm text-[#223142] leading-relaxed">Data dokumen dilindungi dengan enkripsi end-to-end dan akses berbasis peran yang ketat.</p>
@@ -956,21 +970,23 @@
          CTA SECTION
     ═══════════════════════════════════════════ --}}
     <section class="mx-auto max-w-7xl px-4 py-16 sm:py-24 sm:px-6 lg:px-8">
-        <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#141E28] via-[#223142] to-[#141E28] px-8 py-16 text-center text-white sm:px-12 sm:py-20 shadow-2xl shadow-[#141E28]/35">
+        <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#141E28] via-[#223142] to-[#141E28] px-8 py-16 text-center text-white sm:px-12 sm:py-20 shadow-2xl shadow-[#141E28]/35"
+             style="background: linear-gradient(135deg, #141E28 0%, #223142 52%, #141E28 100%);">
             {{-- Decorative subtle glow --}}
             <div class="pointer-events-none absolute inset-0 overflow-hidden">
                 <div class="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#F59E0B]/20 blur-3xl"></div>
-                <div class="absolute -bottom-10 -left-10 h-48 w-48 rounded-full bg-white/5 blur-2xl"></div>
+                <div class="absolute -bottom-10 -left-10 h-48 w-48 rounded-full bg-[#B34728]/20 blur-2xl"></div>
             </div>
 
             <div class="relative z-10 mx-auto max-w-3xl">
-                <span class="inline-flex rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#F59E0B] backdrop-blur-sm">
+                <span class="inline-flex rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#F59E0B] backdrop-blur-sm"
+                      style="border-color: rgba(245, 158, 11, 0.45); background-color: rgba(245, 158, 11, 0.16); color: #F59E0B;">
                     Bergabung Sekarang
                 </span>
                 <h2 class="mt-6 text-3xl font-black text-white sm:text-4xl lg:text-5xl leading-tight">
                     Siap Bertransformasi Bersama SILADATA?
                 </h2>
-                <p class="mt-4 text-base text-[#D5CCBC] sm:text-lg max-w-xl mx-auto">
+                <p class="mt-4 text-base text-[#EBE5D8] sm:text-lg max-w-xl mx-auto" style="color: #EBE5D8;">
                     Lebih dari 1.300 kampus sudah bergabung. Saatnya kampus Anda menjadi bagian dari ekosistem digital akreditasi Indonesia.
                 </p>
                 <div class="mt-10 flex flex-col sm:flex-row justify-center items-center gap-4">
@@ -980,7 +996,8 @@
                         Jadwalkan Diskusi
                     </a>
                     <a href="{{ route('harga') }}"
-                       class="inline-flex items-center justify-center gap-2 rounded-full bg-[#B34728] hover:bg-[#96371B] px-8 py-3.5 text-sm sm:text-base font-bold text-white shadow-xl shadow-[#B34728]/35 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] w-full sm:w-auto">
+                       class="inline-flex items-center justify-center gap-2 rounded-full bg-[#B34728] hover:bg-[#96371B] px-8 py-3.5 text-sm sm:text-base font-bold text-white shadow-xl shadow-[#B34728]/35 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] w-full sm:w-auto"
+                       style="background-color: #B34728; color: #FFFFFF;">
                         Lihat Paket & Harga
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                     </a>
