@@ -123,7 +123,7 @@
                 <a href="{{ route('admin.submissions.index') }}" @click="sidebarOpen = false"
                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('admin.submissions.*')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
-                    Semua dokumen
+                    Semua Dokumen &amp; LKPS
                 </a>
                 <a href="{{ route('admin.transactions.index') }}" @click="sidebarOpen = false"
                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('admin.transactions.*')) }}">
@@ -268,7 +268,7 @@
                         @click="uploadOpen = !uploadOpen"
                         class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $uploadMenuActive ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75v-2.25M7.5 7.5h9M7.5 10.5h5.25M7.5 4.5v9"/></svg>
-                    <span class="flex-1 text-left">Unggah dokumen</span>
+                    <span class="flex-1 text-left">Dokumen &amp; LKPS</span>
                     <svg class="h-4 w-4 shrink-0 transition-transform" :class="uploadOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
                 </button>
 

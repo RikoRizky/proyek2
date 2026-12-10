@@ -82,7 +82,8 @@
                         :class="{
                             'bg-rose-100 text-rose-600': notif.status_badge === 'revision',
                             'bg-emerald-100 text-emerald-600': notif.status_badge === 'approved',
-                            'bg-violet-100 text-violet-600': notif.status_badge === 'info'
+                            'bg-amber-100 text-amber-700': notif.status_badge === 'validation',
+                            'bg-[#EEE9DF] text-[#A35139]': !['revision', 'approved', 'validation'].includes(notif.status_badge)
                         }"
                     >
                         <template x-if="notif.status_badge === 'revision'">
@@ -91,14 +92,21 @@
                         <template x-if="notif.status_badge === 'approved'">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
                         </template>
-                        <template x-if="notif.status_badge === 'info'">
+                        <template x-if="notif.status_badge === 'validation'">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                        </template>
+                        <template x-if="!['revision', 'approved', 'validation'].includes(notif.status_badge)">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
                         </template>
                     </span>
 
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 mb-0.5" x-show="notif.module_name">
-                            <span class="rounded bg-violet-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-700" x-text="notif.module_name"></span>
+                            <span
+                                class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                                :class="notif.status_badge === 'validation' ? 'bg-amber-100 text-amber-800' : 'bg-[#EEE9DF] text-[#A35139]'"
+                                x-text="notif.module_name"
+                            ></span>
                         </div>
                         <div class="flex items-start justify-between gap-2">
                             <p class="text-xs font-bold text-slate-900 leading-snug line-clamp-2" x-text="notif.title"></p>
@@ -126,7 +134,8 @@
                 :class="{
                     'border-rose-200': toast.status_badge === 'revision',
                     'border-emerald-200': toast.status_badge === 'approved',
-                    'border-violet-200': toast.status_badge === 'info'
+                    'border-amber-200': toast.status_badge === 'validation',
+                    'border-[#C9C1B1]': !['revision', 'approved', 'validation'].includes(toast.status_badge)
                 }"
             >
                 <div class="flex items-start gap-3">
@@ -135,7 +144,8 @@
                         :class="{
                             'bg-rose-100 text-rose-600': toast.status_badge === 'revision',
                             'bg-emerald-100 text-emerald-600': toast.status_badge === 'approved',
-                            'bg-violet-100 text-violet-600': toast.status_badge === 'info'
+                            'bg-amber-100 text-amber-700': toast.status_badge === 'validation',
+                            'bg-[#EEE9DF] text-[#A35139]': !['revision', 'approved', 'validation'].includes(toast.status_badge)
                         }"
                     >
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

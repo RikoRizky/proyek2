@@ -8,7 +8,7 @@
         <div>
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#A35139]">Beranda</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Ringkasan</h1>
-            <p class="mt-1 text-sm text-slate-600">Sistem penguploadan data akreditasi</p>
+            <p class="mt-1 text-sm text-slate-600">Monitoring kelengkapan Dokumen LED (PPEPP) &amp; Tabel Kinerja LKPS</p>
         </div>
     </x-slot>
 
@@ -95,7 +95,7 @@
         </div>
 
         <div class="mb-8 grid gap-6 lg:grid-cols-2">
-            <x-chart-card title="Progress per Perguruan Tinggi" subtitle="Rata-rata kelengkapan unggahan per perguruan tinggi" canvas-id="dashAdminBar" height="280px" />
+            <x-chart-card title="Progress per Perguruan Tinggi" subtitle="Rata-rata kelengkapan Dokumen LED & Tabel LKPS per perguruan tinggi" canvas-id="dashAdminBar" height="280px" />
             <div class="ui-card flex flex-col justify-center p-6 sm:p-8">
                 <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#A35139]">Analitik</p>
                 <h2 class="mt-2 text-xl font-bold text-slate-900">Perbandingan antar prodi</h2>
@@ -114,9 +114,14 @@
             </div>
             <ul class="divide-y divide-slate-100">
                 @forelse ($stats['modules'] as $module)
-                    <li class="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-[#EEE9DF]/30">
+                    @php
+                        $lkpsReqCount = (int) ($module->lkps_requirements_count ?? 0);
+                        $ledReqCount = max(0, (int) $module->requirements_count - $lkpsReqCount);
+                    @endphp
+                    <li class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition hover:bg-[#EEE9DF]/30">
                         <div class="min-w-0">
                             <p class="font-semibold text-slate-900">{{ $module->name }}</p>
+                            <p class="mt-0.5 text-xs text-slate-500">{{ $ledReqCount }} Dokumen LED &middot; {{ $lkpsReqCount }} Tabel LKPS</p>
                         </div>
                         <span class="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200/80">{{ $module->requirements_count }} syarat</span>
                     </li>
@@ -180,12 +185,12 @@
                         </svg>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold sm:text-lg">Ada {{ $stats['pendingValidationCount'] }} Dokumen Baru Memerlukan Validasi Perti!</h2>
-                        <p class="mt-0.5 text-xs text-white/90 sm:text-sm">Program studi telah mengunggah dokumen baru. Periksa tabel di bawah untuk melakukan validasi.</p>
+                        <h2 class="text-base font-bold sm:text-lg">Ada {{ $stats['pendingValidationCount'] }} Pengajuan Baru Memerlukan Validasi Perti!</h2>
+                        <p class="mt-0.5 text-xs text-white/90 sm:text-sm">Program studi telah mengunggah Dokumen LED atau mengisi Tabel LKPS baru. Periksa tabel di bawah untuk melakukan validasi.</p>
                     </div>
                 </div>
                 <a href="#prodi-table" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#A35139] shadow-md transition hover:bg-[#EEE9DF]">
-                    Periksa Dokumen →
+                    Periksa Pengajuan →
                 </a>
             </div>
         @endif
@@ -251,13 +256,13 @@
                 </div>
                 <p class="mt-4 text-3xl font-black tracking-tight {{ $stats['pendingValidationCount'] > 0 ? 'text-amber-900' : 'text-slate-900' }}">{{ $stats['pendingValidationCount'] }}</p>
                 <p class="mt-2 text-xs {{ $stats['pendingValidationCount'] > 0 ? 'font-bold text-amber-800' : 'font-medium text-slate-500' }}">
-                    {{ $stats['pendingValidationCount'] > 0 ? 'Menunggu pemeriksaan Perti' : 'Semua dokumen divalidasi' }}
+                    {{ $stats['pendingValidationCount'] > 0 ? 'LED / LKPS menunggu pemeriksaan Perti' : 'Semua pengajuan telah divalidasi' }}
                 </p>
             </div>
         </div>
 
         <div class="mb-8 grid gap-6 lg:grid-cols-2">
-            <x-chart-card title="Perbandingan progress prodi" subtitle="Snapshot kelengkapan unggahan prodi Anda" canvas-id="dashPertiBar" height="280px" />
+            <x-chart-card title="Perbandingan progress prodi" subtitle="Snapshot kelengkapan Dokumen LED & Tabel LKPS prodi Anda" canvas-id="dashPertiBar" height="280px" />
             <x-chart-card title="Status kelengkapan" subtitle="Distribusi prodi Anda berdasarkan progress" canvas-id="dashPertiStatusDoughnut" height="280px" />
         </div>
 
@@ -272,7 +277,7 @@
                         <thead>
                             <tr>
                                 <th>Program studi</th>
-                                <th>Terunggah</th>
+                                <th>Terpenuhi</th>
                                 <th>Progress</th>
                                 <th>Status Validasi</th>
                                 <th class="text-right">Aksi</th>
@@ -289,7 +294,10 @@
                                 @endphp
                                 <tr>
                                     <td class="font-semibold text-slate-900">{{ $unit['name'] }}</td>
-                                    <td class="tabular-nums text-slate-600">{{ $unit['uploaded'] }}/{{ $unit['total'] }}</td>
+                                    <td class="tabular-nums text-slate-600">
+                                        <span class="font-semibold text-slate-800">{{ $unit['uploaded'] }}/{{ $unit['total'] }}</span>
+                                        <span class="block text-xs text-slate-400">LED {{ $unit['led_uploaded'] ?? 0 }}/{{ $unit['led_total'] ?? 0 }} &middot; LKPS {{ $unit['lkps_uploaded'] ?? 0 }}/{{ $unit['lkps_total'] ?? 0 }}</span>
+                                    </td>
                                     <td class="min-w-[10rem]">
                                         <div class="flex items-center gap-3">
                                             <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
@@ -315,7 +323,7 @@
                                             </span>
                                         @elseif ($uploadedVal > 0)
                                             <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                                                {{ $uploadedVal }}/{{ $unit['total'] }} terunggah
+                                                {{ $uploadedVal }}/{{ $unit['total'] }} terpenuhi
                                             </span>
                                         @else
                                             <span class="text-xs text-slate-400">-</span>
@@ -325,7 +333,7 @@
                                         @if ($prodiTargetId)
                                             @if ($pendingVal > 0)
                                                 <a href="{{ route('perti.prodis.progress', $prodiTargetId) }}" class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700 hover:text-amber-800 underline">
-                                                    Periksa Dokumen →
+                                                    Periksa Pengajuan →
                                                 </a>
                                             @elseif ($revisionVal > 0)
                                                 <a href="{{ route('perti.prodis.progress', $prodiTargetId) }}" class="inline-flex items-center gap-1 text-xs font-extrabold text-rose-600 hover:text-rose-700 underline">
@@ -389,7 +397,7 @@
                                 callbacks: {
                                     afterLabel: (ctx) => {
                                         const i = ctx.dataIndex;
-                                        return uploaded[i] + ' dokumen terunggah';
+                                        return uploaded[i] + ' persyaratan terpenuhi (LED & LKPS)';
                                     },
                                 },
                             },
@@ -422,9 +430,10 @@
         </script>
     @else
         @php
-            $uploadedTotal = $stats['totalRequirements'] - $stats['notUploadedCount'];
-            $moduleLabels = collect($progress['modules'])->pluck('short_label')->values()->all();
-            $modulePercents = collect($progress['modules'])->pluck('percent')->values()->all();
+            $uploadedTotal = $stats['uploadedCount'] ?? ($stats['totalRequirements'] - $stats['notUploadedCount']);
+            $moduleProgressById = collect($progress['modules'] ?? [])->keyBy('module_id');
+            $moduleLabels = collect($progress['modules'] ?? [])->pluck('short_label')->values()->all();
+            $modulePercents = collect($progress['modules'] ?? [])->pluck('percent')->values()->all();
         @endphp
 
         {{-- Welcome Banner Prodi --}}
@@ -463,10 +472,10 @@
                 @endif
             </div>
 
-            <!-- Sudah Terunggah -->
+            <!-- Sudah Terpenuhi -->
             <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
                 <div class="flex items-center justify-between">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Sudah Terunggah</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Sudah Terpenuhi</p>
                     <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEE9DF] text-[#A35139]">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -474,7 +483,7 @@
                     </span>
                 </div>
                 <p class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">{{ $uploadedTotal }}</p>
-                <p class="mt-4 text-xs font-medium text-slate-500">Dokumen telah diunggah ke sistem</p>
+                <p class="mt-4 text-xs font-medium text-slate-500">LED: <strong class="text-slate-700">{{ $stats['ledUploaded'] ?? 0 }}/{{ $stats['ledTotal'] ?? 0 }}</strong> &middot; LKPS: <strong class="text-slate-700">{{ $stats['lkpsUploaded'] ?? 0 }}/{{ $stats['lkpsTotal'] ?? 0 }}</strong></p>
             </div>
 
             <!-- Perlu Revisi -->
@@ -489,14 +498,14 @@
                 </div>
                 <p class="mt-3 text-3xl font-extrabold tracking-tight {{ $stats['revisionCount'] > 0 ? 'text-rose-600' : 'text-slate-900' }}">{{ $stats['revisionCount'] }}</p>
                 <p class="mt-4 text-xs {{ $stats['revisionCount'] > 0 ? 'font-semibold text-rose-600' : 'font-medium text-slate-500' }}">
-                    {{ $stats['revisionCount'] > 0 ? 'Dokumen memerlukan perbaikan' : 'Tidak ada catatan revisi' }}
+                    {{ $stats['revisionCount'] > 0 ? 'LED / Tabel LKPS perlu perbaikan' : 'Tidak ada catatan revisi' }}
                 </p>
             </div>
 
-            <!-- Belum Diunggah -->
+            <!-- Belum Terpenuhi -->
             <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
                 <div class="flex items-center justify-between">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Belum Diunggah</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Belum Terpenuhi</p>
                     <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -504,18 +513,18 @@
                     </span>
                 </div>
                 <p class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">{{ $stats['notUploadedCount'] }}</p>
-                <p class="mt-4 text-xs font-medium text-slate-500">Dari {{ $stats['totalRequirements'] }} total persyaratan</p>
+                <p class="mt-4 text-xs font-medium text-slate-500">Dari {{ $stats['totalRequirements'] }} syarat (LED &amp; LKPS)</p>
             </div>
         </div>
 
         <div class="mb-8">
-            <x-chart-card title="Progress per kriteria" subtitle="Kelengkapan dokumen tiap modul" canvas-id="dashUnitBar" height="260px" />
+            <x-chart-card title="Progress per kriteria" subtitle="Kelengkapan Dokumen LED (PPEPP) & Tabel Kinerja LKPS tiap kriteria" canvas-id="dashUnitBar" height="260px" />
         </div>
 
         <div class="mb-4 flex items-end justify-between gap-4">
             <div>
                 <h2 class="text-lg font-bold text-slate-900">Kriteria akreditasi</h2>
-                <p class="mt-1 text-sm text-slate-600">Pilih kriteria di sidebar atau kartu di bawah untuk mengunggah dokumen.</p>
+                <p class="mt-1 text-sm text-slate-600">Pilih kriteria di sidebar atau kartu di bawah untuk mengunggah Dokumen LED dan mengisi Tabel LKPS.</p>
             </div>
             <a href="{{ route('unit.reports.pdf') }}" class="ui-btn-secondary shrink-0 text-sm">Laporan PDF</a>
         </div>
@@ -523,12 +532,17 @@
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             @foreach ($stats['modules'] as $module)
                 @php
-                    $latestSubs = $module->requirements->map(fn ($req) => $req->submissions->first());
-                    $uploaded = $latestSubs->filter(fn ($sub) => $sub && $sub->status !== SubmissionStatus::Pending)->count();
-                    $revisionCount = $latestSubs->filter(fn ($sub) => $sub && $sub->status === SubmissionStatus::Revision)->count();
-                    $approvedCount = $latestSubs->filter(fn ($sub) => $sub && $sub->status === SubmissionStatus::Approved)->count();
-                    $total = $module->requirements->count();
-                    $moduleProgress = $total > 0 ? round(($uploaded / $total) * 100) : 0;
+                    $mStat = $moduleProgressById->get($module->id, []);
+                    $uploaded = (int) ($mStat['uploaded'] ?? 0);
+                    $revisionCount = (int) ($mStat['revision'] ?? 0);
+                    $approvedCount = (int) ($mStat['approved'] ?? 0);
+                    $pendingValCount = (int) ($mStat['pending_validation'] ?? 0);
+                    $ledUp = (int) ($mStat['led_uploaded'] ?? 0);
+                    $ledTot = (int) ($mStat['led_total'] ?? 0);
+                    $lkpsUp = (int) ($mStat['lkps_uploaded'] ?? 0);
+                    $lkpsTot = (int) ($mStat['lkps_total'] ?? 0);
+                    $total = (int) ($mStat['total'] ?? 0);
+                    $moduleProgress = (int) ($mStat['percent'] ?? 0);
                     $hasRevision = $revisionCount > 0;
                     $isAllApproved = $approvedCount === $total && $total > 0;
                 @endphp
@@ -553,20 +567,29 @@
                     </div>
                     <div class="px-5 py-4">
                         <div class="flex items-center justify-between gap-3 text-sm">
-                            <span class="font-semibold text-slate-700">{{ $uploaded }}/{{ $total }} terunggah</span>
+                            <span class="font-semibold text-slate-700">{{ $uploaded }}/{{ $total }} terpenuhi</span>
                             <span class="rounded-full px-2.5 py-0.5 text-xs font-bold {{ $hasRevision ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700' }}">{{ $moduleProgress }}%</span>
                         </div>
                         <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
                             <div class="h-full rounded-full transition-all duration-500 {{ $hasRevision ? 'bg-rose-500' : 'bg-[#A35139]' }}" style="width: {{ $moduleProgress }}%"></div>
                         </div>
-                        
+                        <div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">LED {{ $ledUp }}/{{ $ledTot }}</span>
+                            @if ($lkpsTot > 0)
+                                <span class="rounded-full bg-[#EEE9DF] px-2.5 py-0.5 font-semibold text-[#A35139]">LKPS {{ $lkpsUp }}/{{ $lkpsTot }}</span>
+                            @endif
+                            @if ($pendingValCount > 0)
+                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">{{ $pendingValCount }} menunggu validasi</span>
+                            @endif
+                        </div>
+
                         @if ($hasRevision)
                             <div class="mt-4 flex items-center justify-between text-xs font-bold text-rose-600 group-hover:text-rose-700">
-                                <span>Perbaiki dokumen revisi →</span>
+                                <span>Perbaiki catatan revisi →</span>
                                 <span class="rounded-full bg-rose-100 px-2 py-0.5 font-extrabold text-rose-700">{{ $revisionCount }} revisi</span>
                             </div>
                         @else
-                            <p class="mt-4 text-sm font-semibold text-[#A35139] group-hover:text-[#FFB162]">Lihat lebih detail →</p>
+                            <p class="mt-4 text-sm font-semibold text-[#A35139] group-hover:text-[#FFB162]">Kelola LED &amp; LKPS →</p>
                         @endif
                     </div>
                 </a>

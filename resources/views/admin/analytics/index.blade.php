@@ -9,9 +9,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Admin</p>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#A35139]">Admin</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Analitik progress perguruan tinggi</h1>
-            <p class="mt-1 text-sm text-slate-600">Perbandingan kelengkapan unggahan dokumen antar perguruan tinggi.</p>
+            <p class="mt-1 text-sm text-slate-600">Perbandingan kelengkapan Dokumen LED (PPEPP) &amp; Tabel Kinerja LKPS antar perguruan tinggi.</p>
         </div>
     </x-slot>
 
@@ -97,7 +97,7 @@
                     <thead>
                         <tr>
                             <th>Program Studi</th>
-                            <th>Terunggah</th>
+                            <th>Terpenuhi</th>
                             <th class="w-1/2">Progress</th>
                             <th>Status</th>
                         </tr>
@@ -108,8 +108,9 @@
                                 <td>
                                     <div class="font-semibold text-slate-900">{{ $unit['name'] }}</div>
                                 </td>
-                                <td class="whitespace-nowrap text-sm text-slate-655 tabular-nums">
-                                    {{ $unit['uploaded'] }}/{{ $unit['total'] }} dokumen
+                                <td class="whitespace-nowrap text-sm text-slate-700 tabular-nums">
+                                    <span class="font-semibold">{{ $unit['uploaded'] }}/{{ $unit['total'] }} syarat</span>
+                                    <span class="block text-xs text-slate-400">LED {{ $unit['led_uploaded'] ?? 0 }}/{{ $unit['led_total'] ?? 0 }} &middot; LKPS {{ $unit['lkps_uploaded'] ?? 0 }}/{{ $unit['lkps_total'] ?? 0 }}</span>
                                 </td>
                                 <td>
                                     <div class="flex items-center gap-3">

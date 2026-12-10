@@ -16,6 +16,14 @@
             'text' => '#047857',
             'accent' => '#10B981',
         ],
+        'validation' => [
+            'kicker' => 'PERLU VALIDASI · SILADATA',
+            'label' => 'Menunggu Validasi Perti',
+            'bg' => '#FFFBEB',
+            'border' => '#FDE68A',
+            'text' => '#B45309',
+            'accent' => '#D97706',
+        ],
         default => [
             'kicker' => 'AKTIVITAS AKREDITASI · SILADATA',
             'label' => 'Info Akreditasi',

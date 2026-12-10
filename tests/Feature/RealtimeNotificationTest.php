@@ -170,7 +170,9 @@ class RealtimeNotificationTest extends TestCase
         Notification::assertSentTo(
             $pertiUser,
             AccreditationActivityNotification::class,
-            fn (AccreditationActivityNotification $n) => $n->eventType === 'submission_uploaded'
+            fn (AccreditationActivityNotification $n) => $n->eventType === 'prodi_needs_validation'
+                && $n->title === 'Prodi Informatika Uji Perlu Divalidasi'
+                && $n->statusBadge === 'validation'
         );
 
         // Perti validasi LKPS -> Prodi menerima notif
@@ -196,6 +198,77 @@ class RealtimeNotificationTest extends TestCase
             fn (AccreditationActivityNotification $n) => $n->eventType === 'revision'
                 && str_contains($n->title, '1.A.1')
         );
+    }
+
+    public function test_multiple_prodi_uploads_collapse_into_one_concise_prodi_validation_notification_and_clear_on_validation(): void
+    {
+        config(['mail.default' => 'array']);
+        Storage::fake('local');
+
+        [$pertiUser, , $prodiUser, $prodi] = $this->createPertiAndProdi();
+
+        $module = Module::query()->create(['name' => 'Kriteria 1', 'sort_order' => 1]);
+        $docReqA = Requirement::query()->create([
+            'module_id' => $module->id,
+            'title' => '1.1 Dokumen A Panjang Sekali',
+            'input_type' => 'document',
+            'sort_order' => 1,
+        ]);
+        $docReqB = Requirement::query()->create([
+            'module_id' => $module->id,
+            'title' => '1.2 Dokumen B Panjang Sekali',
+            'input_type' => 'document',
+            'sort_order' => 2,
+        ]);
+        $tableReq = Requirement::query()->create([
+            'module_id' => $module->id,
+            'title' => 'Tabel 1.A.1',
+            'input_type' => 'table',
+            'table_code' => '1.A.1',
+            'sort_order' => 3,
+        ]);
+
+        // Prodi unggah Dokumen A, Dokumen B, dan simpan Tabel LKPS 1.A.1
+        $this->actingAs($prodiUser)->post(route('unit.submissions.store', $docReqA), [
+            'documents' => [UploadedFile::fake()->create('a.pdf', 50, 'application/pdf')],
+        ])->assertRedirect();
+
+        $this->actingAs($prodiUser)->post(route('unit.submissions.store', $docReqB), [
+            'documents' => [UploadedFile::fake()->create('b.pdf', 50, 'application/pdf')],
+        ])->assertRedirect();
+
+        $this->actingAs($prodiUser)->postJson(route('unit.lkps.save', '1.A.1'), [
+            'rows' => [['col1' => 'Data']],
+            'dynamic_headers' => ['Kolom 1'],
+        ])->assertOk();
+
+        // Di lonceng Perti hanya boleh ada 1 notifikasi ringkas untuk Prodi ini (bukan 3 baris terpisah)
+        $pertiBell = $this->actingAs($pertiUser)->getJson(route('notifications.index'));
+        $pertiBell->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('notifications.0.title', 'Prodi Informatika Uji Perlu Divalidasi')
+            ->assertJsonPath('notifications.0.status_badge', 'validation');
+
+        $this->assertStringContainsString(
+            '3 pengajuan (2 Dokumen LED & 1 Tabel LKPS)',
+            (string) $pertiBell->json('notifications.0.message')
+        );
+
+        // Setelah Perti memvalidasi ketiganya, notifikasi validasi Prodi otomatis bersih (0 unread)
+        foreach (Submission::query()->where('user_id', $prodiUser->id)->where('is_latest', true)->get() as $sub) {
+            $this->actingAs($pertiUser)->post(route('perti.submissions.validate', $sub), [
+                'status' => 'approved',
+            ])->assertRedirect();
+        }
+        $this->actingAs($pertiUser)->postJson(route('perti.prodis.lkps.validate', [$prodi->id, '1.A.1']), [
+            'status' => 'approved',
+        ])->assertOk();
+
+        $this->actingAs($pertiUser)->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 0)
+            ->assertJsonCount(0, 'notifications');
     }
 
     public function test_admin_broadcast_sends_in_app_notifications_queues_emails_and_displays_history(): void

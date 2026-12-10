@@ -234,26 +234,7 @@ class LkpsController extends Controller
 
     private function notifyPertiLkpsUpdate(string $tableCode, ?Requirement $requirement, int $rowCount): void
     {
-        $user = auth()->user();
-        $prodi = $user?->prodiProfile?->loadMissing('perti.user');
-        $pertiUser = $prodi?->perti?->user;
-
-        if (! $pertiUser || ! $prodi) {
-            return;
-        }
-
-        $requirement?->loadMissing('module');
-
-        app(\App\Services\NotificationDispatcher::class)->send(
-            recipient: $pertiUser,
-            eventType: 'lkps_submitted',
-            title: "Data Tabel LKPS {$tableCode} Diperbarui",
-            message: "{$user->name} menyimpan {$rowCount} baris data pada Tabel LKPS {$tableCode}.",
-            url: route('perti.prodis.lkps.viewer', [$prodi->id, $tableCode]),
-            actorName: $user->name,
-            statusBadge: 'info',
-            moduleName: $requirement?->module?->name
-        );
+        app(\App\Services\NotificationDispatcher::class)->notifyPertiProdiValidation(auth()->user());
     }
 }
 

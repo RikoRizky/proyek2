@@ -11,7 +11,7 @@
         <div>
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Perguruan Tinggi</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Progress: {{ $prodi->name }}</h1>
-            <p class="mt-1 text-sm text-slate-600">{{ $progress['uploaded'] }}/{{ $progress['total'] }} dokumen terunggah ({{ $progress['percent'] }}%)</p>
+            <p class="mt-1 text-sm text-slate-600">{{ $progress['uploaded'] }}/{{ $progress['total'] }} persyaratan terpenuhi ({{ $progress['percent'] }}%) &middot; LED {{ $progress['led_uploaded'] ?? 0 }}/{{ $progress['led_total'] ?? 0 }} &middot; LKPS {{ $progress['lkps_uploaded'] ?? 0 }}/{{ $progress['lkps_total'] ?? 0 }}</p>
         </div>
     </x-slot>
 
@@ -46,18 +46,18 @@
             @endif
         </div>
 
-        <!-- Sudah Terunggah -->
+        <!-- Sudah Terpenuhi -->
         <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
             <div class="flex items-center justify-between">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Sudah Terunggah</p>
-                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Sudah Terpenuhi</p>
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEE9DF] text-[#A35139]">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </span>
             </div>
             <p class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">{{ $progress['uploaded'] }}</p>
-            <p class="mt-4 text-xs font-medium text-slate-500">Dokumen telah terunggah ke sistem</p>
+            <p class="mt-4 text-xs font-medium text-slate-500">LED {{ $progress['led_uploaded'] ?? 0 }}/{{ $progress['led_total'] ?? 0 }} &middot; LKPS {{ $progress['lkps_uploaded'] ?? 0 }}/{{ $progress['lkps_total'] ?? 0 }}</p>
         </div>
 
         <!-- Perlu Divalidasi -->
@@ -70,14 +70,14 @@
             </div>
             <p class="mt-3 text-3xl font-extrabold tracking-tight {{ $hasPending ? 'text-amber-900' : 'text-slate-900' }}">{{ $progress['pending_validation'] }}</p>
             <p class="mt-4 text-xs {{ $hasPending ? 'font-bold text-amber-800' : 'font-medium text-slate-500' }}">
-                {{ $hasPending ? 'Dokumen menunggu pemeriksaan' : 'Tidak ada antrean validasi' }}
+                {{ $hasPending ? 'LED / LKPS menunggu pemeriksaan' : 'Tidak ada antrean validasi' }}
             </p>
         </div>
 
-        <!-- Belum Terunggah -->
+        <!-- Belum Terpenuhi -->
         <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
             <div class="flex items-center justify-between">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Belum Terunggah</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Belum Terpenuhi</p>
                 <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -85,13 +85,13 @@
                 </span>
             </div>
             <p class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">{{ $notUploaded }}</p>
-            <p class="mt-4 text-xs font-medium text-slate-500">Dari {{ $progress['total'] }} total persyaratan</p>
+            <p class="mt-4 text-xs font-medium text-slate-500">Dari {{ $progress['total'] }} syarat (LED &amp; LKPS)</p>
         </div>
     </div>
 
     <div class="mb-8 grid gap-6 lg:grid-cols-2">
-        <x-chart-card title="Progress per kriteria" subtitle="Persentase kelengkapan tiap modul akreditasi {{ $prodi->name }}" canvas-id="pertiModulesBar" />
-        <x-chart-card title="Ringkasan keseluruhan" subtitle="Dokumen terunggah vs belum" canvas-id="pertiOverallDoughnut" height="280px" />
+        <x-chart-card title="Progress per kriteria" subtitle="Persentase kelengkapan Dokumen LED & Tabel LKPS {{ $prodi->name }}" canvas-id="pertiModulesBar" />
+        <x-chart-card title="Ringkasan keseluruhan" subtitle="Persyaratan terpenuhi vs belum" canvas-id="pertiOverallDoughnut" height="280px" />
     </div>
 
     <div class="ui-card overflow-hidden">
@@ -104,7 +104,7 @@
                 <thead>
                     <tr>
                         <th>Kriteria</th>
-                        <th>Terunggah</th>
+                        <th>Terpenuhi</th>
                         <th>Progress</th>
                         <th>Status Validasi</th>
                         <th class="text-right">Aksi</th>
@@ -136,7 +136,10 @@
                                 </div>
                                 <p class="text-xs text-slate-500">{{ $module['name'] }}</p>
                             </td>
-                            <td class="tabular-nums">{{ $module['uploaded'] }}/{{ $module['total'] }}</td>
+                            <td class="tabular-nums">
+                                <span class="font-semibold text-slate-800">{{ $module['uploaded'] }}/{{ $module['total'] }}</span>
+                                <span class="block text-xs text-slate-400">LED {{ $module['led_uploaded'] ?? 0 }}/{{ $module['led_total'] ?? 0 }}@if(($module['lkps_total'] ?? 0) > 0) &middot; LKPS {{ $module['lkps_uploaded'] ?? 0 }}/{{ $module['lkps_total'] ?? 0 }}@endif</span>
+                            </td>
                             <td class="min-w-[10rem]">
                                 <div class="flex items-center gap-2">
                                     <div class="h-2 flex-1 rounded-full bg-slate-100">
@@ -217,7 +220,7 @@
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
-                                afterLabel: (ctx) => uploaded[ctx.dataIndex] + '/' + totals[ctx.dataIndex] + ' dokumen',
+                                afterLabel: (ctx) => uploaded[ctx.dataIndex] + '/' + totals[ctx.dataIndex] + ' persyaratan terpenuhi',
                             },
                         },
                     },

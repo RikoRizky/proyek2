@@ -84,9 +84,9 @@ class SubmissionController extends Controller
 
         $errors = [];
         $saved = 0;
+        $user = $request->user();
 
-        DB::transaction(function () use ($files, $requirements, $module, $request, &$errors, &$saved) {
-            $user = $request->user();
+        DB::transaction(function () use ($files, $requirements, $module, $user, &$errors, &$saved) {
 
             foreach ($files as $requirementId => $file) {
                 if (! $file instanceof UploadedFile) {
@@ -143,20 +143,7 @@ class SubmissionController extends Controller
         $redirect = redirect()->route('unit.submissions.module', $module);
 
         if ($saved > 0) {
-            $prodi = $user->prodiProfile?->loadMissing('perti.user');
-            $pertiUser = $prodi?->perti?->user;
-            if ($pertiUser && $prodi) {
-                app(\App\Services\NotificationDispatcher::class)->send(
-                    recipient: $pertiUser,
-                    eventType: 'submission_uploaded',
-                    title: "Unggahan Dokumen Baru ({$user->name})",
-                    message: "{$user->name} mengunggah {$saved} berkas pada modul {$module->name}.",
-                    url: route('perti.prodis.modul', [$prodi->id, $module->id, 'tab' => 'led']),
-                    actorName: $user->name,
-                    statusBadge: 'info',
-                    moduleName: $module->name
-                );
-            }
+            app(\App\Services\NotificationDispatcher::class)->notifyPertiProdiValidation($user);
 
             $redirect->with('status', $saved.' berkas modul «'.$module->name.'» berhasil disimpan.');
         }
@@ -243,22 +230,7 @@ class SubmissionController extends Controller
         $user = $request->user();
         $submission = $this->persistSubmission($user, $requirement, $driveLinks, $filesList, $keepFiles);
 
-        $prodi = $user->prodiProfile?->loadMissing('perti.user');
-        $pertiUser = $prodi?->perti?->user;
-        if ($pertiUser && $prodi) {
-            $requirement->loadMissing('module');
-            $isReupload = $submission->version > 1;
-            app(\App\Services\NotificationDispatcher::class)->send(
-                recipient: $pertiUser,
-                eventType: 'submission_uploaded',
-                title: ($isReupload ? 'Revisi Diunggah: ' : 'Dokumen Baru: ') . $requirement->title,
-                message: "{$user->name} mengunggah dokumen versi {$submission->version} dan menunggu validasi.",
-                url: route('perti.prodis.modul', [$prodi->id, $requirement->module_id, 'tab' => 'led']) . '#req-' . $requirement->id,
-                actorName: $user->name,
-                statusBadge: 'info',
-                moduleName: $requirement->module?->name
-            );
-        }
+        app(\App\Services\NotificationDispatcher::class)->notifyPertiProdiValidation($user);
 
         if ($request->expectsJson()) {
             return response()->json([

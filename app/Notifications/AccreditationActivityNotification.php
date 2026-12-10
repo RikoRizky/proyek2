@@ -9,6 +9,7 @@ class AccreditationActivityNotification extends Notification
 {
     /**
      * @param  array<int, string>  $channels
+     * @param  array<string, mixed>  $extraData
      */
     public function __construct(
         public string $eventType,
@@ -19,7 +20,8 @@ class AccreditationActivityNotification extends Notification
         public string $statusBadge = 'info',
         public ?string $notes = null,
         public ?string $moduleName = null,
-        public array $channels = ['database']
+        public array $channels = ['database'],
+        public array $extraData = []
     ) {}
 
     /**
@@ -35,6 +37,7 @@ class AccreditationActivityNotification extends Notification
         $prefix = match ($this->statusBadge) {
             'revision' => '[Perlu Revisi]',
             'approved' => '[Disetujui]',
+            'validation' => '[Perlu Validasi]',
             default => '[Info Akreditasi]',
         };
 
@@ -58,7 +61,7 @@ class AccreditationActivityNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        return [
+        return array_merge($this->extraData, [
             'event_type' => $this->eventType,
             'title' => $this->title,
             'message' => $this->message,
@@ -67,6 +70,6 @@ class AccreditationActivityNotification extends Notification
             'status_badge' => $this->statusBadge,
             'notes' => $this->notes,
             'module_name' => $this->moduleName,
-        ];
+        ]);
     }
 }

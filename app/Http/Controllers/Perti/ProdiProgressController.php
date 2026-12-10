@@ -117,7 +117,8 @@ class ProdiProgressController extends Controller
         }
 
         if ($count > 0) {
-            app(\App\Services\NotificationDispatcher::class)->send(
+            $dispatcher = app(\App\Services\NotificationDispatcher::class);
+            $dispatcher->send(
                 recipient: $prodiUser,
                 eventType: 'batch_approved',
                 title: "Batch Validasi Disetujui ({$count} Dokumen)",
@@ -127,6 +128,7 @@ class ProdiProgressController extends Controller
                 statusBadge: 'approved',
                 moduleName: $module->name
             );
+            $dispatcher->refreshPertiProdiValidationState($prodiRecord);
         }
 
         return redirect()->back()->with('status', "Berhasil menyetujui {$count} dokumen pada modul «{$module->name}».");

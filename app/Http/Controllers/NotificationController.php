@@ -19,6 +19,10 @@ class NotificationController extends Controller
 
         $user = $request->user();
 
+        if ($user && $user->isPerti()) {
+            app(\App\Services\NotificationDispatcher::class)->syncPertiValidationNotifications($user);
+        }
+
         $notifications = $user->notifications()
             ->latest()
             ->limit(15)

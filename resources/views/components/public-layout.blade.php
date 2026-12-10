@@ -16,10 +16,7 @@
     <title>{{ $pageTitle }}</title>
     <link rel="canonical" href="{{ $pageUrl }}">
 
-    <!-- Favicons & Apple Touch Icons -->
-    <link rel="icon" href="{{ asset('favicon.ico') }}?v=6" sizes="any">
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=6">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-192.png') }}?v=6">
+    @include('partials.favicons')
 
     <!-- Meta SEO & Keywords -->
     <meta name="description" content="{{ $pageDesc }}">
@@ -64,7 +61,7 @@
           "@id": "{{ url('/') }}/#organization",
           "name": "SILADATA - Sistem Layanan Dokumen Akreditasi",
           "url": "{{ url('/') }}",
-          "logo": "{{ asset('images/logoname.png') }}?v=3",
+          "logo": "{{ asset('images/favicon-512.png') }}?v=7",
           "contactPoint": {
             "@type": "ContactPoint",
             "telephone": "+62881023300457",

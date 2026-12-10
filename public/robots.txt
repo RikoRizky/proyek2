@@ -1,5 +1,12 @@
 User-agent: *
 Allow: /
+Allow: /favicon.ico
+Allow: /favicon-32x32.png
+Allow: /favicon-48x48.png
+Allow: /favicon-96x96.png
+Allow: /apple-touch-icon.png
+Allow: /site.webmanifest
+Allow: /images/
 Allow: /harga
 Allow: /diskusi
 Allow: /sitemap.xml

@@ -74,7 +74,8 @@ class SubmissionController extends Controller
             ? route('unit.submissions.module', ['module' => $req->module_id, 'tab' => 'led']) . '#req-' . $req->id
             : route('dashboard');
 
-        app(\App\Services\NotificationDispatcher::class)->send(
+        $dispatcher = app(\App\Services\NotificationDispatcher::class);
+        $dispatcher->send(
             recipient: $submission->user,
             eventType: $isRevision ? 'revision' : 'approved',
             title: $notifTitle,
@@ -85,6 +86,7 @@ class SubmissionController extends Controller
             notes: $finalNotes,
             moduleName: $req?->module?->name
         );
+        $dispatcher->refreshPertiProdiValidationState($submission->user?->prodiProfile);
 
         $statusLabel = $validated['status'] === 'approved' ? 'Sesuai' : 'Perlu Revisi';
 

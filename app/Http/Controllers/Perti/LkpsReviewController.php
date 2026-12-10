@@ -106,7 +106,8 @@ class LkpsReviewController extends Controller
             ? auth()->user()->name . " meminta revisi pada data Tabel LKPS {$tableCode}."
             : auth()->user()->name . " menyetujui data Tabel LKPS {$tableCode}.";
 
-        app(\App\Services\NotificationDispatcher::class)->send(
+        $dispatcher = app(\App\Services\NotificationDispatcher::class);
+        $dispatcher->send(
             recipient: $prodi->user,
             eventType: $isRevision ? 'revision' : 'approved',
             title: $notifTitle,
@@ -117,6 +118,7 @@ class LkpsReviewController extends Controller
             notes: $submission->validation_notes,
             moduleName: $requirement?->module?->name
         );
+        $dispatcher->refreshPertiProdiValidationState($prodi);
 
         $statusText = $submission->status === 'approved' ? 'disetujui' : 'diminta revisi';
 

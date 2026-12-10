@@ -141,8 +141,10 @@
                             $submission = $req->submissions->first();
                             $hasSubmission = $submission && $submission->status !== SubmissionStatus::Pending;
                             $status = $submission?->status;
+                            $isDocRevision = $status === SubmissionStatus::Revision;
+                            $isDocApproved = $status === SubmissionStatus::Approved;
                         @endphp
-                        <li id="req-{{ $req->id }}" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 py-5 transition hover:bg-slate-50/60 scroll-mt-20">
+                        <li id="req-{{ $req->id }}" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 py-5 transition hover:bg-slate-50/60 scroll-mt-20 {{ $isDocRevision ? 'bg-rose-50/30' : '' }}">
                             <div class="flex items-start gap-3 min-w-0 flex-1">
                                 {{-- Status icon --}}
                                 @if ($status === SubmissionStatus::Approved)
@@ -231,6 +233,18 @@
                                             </button>
                                         </div>
                                     @endif
+
+                                    @if ($hasSubmission && $submission->validation_notes)
+                                        <div class="mt-3 rounded-xl border p-3 text-xs {{ $isDocRevision ? 'border-rose-200 bg-rose-50/90 text-rose-900' : 'border-slate-200 bg-slate-50 text-slate-800' }}">
+                                            <p class="font-bold flex items-center gap-1.5 {{ $isDocRevision ? 'text-rose-800' : 'text-slate-700' }}">
+                                                Catatan Review:
+                                                @if ($submission->validated_at)
+                                                    <span class="text-[10px] opacity-75 font-normal">({{ $submission->validated_at->translatedFormat('d M Y, H:i') }})</span>
+                                                @endif
+                                            </p>
+                                            <p class="mt-1 leading-relaxed whitespace-pre-line">{{ $submission->validation_notes }}</p>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
 
@@ -239,9 +253,10 @@
                                     <button
                                         type="button"
                                         onclick="openValidateModal({{ $submission->id }}, '{{ addslashes($req->title) }}', '{{ $submission->status->value }}', {{ json_encode($submission->validation_notes ?? '') }}, {{ json_encode($submission->files ?? []) }}, {{ json_encode($submission->google_drive_links ?? []) }})"
-                                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 transition"
+                                        class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition {{ $isDocApproved ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'bg-violet-600 text-white hover:bg-violet-700' }}"
                                     >
-                                        Validasi Dokumen
+                                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                                        <span>{{ $isDocApproved ? 'Ubah Validasi' : 'Validasi Dokumen' }}</span>
                                     </button>
                                 </div>
                             @endif
