@@ -61,13 +61,16 @@ class PertiValidationTest extends TestCase
             'is_latest' => true,
         ]);
 
+        $modulePageUrl = route('perti.prodis.modul', [$this->prodiRecord->id, $this->module->id]);
+
         $response = $this->actingAs($this->pertiUser)
+            ->from($modulePageUrl)
             ->post(route('perti.submissions.validate', $submission), [
                 'status' => 'approved',
             ]);
 
         $response->assertSessionHasNoErrors();
-        $response->assertRedirect();
+        $response->assertRedirect($modulePageUrl);
 
         $submission->refresh();
         $this->assertEquals(SubmissionStatus::Approved, $submission->status);

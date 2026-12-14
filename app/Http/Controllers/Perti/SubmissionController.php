@@ -89,8 +89,12 @@ class SubmissionController extends Controller
         $dispatcher->refreshPertiProdiValidationState($submission->user?->prodiProfile);
 
         $statusLabel = $validated['status'] === 'approved' ? 'Sesuai' : 'Perlu Revisi';
+        $prodiId = $submission->user?->prodiProfile?->id;
+        $fallbackUrl = ($prodiId && $req?->module_id)
+            ? route('perti.prodis.modul', [$prodiId, $req->module_id])
+            : route('perti.submissions.view', $submission);
 
-        return redirect()->route('perti.submissions.view', $submission)->with('status', "Status validasi berhasil diperbarui: {$statusLabel}.");
+        return redirect()->back(302, [], $fallbackUrl)->with('status', "Status validasi berhasil diperbarui: {$statusLabel}.");
     }
 
     public function show(Submission $submission): View

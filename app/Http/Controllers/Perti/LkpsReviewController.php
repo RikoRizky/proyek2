@@ -130,6 +130,10 @@ class LkpsReviewController extends Controller
             ]);
         }
 
+        if (str_contains(url()->previous(), '/lkps/')) {
+            return back()->with('status', "Tabel {$tableCode} berhasil {$statusText}.");
+        }
+
         $requirement = \App\Models\Requirement::where('table_code', $tableCode)->first();
         if ($requirement && $requirement->module_id) {
             return redirect()->route('perti.prodis.modul', [$prodi->id, $requirement->module_id, 'tab' => 'lkps'])
