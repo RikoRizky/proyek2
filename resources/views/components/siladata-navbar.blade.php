@@ -9,8 +9,8 @@
            class="siladata-nav-brand-wrap"
            title="SILADATA - Beranda">
             <div class="siladata-nav-brand-main">
-                <img src="{{ asset('images/logonobg.png') }}?v={{ file_exists(public_path('images/logonobg.png')) ? filemtime(public_path('images/logonobg.png')) : time() }}"
-                     alt="SILADATA"
+                <img src="{{ asset('images/siladata-logo-transparent.png') }}"
+                     alt="Logo SILADATA - Sistem Layanan Dokumen Akreditasi"
                      class="siladata-nav-logo"
                      style="pointer-events: none;" />
                 <span class="siladata-nav-brand">SILADATA</span>

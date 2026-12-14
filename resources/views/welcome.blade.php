@@ -18,7 +18,9 @@
         <meta property="og:url" content="{{ url()->current() }}">
         <meta property="og:title" content="SILADATA (Sistem Layanan Dokumen Akreditasi)">
         <meta property="og:description" content="SILADATA membantu perguruan tinggi mengelola dan mempersiapkan dokumen akreditasi sesuai kebutuhan Lembaga Akreditasi Mandiri (LAM).">
-        <meta property="og:image" content="{{ asset('images/logoname.png') }}?v=3">
+        <meta property="og:image" content="{{ asset('images/siladata-logo-official.jpg') }}">
+        <meta property="og:image:width" content="1024">
+        <meta property="og:image:height" content="1024">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

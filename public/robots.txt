@@ -9,6 +9,7 @@ Allow: /site.webmanifest
 Allow: /images/
 Allow: /harga
 Allow: /diskusi
+Allow: /login
 Allow: /sitemap.xml
 
 Disallow: /admin/

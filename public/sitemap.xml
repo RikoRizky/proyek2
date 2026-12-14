@@ -1,21 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://siladata.my.id/</loc>
-    <lastmod>2026-07-27</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://siladata.my.id/images/siladata-logo-official.png</image:loc>
+      <image:title>Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi</image:title>
+      <image:caption>SILADATA (Sistem Layanan Dokumen Akreditasi) untuk Perguruan Tinggi dan Program Studi sesuai standar LAM Infokom</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://siladata.my.id/images/siladata-logo-official.jpg</image:loc>
+      <image:title>SILADATA - Sistem Layanan Dokumen Akreditasi</image:title>
+      <image:caption>Logo Resmi Platform SILADATA Sistem Layanan Dokumen Akreditasi Perguruan Tinggi</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://siladata.my.id/harga</loc>
-    <lastmod>2026-07-27</lastmod>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://siladata.my.id/images/siladata-logo-official.jpg</image:loc>
+      <image:title>Harga Paket Langganan SILADATA - Sistem Layanan Dokumen Akreditasi</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://siladata.my.id/diskusi</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://siladata.my.id/diskusi</loc>
-    <lastmod>2026-07-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://siladata.my.id/login</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

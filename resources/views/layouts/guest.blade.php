@@ -23,13 +23,19 @@
         <meta property="og:url" content="{{ url()->current() }}">
         <meta property="og:title" content="SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi & LAM Infokom">
         <meta property="og:description" content="SILADATA membantu perguruan tinggi mengelola dan mempersiapkan dokumen akreditasi sesuai kebutuhan Lembaga Akreditasi Mandiri (LAM Infokom).">
-        <meta property="og:image" content="{{ asset('images/logoname.png') }}?v=3">
+        <meta property="og:image" content="{{ asset('images/siladata-logo-official.jpg') }}">
+        <meta property="og:image:secure_url" content="{{ asset('images/siladata-logo-official.jpg') }}">
+        <meta property="og:image:type" content="image/jpeg">
+        <meta property="og:image:width" content="1024">
+        <meta property="og:image:height" content="1024">
+        <meta property="og:image:alt" content="Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi">
 
         <!-- Twitter Cards -->
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi & LAM Infokom">
         <meta name="twitter:description" content="SILADATA membantu perguruan tinggi mengelola dan mempersiapkan dokumen akreditasi sesuai kebutuhan Lembaga Akreditasi Mandiri (LAM Infokom).">
-        <meta name="twitter:image" content="{{ asset('images/logoname.png') }}?v=3">
+        <meta name="twitter:image" content="{{ asset('images/siladata-logo-official.jpg') }}">
+        <meta name="twitter:image:alt" content="Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800&display=swap" rel="stylesheet" />
@@ -47,8 +53,10 @@
                 <a href="{{ url('/') }}" class="mb-8 flex flex-col items-center gap-3 transition hover:opacity-90">
                     <img
                         class="h-16 w-16 rounded-2xl shadow-xl shadow-[#A35139]/20 ring-4 ring-white/60 object-cover"
-                        src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
-                        alt="SILADATA"
+                        src="{{ asset('images/siladata-logo-official.jpg') }}"
+                        alt="Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi"
+                        width="1024"
+                        height="1024"
                     />
                     <span class="text-center text-sm font-bold text-[#1B2632]">SILADATA (Sistem Layanan Dokumen Akreditasi)</span>
                 </a>

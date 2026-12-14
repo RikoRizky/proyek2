@@ -10,7 +10,8 @@
         $pageDesc = $description ?? 'SILADATA (Sistem Layanan Dokumen Akreditasi) adalah platform sistem layanan dokumen akreditasi perguruan tinggi sesuai standar Lembaga Akreditasi Mandiri (LAM Infokom, LAMEMBA, LAM-PTKes, LAMDIK). Memudahkan pengunggahan data, manajemen berkas prodi, dan pemantauan mutu akreditasi.';
         $pageKeywords = $keywords ?? 'SILADATA, Sistem Layanan Dokumen Akreditasi, Sistem Layanan Dokumen Akreditasi berdasarkan LAM Infokom, LAM Infokom, akreditasi perguruan tinggi, akreditasi LAM, dokumen akreditasi prodi, upload data akreditasi, monitoring akreditasi, siladata.my.id, mutu pendidikan tinggi Indonesia';
         $pageUrl = $canonical ?? url()->current();
-        $pageImage = $metaImage ?? (asset('images/logoname.png') . '?v=3');
+        $pageImage = $metaImage ?? asset('images/siladata-logo-official.jpg');
+        $officialLogoPng = asset('images/siladata-logo-official.png');
     @endphp
 
     <title>{{ $pageTitle }}</title>
@@ -31,18 +32,33 @@
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDesc }}">
     <meta property="og:image" content="{{ $pageImage }}">
+    <meta property="og:image:secure_url" content="{{ $pageImage }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta property="og:image:alt" content="Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi">
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $pageTitle }}">
     <meta name="twitter:description" content="{{ $pageDesc }}">
     <meta name="twitter:image" content="{{ $pageImage }}">
+    <meta name="twitter:image:alt" content="Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi">
 
     <!-- Structured Data / Schema.org (JSON-LD) for Search Engines -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
+        {
+          "@type": "ImageObject",
+          "@id": "{{ url('/') }}/#primarylogo",
+          "url": "{{ $officialLogoPng }}",
+          "contentUrl": "{{ $officialLogoPng }}",
+          "width": 1024,
+          "height": 1024,
+          "caption": "Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi"
+        },
         {
           "@type": "WebSite",
           "@id": "{{ url('/') }}/#website",
@@ -53,7 +69,30 @@
             "Sistem Layanan Dokumen Akreditasi berdasarkan LAM Infokom",
             "SILADATA LAM Infokom"
           ],
+          "publisher": {
+            "@id": "{{ url('/') }}/#organization"
+          },
           "description": "SILADATA adalah Sistem Layanan Dokumen Akreditasi Perguruan Tinggi yang dirancang untuk mengelola dan memantau dokumen akreditasi sesuai standar LAM Infokom dan Lembaga Akreditasi Mandiri lainnya.",
+          "inLanguage": "id-ID"
+        },
+        {
+          "@type": "WebPage",
+          "@id": "{{ $pageUrl }}/#webpage",
+          "url": "{{ $pageUrl }}",
+          "name": "{{ $pageTitle }}",
+          "isPartOf": {
+            "@id": "{{ url('/') }}/#website"
+          },
+          "about": {
+            "@id": "{{ url('/') }}/#organization"
+          },
+          "primaryImageOfPage": {
+            "@id": "{{ url('/') }}/#primarylogo"
+          },
+          "image": {
+            "@id": "{{ url('/') }}/#primarylogo"
+          },
+          "description": "{{ $pageDesc }}",
           "inLanguage": "id-ID"
         },
         {
@@ -61,7 +100,12 @@
           "@id": "{{ url('/') }}/#organization",
           "name": "SILADATA - Sistem Layanan Dokumen Akreditasi",
           "url": "{{ url('/') }}",
-          "logo": "{{ asset('images/favicon-512.png') }}?v=7",
+          "logo": {
+            "@id": "{{ url('/') }}/#primarylogo"
+          },
+          "image": {
+            "@id": "{{ url('/') }}/#primarylogo"
+          },
           "contactPoint": {
             "@type": "ContactPoint",
             "telephone": "+62881023300457",
@@ -75,6 +119,7 @@
           "name": "SILADATA (Sistem Layanan Dokumen Akreditasi)",
           "operatingSystem": "Web Browser",
           "applicationCategory": "EducationalApplication",
+          "image": "{{ $officialLogoPng }}",
           "offers": {
             "@type": "Offer",
             "price": "499000",
@@ -361,8 +406,10 @@
                     <div class="md:col-span-5 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center gap-3">
-                                <img src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
-                                     alt="SILADATA"
+                                <img src="{{ asset('images/siladata-logo-official.jpg') }}"
+                                     alt="Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi"
+                                     width="1024"
+                                     height="1024"
                                      class="h-11 w-11 shrink-0 rounded-xl object-cover shadow-lg ring-1 ring-white/10" />
                                 <div>
                                     <span class="block text-3xl font-black tracking-wider text-white leading-none">SILADATA</span>
