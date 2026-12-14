@@ -2,42 +2,59 @@
 
 namespace App\Jobs;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Mail;
 use App\Mail\BroadcastMail;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
-class SendBroadcastEmail implements ShouldQueue
+class SendBroadcastEmail
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, SerializesModels;
 
-    protected $recipientEmail;
-    protected $subjectText;
-    protected $messageContent;
-
-    /**
-     * Create a new job instance.
-     */
-    public function __construct($recipientEmail, $subjectText, $messageContent)
-    {
-        $this->recipientEmail = $recipientEmail;
-        $this->subjectText = $subjectText;
-        $this->messageContent = $messageContent;
-    }
+    public function __construct(
+        public string $recipientEmail,
+        public string $subjectText,
+        public string $messageContent
+    ) {}
 
     /**
-     * Execute the job.
+     * Kirim email pengumuman secara langsung melalui proses Web PHP (identik dengan
+     * pengiriman email Upload Dokumen & Revisi) dilengkapi auto-retry jika terkena
+     * batas rate-limit Resend (2 request/detik).
      */
-    public function handle(): void
+    public function handle(): bool
     {
-        try {
-            Mail::to($this->recipientEmail)->send(new BroadcastMail($this->subjectText, $this->messageContent));
-        } catch (\Exception $e) {
-            Log::error("Failed to send broadcast email to {$this->recipientEmail}: " . $e->getMessage());
+        $maxAttempts = 2;
+
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            try {
+                Mail::to($this->recipientEmail)->send(
+                    new BroadcastMail($this->subjectText, $this->messageContent)
+                );
+
+                return true;
+            } catch (\Throwable $e) {
+                $msg = $e->getMessage();
+                $isRateLimited = stripos($msg, 'too many') !== false
+                    || stripos($msg, 'rate') !== false
+                    || stripos($msg, '429') !== false
+                    || stripos($msg, '450') !== false
+                    || stripos($msg, 'throttl') !== false;
+
+                if ($attempt < $maxAttempts && $isRateLimited) {
+                    if (! app()->runningUnitTests()) {
+                        usleep(1_200_000); // Tunggu 1.2 detik lalu coba sekali lagi
+                    }
+                    continue;
+                }
+
+                Log::error("Gagal mengirim email pengumuman ke {$this->recipientEmail}: {$msg}");
+
+                return false;
+            }
         }
+
+        return false;
     }
 }

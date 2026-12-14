@@ -10,12 +10,14 @@ use App\Models\Module;
 use App\Models\Requirement;
 use App\Models\Submission;
 use App\Models\User;
-use App\Jobs\SendBroadcastEmail;
+use App\Mail\BroadcastMail;
 use App\Notifications\AccreditationActivityNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -271,9 +273,9 @@ class RealtimeNotificationTest extends TestCase
             ->assertJsonCount(0, 'notifications');
     }
 
-    public function test_admin_broadcast_sends_in_app_notifications_queues_emails_and_displays_history(): void
+    public function test_admin_broadcast_sends_in_app_notifications_sends_emails_directly_and_displays_history(): void
     {
-        Queue::fake();
+        Mail::fake();
 
         $adminUser = User::factory()->create([
             'name' => 'Administrator SILADATA',
@@ -282,6 +284,18 @@ class RealtimeNotificationTest extends TestCase
         ]);
 
         [$pertiUser, , $prodiUser] = $this->createPertiAndProdi();
+
+        // Simulasikan adanya job lama SendBroadcastEmail yang sempat menggantung di tabel jobs
+        if (Schema::hasTable('jobs')) {
+            DB::table('jobs')->insert([
+                'queue' => 'default',
+                'payload' => json_encode(['displayName' => 'App\\Jobs\\SendBroadcastEmail']),
+                'attempts' => 0,
+                'reserved_at' => null,
+                'available_at' => time(),
+                'created_at' => time(),
+            ]);
+        }
 
         // Kirim khusus ke Prodi
         $this->actingAs($adminUser)
@@ -293,7 +307,19 @@ class RealtimeNotificationTest extends TestCase
             ->assertRedirect(route('admin.broadcast.index'))
             ->assertSessionHas('success');
 
-        Queue::assertPushed(SendBroadcastEmail::class, 1);
+        // Pastikan job lama SendBroadcastEmail otomatis dibersihkan
+        if (Schema::hasTable('jobs')) {
+            $this->assertSame(
+                0,
+                DB::table('jobs')->where('payload', 'like', '%SendBroadcastEmail%')->count()
+            );
+        }
+
+        Mail::assertSent(BroadcastMail::class, 1);
+        Mail::assertSent(BroadcastMail::class, function (BroadcastMail $mail) use ($prodiUser) {
+            return $mail->hasTo($prodiUser->email)
+                && $mail->subjectText === 'Batas Akhir Unggah LKPS';
+        });
 
         $this->assertDatabaseHas('broadcast_logs', [
             'sender_id' => $adminUser->id,
@@ -328,6 +354,10 @@ class RealtimeNotificationTest extends TestCase
             ])
             ->assertRedirect(route('admin.broadcast.index'));
 
+        Mail::assertSent(BroadcastMail::class, 3);
+        Mail::assertSent(BroadcastMail::class, fn (BroadcastMail $mail) => $mail->hasTo($pertiUser->email) && $mail->subjectText === 'Pemeliharaan Sistem');
+        Mail::assertSent(BroadcastMail::class, fn (BroadcastMail $mail) => $mail->hasTo($prodiUser->email) && $mail->subjectText === 'Pemeliharaan Sistem');
+
         $this->assertSame(2, BroadcastLog::query()->count());
         $this->actingAs($pertiUser)->getJson(route('notifications.index'))
             ->assertOk()
@@ -345,5 +375,33 @@ class RealtimeNotificationTest extends TestCase
         $filteredProdi->assertOk()
             ->assertSee('Batas Akhir Unggah LKPS')
             ->assertDontSee('Pemeliharaan Sistem');
+    }
+
+    public function test_send_broadcast_email_automatically_retries_on_resend_rate_limit(): void
+    {
+        $attempts = 0;
+
+        Mail::shouldReceive('to')
+            ->twice()
+            ->with('rikorizky20@gmail.com')
+            ->andReturnSelf();
+
+        Mail::shouldReceive('send')
+            ->twice()
+            ->andReturnUsing(function () use (&$attempts) {
+                $attempts++;
+                if ($attempts === 1) {
+                    throw new \RuntimeException('450 4.7.1 Too many requests - rate limit exceeded');
+                }
+            });
+
+        $result = (new \App\Jobs\SendBroadcastEmail(
+            'rikorizky20@gmail.com',
+            'Pengumuman Uji Retry',
+            'Isi pengumuman uji retry.'
+        ))->handle();
+
+        $this->assertTrue($result);
+        $this->assertSame(2, $attempts);
     }
 }

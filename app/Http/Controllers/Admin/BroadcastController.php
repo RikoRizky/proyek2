@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\AccreditationActivityNotification;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
@@ -17,6 +18,8 @@ class BroadcastController extends Controller
 {
     public function index(Request $request)
     {
+        $this->purgeStuckBroadcastJobs();
+
         $filter = (string) $request->query('filter', '');
 
         if (! Schema::hasTable('broadcast_logs')) {
@@ -51,6 +54,13 @@ class BroadcastController extends Controller
             'recipient_type' => 'required|in:all,perti,prodi',
         ]);
 
+        // Pastikan pengiriman massal via SMTP tidak terputus di shared hosting (Hostinger)
+        @ignore_user_abort(true);
+        @set_time_limit(180);
+
+        // Bersihkan antrean SendBroadcastEmail lama yang sempat tersangkut di tabel jobs
+        $this->purgeStuckBroadcastJobs();
+
         $query = User::query()->where('role', '!=', UserRole::Admin);
 
         if ($request->recipient_type === 'perti') {
@@ -61,16 +71,18 @@ class BroadcastController extends Controller
 
         $users = $query->get();
         $actorName = $request->user()?->name ?? 'Administrator';
+        $subject = (string) $request->subject;
+        $message = (string) $request->message;
 
         $dbCount = 0;
-        $emailCount = 0;
 
+        // 1. Kirim seluruh notifikasi lonceng web real-time terlebih dahulu (instan < 50ms)
         foreach ($users as $user) {
             try {
                 $user->notify(new AccreditationActivityNotification(
                     eventType: 'admin_broadcast',
-                    title: $request->subject,
-                    message: $request->message,
+                    title: $subject,
+                    message: $message,
                     url: route('dashboard'),
                     actorName: $actorName,
                     statusBadge: 'info',
@@ -85,26 +97,83 @@ class BroadcastController extends Controller
                     'error' => $e->getMessage(),
                 ]);
             }
-
-            if (! empty($user->email)) {
-                SendBroadcastEmail::dispatch($user->email, $request->subject, $request->message);
-                $emailCount++;
-            }
         }
+
+        $emailRecipients = $users
+            ->pluck('email')
+            ->filter(fn ($email) => ! empty($email))
+            ->unique()
+            ->values();
+
+        $emailTargetCount = $emailRecipients->count();
+        $broadcastLogId = null;
 
         if (Schema::hasTable('broadcast_logs')) {
-            BroadcastLog::query()->create([
+            $broadcastLog = BroadcastLog::query()->create([
                 'sender_id' => $request->user()?->id,
                 'recipient_type' => $request->recipient_type,
-                'subject' => $request->subject,
-                'message' => $request->message,
+                'subject' => $subject,
+                'message' => $message,
                 'recipient_count' => $dbCount,
-                'email_queued_count' => $emailCount,
+                'email_queued_count' => $emailTargetCount,
             ]);
+            $broadcastLogId = $broadcastLog->id;
         }
+
+        // 2. Jalankan pengiriman email SMTP di latar belakang SETELAH respons HTTP dikirim ke browser
+        //    (memanfaatkan litespeed_finish_request() di Hostinger LiteSpeed / fastcgi_finish_request() di PHP-FPM)
+        //    sehingga Admin tidak perlu menunggu loading dan bisa langsung berpindah menu dengan bebas,
+        //    tanpa bergantung pada Cron CLI / QUEUE_CONNECTION=database.
+        if ($emailTargetCount > 0) {
+            defer(function () use ($emailRecipients, $subject, $message, $broadcastLogId) {
+                @ignore_user_abort(true);
+                @set_time_limit(300);
+
+                $minIntervalMicros = 600_000; // 0.6 detik (~1.66 email/detik, aman di bawah limit 2/detik Resend)
+                $isUnitTest = app()->runningUnitTests();
+                $emailSentCount = 0;
+
+                foreach ($emailRecipients as $idx => $email) {
+                    $startedAt = microtime(true);
+
+                    $sent = (new SendBroadcastEmail($email, $subject, $message))->handle();
+                    if ($sent) {
+                        $emailSentCount++;
+                    }
+
+                    if (! $isUnitTest && $idx < ($emailRecipients->count() - 1)) {
+                        $elapsedMicros = (int) round((microtime(true) - $startedAt) * 1_000_000);
+                        if ($elapsedMicros < $minIntervalMicros) {
+                            usleep($minIntervalMicros - $elapsedMicros);
+                        }
+                    }
+                }
+
+                if ($broadcastLogId !== null && Schema::hasTable('broadcast_logs')) {
+                    BroadcastLog::query()
+                        ->whereKey($broadcastLogId)
+                        ->update(['email_queued_count' => $emailSentCount]);
+                }
+            })->always();
+        }
+
+        $statusMessage = "Pengumuman berhasil dikirim ke {$dbCount} lonceng notifikasi web dan {$emailTargetCount} email sedang dikirim otomatis di latar belakang.";
 
         return redirect()
             ->route('admin.broadcast.index')
-            ->with('success', "Notifikasi berhasil dikirim ke {$dbCount} akun di lonceng notifikasi web dan {$emailCount} antrean email.");
+            ->with('success', $statusMessage);
+    }
+
+    private function purgeStuckBroadcastJobs(): void
+    {
+        try {
+            if (Schema::hasTable('jobs')) {
+                DB::table('jobs')
+                    ->where('payload', 'like', '%SendBroadcastEmail%')
+                    ->delete();
+            }
+        } catch (\Throwable) {
+            // Abaikan jika tabel jobs tidak digunakan
+        }
     }
 }

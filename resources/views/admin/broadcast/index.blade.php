@@ -15,11 +15,15 @@
         </div>
     @endif
 
-    <div class="space-y-8" x-data="{ detailModal: { open: false, subject: '', message: '', target: '', sender: '', sentAt: '', recipientCount: 0, emailCount: 0 } }">
+    <div class="space-y-8" x-data="{ submitting: false, detailModal: { open: false, subject: '', message: '', target: '', sender: '', sentAt: '', recipientCount: 0, emailCount: 0 } }">
         {{-- Form Kirim Notifikasi --}}
         <div class="bg-white overflow-hidden shadow-sm rounded-2xl border border-slate-200">
             <div class="p-6 sm:p-8">
-                <form action="{{ route('admin.broadcast.send') }}" method="POST">
+                <form
+                    action="{{ route('admin.broadcast.send') }}"
+                    method="POST"
+                    @submit="if (submitting) { $event.preventDefault(); return; } if (!confirm('Apakah Anda yakin ingin mengirim notifikasi ini ke dashboard & email pengguna?')) { $event.preventDefault(); return; } submitting = true;"
+                >
                     @csrf
 
                     <div class="space-y-6">
@@ -57,12 +61,21 @@
                     </div>
 
                     <div class="mt-8 flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
-                        <button type="reset" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">Reset Form</button>
-                        <button type="submit" onclick="return confirm('Apakah Anda yakin ingin mengirim notifikasi ini ke dashboard & email pengguna?')" class="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 transition-all">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <button type="reset" :disabled="submitting" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">Reset Form</button>
+                        <button
+                            type="submit"
+                            :disabled="submitting"
+                            :class="submitting ? 'opacity-75 cursor-not-allowed' : 'hover:bg-violet-500'"
+                            class="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 transition-all"
+                        >
+                            <svg x-show="!submitting" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
                             </svg>
-                            Kirim Notifikasi Sekarang
+                            <svg x-show="submitting" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            <span x-text="submitting ? 'Mengirim Notifikasi & Email...' : 'Kirim Notifikasi Sekarang'">Kirim Notifikasi Sekarang</span>
                         </button>
                     </div>
                 </form>
