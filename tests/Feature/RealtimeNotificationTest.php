@@ -404,4 +404,94 @@ class RealtimeNotificationTest extends TestCase
         $this->assertTrue($result);
         $this->assertSame(2, $attempts);
     }
+
+    public function test_admin_can_delete_single_and_all_broadcast_history(): void
+    {
+        $adminUser = User::factory()->create([
+            'name' => 'Administrator SILADATA',
+            'email' => 'admin-hapus@example.com',
+            'role' => UserRole::Admin,
+        ]);
+
+        $log1 = BroadcastLog::query()->create([
+            'sender_id' => $adminUser->id,
+            'recipient_type' => 'all',
+            'subject' => 'Uji Hapus 1',
+            'message' => 'Pesan 1',
+            'recipient_count' => 5,
+            'email_queued_count' => 5,
+        ]);
+
+        $log2 = BroadcastLog::query()->create([
+            'sender_id' => $adminUser->id,
+            'recipient_type' => 'prodi',
+            'subject' => 'Uji Hapus 2',
+            'message' => 'Pesan 2',
+            'recipient_count' => 3,
+            'email_queued_count' => 3,
+        ]);
+
+        $this->actingAs($adminUser)
+            ->delete(route('admin.broadcast.destroy', $log1))
+            ->assertRedirect(route('admin.broadcast.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('broadcast_logs', ['id' => $log1->id]);
+        $this->assertDatabaseHas('broadcast_logs', ['id' => $log2->id]);
+
+        $this->actingAs($adminUser)
+            ->delete(route('admin.broadcast.destroy-all'), ['scope' => 'all'])
+            ->assertRedirect(route('admin.broadcast.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(0, BroadcastLog::query()->count());
+
+        // Uji hapus berdasarkan rentang waktu (sisakan 7 hari & sisakan 30 hari)
+        $logRecent = BroadcastLog::query()->create([
+            'sender_id' => $adminUser->id,
+            'recipient_type' => 'all',
+            'subject' => 'Baru 2 Hari',
+            'message' => 'Pesan baru',
+            'recipient_count' => 1,
+            'email_queued_count' => 1,
+        ]);
+        $logRecent->forceFill(['created_at' => now()->subDays(2)])->saveQuietly();
+
+        $logTwoWeeks = BroadcastLog::query()->create([
+            'sender_id' => $adminUser->id,
+            'recipient_type' => 'all',
+            'subject' => 'Lama 15 Hari',
+            'message' => 'Pesan 15 hari',
+            'recipient_count' => 1,
+            'email_queued_count' => 1,
+        ]);
+        $logTwoWeeks->forceFill(['created_at' => now()->subDays(15)])->saveQuietly();
+
+        $logTwoMonths = BroadcastLog::query()->create([
+            'sender_id' => $adminUser->id,
+            'recipient_type' => 'all',
+            'subject' => 'Lama 45 Hari',
+            'message' => 'Pesan 45 hari',
+            'recipient_count' => 1,
+            'email_queued_count' => 1,
+        ]);
+        $logTwoMonths->forceFill(['created_at' => now()->subDays(45)])->saveQuietly();
+
+        // Sisakan 1 bulan terakhir -> 45 hari terhapus, 15 hari & 2 hari tetap ada
+        $this->actingAs($adminUser)
+            ->delete(route('admin.broadcast.destroy-all'), ['scope' => 'keep_30_days'])
+            ->assertRedirect(route('admin.broadcast.index'));
+
+        $this->assertDatabaseMissing('broadcast_logs', ['id' => $logTwoMonths->id]);
+        $this->assertDatabaseHas('broadcast_logs', ['id' => $logTwoWeeks->id]);
+        $this->assertDatabaseHas('broadcast_logs', ['id' => $logRecent->id]);
+
+        // Sisakan 7 hari terakhir -> 15 hari terhapus, 2 hari tetap ada
+        $this->actingAs($adminUser)
+            ->delete(route('admin.broadcast.destroy-all'), ['scope' => 'keep_7_days'])
+            ->assertRedirect(route('admin.broadcast.index'));
+
+        $this->assertDatabaseMissing('broadcast_logs', ['id' => $logTwoWeeks->id]);
+        $this->assertDatabaseHas('broadcast_logs', ['id' => $logRecent->id]);
+    }
 }

@@ -164,6 +164,44 @@ class BroadcastController extends Controller
             ->with('success', $statusMessage);
     }
 
+    public function destroy(BroadcastLog $broadcastLog)
+    {
+        $broadcastLog->delete();
+
+        return redirect()
+            ->route('admin.broadcast.index')
+            ->with('success', 'Riwayat notifikasi berhasil dihapus.');
+    }
+
+    public function destroyAll(Request $request)
+    {
+        $scope = (string) $request->input('scope', 'all');
+        $deleted = 0;
+
+        if (Schema::hasTable('broadcast_logs')) {
+            if ($scope === 'keep_7_days') {
+                $deleted = BroadcastLog::query()
+                    ->where('created_at', '<', now()->subDays(7))
+                    ->delete();
+                $msg = "Berhasil menghapus {$deleted} riwayat yang lebih lama dari 7 hari (menyisakan 1 minggu terakhir).";
+            } elseif ($scope === 'keep_30_days') {
+                $deleted = BroadcastLog::query()
+                    ->where('created_at', '<', now()->subDays(30))
+                    ->delete();
+                $msg = "Berhasil menghapus {$deleted} riwayat yang lebih lama dari 30 hari (menyisakan 1 bulan terakhir).";
+            } else {
+                $deleted = BroadcastLog::query()->delete();
+                $msg = "Seluruh riwayat notifikasi ({$deleted} catatan) berhasil dibersihkan.";
+            }
+        } else {
+            $msg = 'Riwayat notifikasi berhasil dibersihkan.';
+        }
+
+        return redirect()
+            ->route('admin.broadcast.index')
+            ->with('success', $msg);
+    }
+
     private function purgeStuckBroadcastJobs(): void
     {
         try {

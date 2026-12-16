@@ -89,6 +89,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Broadcast Notification
     Route::get('broadcast', [App\Http\Controllers\Admin\BroadcastController::class, 'index'])->name('broadcast.index');
     Route::post('broadcast', [App\Http\Controllers\Admin\BroadcastController::class, 'send'])->name('broadcast.send');
+    Route::delete('broadcast/{broadcastLog}', [App\Http\Controllers\Admin\BroadcastController::class, 'destroy'])->name('broadcast.destroy');
+    Route::delete('broadcast', [App\Http\Controllers\Admin\BroadcastController::class, 'destroyAll'])->name('broadcast.destroy-all');
 });
 
 Route::middleware(['auth', 'role:perti'])->prefix('perti')->name('perti.')->group(function () {

@@ -95,7 +95,7 @@
                     <p class="mt-1 text-xs text-slate-500">Daftar pengumuman yang pernah dikirim Admin ke notifikasi dashboard dan email pengguna (total {{ $totalRecipientsNotified ?? 0 }} pengiriman akun).</p>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('admin.broadcast.index') }}"
                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition {{ ($filter ?? '') === '' ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Semua
@@ -112,6 +112,56 @@
                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition {{ ($filter ?? '') === 'prodi' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Prodi
                     </a>
+                    @if (($totalBroadcasts ?? 0) > 0)
+                        <div class="relative" x-data="{ openDeleteMenu: false }" @click.outside="openDeleteMenu = false">
+                            <button
+                                type="button"
+                                @click="openDeleteMenu = !openDeleteMenu"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                            >
+                                <span>Hapus Riwayat</span>
+                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                </svg>
+                            </button>
+
+                            <div
+                                x-show="openDeleteMenu"
+                                x-cloak
+                                style="z-index: 40;"
+                                class="absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                            >
+                                <form action="{{ route('admin.broadcast.destroy-all') }}" method="POST" onsubmit="return confirm('Hapus riwayat yang lebih lama dari 7 hari (sisakan 1 minggu terakhir)?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <input type="hidden" name="scope" value="keep_7_days">
+                                    <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                        Sisakan 7 Hari Terakhir
+                                        <span class="block text-[11px] font-normal text-slate-400">Hapus riwayat lebih lama dari 7 hari</span>
+                                    </button>
+                                </form>
+                                <form action="{{ route('admin.broadcast.destroy-all') }}" method="POST" onsubmit="return confirm('Hapus riwayat yang lebih lama dari 30 hari (sisakan 1 bulan terakhir)?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <input type="hidden" name="scope" value="keep_30_days">
+                                    <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                        Sisakan 1 Bulan Terakhir
+                                        <span class="block text-[11px] font-normal text-slate-400">Hapus riwayat lebih lama dari 30 hari</span>
+                                    </button>
+                                </form>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <form action="{{ route('admin.broadcast.destroy-all') }}" method="POST" onsubmit="return confirm('Hapus SEMUA riwayat notifikasi terkirim? Catatan riwayat di admin akan dibersihkan (email yang sudah terkirim tidak ditarik kembali).');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <input type="hidden" name="scope" value="all">
+                                    <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-rose-700 hover:bg-rose-50 transition">
+                                        Hapus Semua (Full)
+                                        <span class="block text-[11px] font-normal text-rose-500">Bersihkan seluruh catatan riwayat</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -164,29 +214,38 @@
                                     </div>
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap text-right">
-                                    <button
-                                        type="button"
-                                        data-subject="{{ $log->subject }}"
-                                        data-message="{{ $log->message }}"
-                                        data-target="{{ $log->recipientLabel() }}"
-                                        data-sender="{{ $log->sender?->name ?? 'Administrator' }}"
-                                        data-sent-at="{{ $log->created_at?->format('d M Y, H:i') ?? '-' }}"
-                                        data-recipient-count="{{ (int) $log->recipient_count }}"
-                                        data-email-count="{{ (int) $log->email_queued_count }}"
-                                        @click="detailModal = {
-                                            open: true,
-                                            subject: $el.dataset.subject || '',
-                                            message: $el.dataset.message || '',
-                                            target: $el.dataset.target || '',
-                                            sender: $el.dataset.sender || 'Administrator',
-                                            sentAt: $el.dataset.sentAt || '-',
-                                            recipientCount: Number($el.dataset.recipientCount || 0),
-                                            emailCount: Number($el.dataset.emailCount || 0)
-                                        }"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                                    >
-                                        Lihat Detail
-                                    </button>
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            data-subject="{{ $log->subject }}"
+                                            data-message="{{ $log->message }}"
+                                            data-target="{{ $log->recipientLabel() }}"
+                                            data-sender="{{ $log->sender?->name ?? 'Administrator' }}"
+                                            data-sent-at="{{ $log->created_at?->format('d M Y, H:i') ?? '-' }}"
+                                            data-recipient-count="{{ (int) $log->recipient_count }}"
+                                            data-email-count="{{ (int) $log->email_queued_count }}"
+                                            @click="detailModal = {
+                                                open: true,
+                                                subject: $el.dataset.subject || '',
+                                                message: $el.dataset.message || '',
+                                                target: $el.dataset.target || '',
+                                                sender: $el.dataset.sender || 'Administrator',
+                                                sentAt: $el.dataset.sentAt || '-',
+                                                recipientCount: Number($el.dataset.recipientCount || 0),
+                                                emailCount: Number($el.dataset.emailCount || 0)
+                                            }"
+                                            class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                                        >
+                                            Lihat Detail
+                                        </button>
+                                        <form action="{{ route('admin.broadcast.destroy', $log) }}" method="POST" onsubmit="return confirm('Hapus riwayat notifikasi ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
