@@ -8,17 +8,17 @@
         <div class="relative overflow-hidden transform transition-all duration-300 scale-95 opacity-0 rounded-2xl shadow-2xl ring-1 ring-white/10 w-full"
             style="width: 500px; max-width: calc(100vw - 2rem); background: #fff;" id="lkps-import-box">
 
-            {{-- Header --}}
-            <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e1b4b 100%); padding: 1.25rem 1.5rem 1.5rem;">
+            {{-- Header: SILADATA Dark Navy gradient --}}
+            <div style="background: linear-gradient(135deg, #1B2632 0%, #2C3B4D 100%); padding: 1.25rem 1.5rem 1.5rem;">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 mb-2">
-                            <span class="flex h-5 w-5 items-center justify-center rounded-md" style="background:rgba(16,185,129,0.3)">
-                                <svg class="h-3 w-3 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                            <span class="flex h-5 w-5 items-center justify-center rounded-md" style="background:rgba(255,177,98,0.18)">
+                                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="#FFB162">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/>
                                 </svg>
                             </span>
-                            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-400" id="lkps-modal-code">LKPS TABLE</span>
+                            <span class="text-[10px] font-bold uppercase tracking-widest" style="color:#FFB162" id="lkps-modal-code">LKPS TABLE</span>
                         </div>
                         <h3 id="lkps-modal-title" class="text-base font-bold leading-snug text-white">Import Data dari Excel</h3>
                         <p class="mt-1 text-xs text-slate-300">Unggah file Excel LAM INFOKOM Anda, data akan langsung diekstrak ke dalam sistem.</p>

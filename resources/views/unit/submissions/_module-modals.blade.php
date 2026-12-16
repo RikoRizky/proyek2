@@ -35,16 +35,16 @@
                 <!-- Modal Card -->
                 <div class="rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 w-full" style="background:#fff">
 
-                    <!-- Header: dark navy gradient -->
-                    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e1b4b 100%); padding: 1.25rem 1.5rem 1.5rem;">
+                    <!-- Header: SILADATA Dark Navy gradient -->
+                    <div style="background: linear-gradient(135deg, #1B2632 0%, #2C3B4D 100%); padding: 1.25rem 1.5rem 1.5rem;">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0 flex-1">
                                 <!-- Breadcrumb label -->
                                 <div class="flex items-center gap-2 mb-2.5">
-                                    <span class="flex h-5 w-5 items-center justify-center rounded-md" style="background:rgba(139,92,246,0.3)">
-                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="#a78bfa"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+                                    <span class="flex h-5 w-5 items-center justify-center rounded-md" style="background:rgba(255,177,98,0.18)">
+                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="#FFB162"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
                                     </span>
-                                    <span class="text-[10px] font-bold uppercase tracking-widest" style="color:#a78bfa">{{ $module->name }}</span>
+                                    <span class="text-[10px] font-bold uppercase tracking-widest" style="color:#FFB162">{{ $module->name }}</span>
                                 </div>
                                 <!-- Title -->
                                 <h3 id="modal-title-{{ $req->id }}" class="text-base font-bold leading-snug" style="color:#f8fafc" title="{{ $req->title }}">{{ $req->title }}</h3>
@@ -204,9 +204,9 @@
                                 </button>
                                 <button type="submit" id="btn-submit-{{ $req->id }}"
                                     class="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-bold text-white transition"
-                                    style="background: linear-gradient(135deg, #7c3aed, #6d28d9)"
-                                    onmouseover="this.style.background='linear-gradient(135deg,#6d28d9,#5b21b6)'"
-                                    onmouseout="this.style.background='linear-gradient(135deg,#7c3aed,#6d28d9)'">
+                                    style="background-color: #A35139;"
+                                    onmouseover="this.style.backgroundColor='#8B422E'"
+                                    onmouseout="this.style.backgroundColor='#A35139'">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
                                     Simpan
                                 </button>
