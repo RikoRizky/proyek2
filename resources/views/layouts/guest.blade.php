@@ -58,7 +58,6 @@
                         width="1024"
                         height="1024"
                     />
-                    <span class="text-center text-sm font-bold text-[#1B2632]">SILADATA (Sistem Layanan Dokumen Akreditasi)</span>
                 </a>
 
                 <div class="w-full max-w-md">

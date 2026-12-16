@@ -77,10 +77,6 @@
         @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset;
     }
 
-    .ui-alert-success {
-        @apply mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-900 shadow-sm;
-    }
-
     .ui-toast-card {
         @apply overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/10;
     }
