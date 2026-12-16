@@ -9,6 +9,9 @@ use Illuminate\Validation\Rules\Password;
 /**
  * Validasi form edit akun Administrator.
  */
+/*
+ * Dinonaktifkan sementara: tidak digunakan karena validasi akun Admin dilakukan langsung di Admin\UserController.
+ *
 class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
@@ -18,7 +21,6 @@ class UpdateUserRequest extends FormRequest
 
     public function rules(): array
     {
-        /** @var \App\Models\User $target */
         $target = $this->route('user');
 
         return [
@@ -28,3 +30,4 @@ class UpdateUserRequest extends FormRequest
         ];
     }
 }
+*/

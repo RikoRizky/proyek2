@@ -40,8 +40,12 @@ class Requirement extends Model
         return in_array($this->input_type, ['table', 'matrix', 'hybrid']);
     }
 
+    /*
+     * Dinonaktifkan: tidak terpakai (seluruh tampilan & service memakai !isTable()).
+     *
     public function isDocument(): bool
     {
         return in_array($this->input_type, ['document', 'hybrid']);
     }
+    */
 }

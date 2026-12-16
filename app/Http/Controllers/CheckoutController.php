@@ -131,7 +131,9 @@ class CheckoutController extends Controller implements HasMiddleware
             \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
             
             try {
-                $status = \Midtrans\Transaction::status($orderId);
+                $status = app()->bound('midtrans.status_resolver')
+                    ? (app('midtrans.status_resolver'))($orderId)
+                    : \Midtrans\Transaction::status($orderId);
                 $trxStatus = $status->transaction_status;
                 
                 if ($trxStatus == 'settlement' || ($trxStatus == 'capture' && $status->fraud_status != 'challenge')) {

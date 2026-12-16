@@ -8,6 +8,9 @@ use Illuminate\Validation\Rules\Password;
 /**
  * Validasi form buat akun Administrator baru.
  */
+/*
+ * Dinonaktifkan sementara: tidak digunakan karena validasi akun Admin dilakukan langsung di Admin\UserController.
+ *
 class StoreUserRequest extends FormRequest
 {
     public function authorize(): bool
@@ -24,3 +27,4 @@ class StoreUserRequest extends FormRequest
         ];
     }
 }
+*/

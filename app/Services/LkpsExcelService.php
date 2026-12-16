@@ -576,12 +576,14 @@ class LkpsExcelService
         }
 
         if (!$sheet) {
+            $spreadsheet->disconnectWorksheets();
+            unset($spreadsheet);
             throw new \Exception("Sheet dengan nama/kode '{$tableCode}' tidak ditemukan di dalam file Excel.");
         }
 
         $allData = $sheet->toArray(null, true, true, true);
 
-        return match ($tableCode) {
+        $result = match ($tableCode) {
             '2.B.1' => $this->parseTable2B1($allData),
             '2.B.2' => $this->parseTable2B2($allData),
             '2.B.3' => $this->parseTable2B3($allData),
@@ -602,6 +604,11 @@ class LkpsExcelService
             '6'     => $this->parseTable6($allData),
             default => $this->parseGenericTable($allData, $tableCode, $sheet),
         };
+
+        $spreadsheet->disconnectWorksheets();
+        unset($sheet, $spreadsheet);
+
+        return $result;
     }
 
     /**

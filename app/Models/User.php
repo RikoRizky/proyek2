@@ -88,10 +88,14 @@ class User extends Authenticatable
         return $this->hasMany(LkpsSubmission::class);
     }
 
+    /*
+     * Dinonaktifkan: query arsip dikelola langsung oleh SupportingDocumentService.
+     *
     public function supportingDocuments(): HasMany
     {
         return $this->hasMany(SupportingDocument::class, 'uploaded_by');
     }
+    */
 
     // ─── Accessories ─────────────────────────────────────────────────
 

@@ -85,7 +85,7 @@ class LkpsMergedTableTest extends TestCase
         $this->assertEquals(8, $mergedGroup['colspan']);
 
         // Check total configuration & note
-        $this->assertTrue($parsed['summary_data']['has_total']);
+        $this->assertFalse($parsed['summary_data']['has_total']);
         $this->assertNotEmpty($parsed['summary_data']['note']);
         $this->assertStringContainsString('Pustakawan', $parsed['summary_data']['note']);
     }

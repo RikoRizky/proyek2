@@ -12,7 +12,9 @@ class MidtransWebhookController extends Controller
         \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
 
         try {
-            $notification = new \Midtrans\Notification();
+            $notification = app()->bound('midtrans.notification')
+                ? app('midtrans.notification')
+                : new \Midtrans\Notification();
 
             $transaction = $notification->transaction_status;
             $type = $notification->payment_type;

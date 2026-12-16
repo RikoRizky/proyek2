@@ -34,10 +34,14 @@ class Prodi extends \Illuminate\Database\Eloquent\Model
         return $this->belongsTo(Perti::class, 'perti_id');
     }
 
+    /*
+     * Dinonaktifkan: query arsip dikelola langsung oleh SupportingDocumentService.
+     *
     public function supportingDocuments(): HasMany
     {
         return $this->hasMany(SupportingDocument::class, 'prodi_id');
     }
+    */
 
     /**
      * Nama prodi diambil dari akun user-nya.

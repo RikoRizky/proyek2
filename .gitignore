@@ -1,4 +1,5 @@
 /.phpunit.cache
+/coverage-report
 /node_modules
 # /public/build
 /public/hot

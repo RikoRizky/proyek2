@@ -50,10 +50,14 @@ class Submission extends Model
         return $this->belongsTo(User::class);
     }
 
+    /*
+     * Dinonaktifkan: relasi validator belum digunakan pada query maupun tampilan.
+     *
     public function validator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validated_by');
     }
+    */
 
     public function scopeLatestForUnit(Builder $query): Builder
     {

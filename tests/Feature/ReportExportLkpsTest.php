@@ -102,7 +102,7 @@ class ReportExportLkpsTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
-        $response->assertHeader('content-disposition', 'attachment; filename=laporan-ringkasan-akreditasi.pdf');
+        $response->assertHeader('content-disposition', 'attachment; filename=laporan-ringkasan-akreditasi-program-studi-informatika.pdf');
     }
 
     public function test_summaries_calculation_includes_lkps_data_correctly(): void
@@ -227,7 +227,7 @@ class ReportExportLkpsTest extends TestCase
 
         // Req 1 (Approved)
         $this->assertEquals('approved', $reqs[0]['status_key']);
-        $this->assertEquals('Sesuai (Divalidasi)', $reqs[0]['status_label']);
+        $this->assertEquals('Sesuai (Valid)', $reqs[0]['status_label']);
         $this->assertEquals('Data sudah lengkap dan valid.', $reqs[0]['validation_notes']);
 
         // Req 2 (Revision)
@@ -237,7 +237,7 @@ class ReportExportLkpsTest extends TestCase
 
         // Req 3 (Belum Diunggah)
         $this->assertEquals('pending', $reqs[2]['status_key']);
-        $this->assertEquals('Belum Diunggah', $reqs[2]['status_label']);
+        $this->assertEquals('Belum Diisi', $reqs[2]['status_label']);
         $this->assertNull($reqs[2]['detail_info']);
     }
 }

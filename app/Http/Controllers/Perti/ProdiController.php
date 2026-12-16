@@ -17,14 +17,15 @@ use Illuminate\View\View;
  */
 class ProdiController extends Controller
 {
-    /**
-     * Ambil profil Perti dari user yang sedang login.
-     */
+    /*
+     * Dinonaktifkan: tidak digunakan (setiap aksi membaca auth()->user()->pertiProfile secara langsung).
+     *
     private function getPertiProfile(): PertiModel
     {
         return auth()->user()->pertiProfile()
             ?? abort(403, 'Profil perti tidak ditemukan.');
     }
+    */
 
     public function index(): View
     {

@@ -35,12 +35,16 @@ class AccreditationUpload
         return max(1, (int) $value);
     }
 
+    /*
+     * Dinonaktifkan: helper teks petunjuk batas unggah ini belum digunakan di tampilan mana pun.
+     *
     public static function uploadLimitHint(): string
     {
         return 'Maks. '.self::maxUploadMb().' MB per berkas, '
             .self::maxFileUploads().' berkas sekaligus, '
             .'total request '.self::iniSizeLabel(ini_get('post_max_size')).'.';
     }
+    */
 
     /**
      * @param  array<int|string, UploadedFile|null>  $files
