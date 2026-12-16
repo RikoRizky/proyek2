@@ -88,7 +88,7 @@
                 @endphp
 
                 {{-- Horizontal stepper (berlaku untuk semua ukuran layar) --}}
-                <div class="flex items-start justify-between relative w-full overflow-x-auto pb-4 sm:pb-0 hide-scrollbar snap-x">
+                <div class="flex items-start justify-between relative w-full overflow-x-auto pt-2 pb-4 sm:pb-2 hide-scrollbar snap-x">
                     <div class="flex items-start justify-between relative w-full min-w-[500px] sm:min-w-0">
                         {{-- Connector line behind steps in brand palette --}}
                         <div class="absolute top-5 sm:top-6 left-0 right-0 h-0.5 bg-gradient-to-r from-[#A35139] via-[#FFB162] to-[#2C3B4D] z-0 mx-[10%]"></div>
