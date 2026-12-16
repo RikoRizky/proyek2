@@ -9,12 +9,6 @@
         </div>
     </x-slot>
 
-    @if (session('success'))
-        <div class="mb-6 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
     <div class="space-y-8" x-data="{ submitting: false, detailModal: { open: false, subject: '', message: '', target: '', sender: '', sentAt: '', recipientCount: 0, emailCount: 0 } }">
         {{-- Form Kirim Notifikasi --}}
         <div class="bg-white overflow-hidden shadow-sm rounded-2xl border border-slate-200">
