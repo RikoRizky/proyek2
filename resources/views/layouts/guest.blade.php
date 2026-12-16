@@ -70,32 +70,12 @@
             </div>
         </div>
 
-        <!-- SweetAlert2 -->
-        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-        @if(session('error'))
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                Swal.fire({
-                    icon: 'error',
-                    title: '{{ session('error_title', 'Perhatian') }}',
-                    text: "{!! session('error') !!}",
-                    confirmButtonColor: '#A35139',
-                });
-            });
-        </script>
+        @if (session('error'))
+            <x-toast-alert type="error" :message="session('error')" :title="session('error_title', 'Perhatian')" />
         @endif
 
-        @if(session('status'))
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil',
-                    text: "{!! session('status') !!}",
-                    confirmButtonColor: '#A35139',
-                });
-            });
-        </script>
+        @if (session('status'))
+            <x-toast-alert type="success" :message="session('status')" />
         @endif
 
         <script>

@@ -81,6 +81,22 @@
         @apply mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-900 shadow-sm;
     }
 
+    .ui-toast-card {
+        @apply overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/10;
+    }
+
+    .ui-toast-row {
+        @apply flex items-start gap-4 px-5 py-4;
+    }
+
+    .ui-toast-icon {
+        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border;
+    }
+
+    .ui-toast-copy {
+        @apply min-w-0 flex-1 break-words;
+    }
+
     .ui-empty {
         @apply flex flex-col items-center justify-center gap-2 py-14 text-center text-[#223142]/60;
     }

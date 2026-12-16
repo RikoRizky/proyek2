@@ -51,12 +51,16 @@
         <div x-show="toastMessage"
              x-cloak
              x-transition
-             style="bottom: 1.25rem; right: 1.25rem;"
-             class="fixed z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
-            <svg class="h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
-            </svg>
-            <span x-text="toastMessage"></span>
+             role="status"
+             class="ui-toast-card fixed bottom-4 right-4 z-[90] w-[calc(100%-2rem)] max-w-md">
+            <div class="ui-toast-row items-center text-sm font-semibold text-slate-800">
+                <span class="ui-toast-icon border-emerald-200 bg-emerald-50">
+                    <svg class="h-4 w-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+                    </svg>
+                </span>
+                <span class="min-w-0 flex-1 break-words leading-relaxed" x-text="toastMessage"></span>
+            </div>
         </div>
 
         {{-- Unified Search, Filter & Primary Action Card --}}

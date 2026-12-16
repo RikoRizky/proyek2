@@ -124,13 +124,13 @@
     </div>
 
     {{-- Real-Time Toast Pop-up di Pojok Kanan Bawah --}}
-    <div class="pointer-events-none fixed bottom-5 right-5 z-[90] flex w-80 sm:w-96 flex-col gap-2.5">
+    <div class="pointer-events-none fixed bottom-4 right-4 z-[90] flex w-[calc(100%-2rem)] max-w-md flex-col gap-3">
         <template x-for="toast in toasts" :key="toast.id">
             <div
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 translate-y-2 scale-95"
                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                class="pointer-events-auto overflow-hidden rounded-2xl border bg-white p-4 shadow-2xl ring-1 ring-slate-900/10"
+                class="ui-toast-card pointer-events-auto"
                 :class="{
                     'border-rose-200': toast.status_badge === 'revision',
                     'border-emerald-200': toast.status_badge === 'approved',
@@ -138,9 +138,9 @@
                     'border-[#C9C1B1]': !['revision', 'approved', 'validation'].includes(toast.status_badge)
                 }"
             >
-                <div class="flex items-start gap-3">
+                <div class="ui-toast-row">
                     <span
-                        class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                        class="ui-toast-icon mt-0.5 border-transparent"
                         :class="{
                             'bg-rose-100 text-rose-600': toast.status_badge === 'revision',
                             'bg-emerald-100 text-emerald-600': toast.status_badge === 'approved',
@@ -153,22 +153,22 @@
                         </svg>
                     </span>
 
-                    <div class="min-w-0 flex-1">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Notifikasi Baru</p>
-                        <p class="mt-0.5 text-xs font-bold text-slate-900 leading-snug" x-text="toast.title"></p>
-                        <p class="mt-0.5 text-[11px] text-slate-600 line-clamp-2" x-text="toast.message"></p>
+                    <div class="ui-toast-copy">
+                        <p class="text-[11px] font-bold uppercase tracking-wider leading-4 text-slate-400">Notifikasi Baru</p>
+                        <p class="mt-1 text-sm font-semibold leading-relaxed text-slate-900" x-text="toast.title"></p>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-600 line-clamp-2" x-text="toast.message"></p>
                         <div class="mt-2 flex items-center gap-2">
                             <button
                                 type="button"
                                 @click="openNotification(toast)"
-                                class="rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-violet-700 transition"
+                                class="rounded-lg bg-[#A35139] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#873f2d]"
                             >
                                 Lihat Detail
                             </button>
                             <button
                                 type="button"
                                 @click="dismissToast(toast.id)"
-                                class="text-[11px] font-semibold text-slate-500 hover:text-slate-700"
+                                class="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                             >
                                 Tutup
                             </button>

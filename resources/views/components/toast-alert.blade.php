@@ -2,11 +2,12 @@
     'type' => 'success',
     'message' => '',
     'duration' => 5000,
+    'title' => null,
 ])
 
 @php
     $isError = $type === 'error';
-    $title = $isError ? 'GAGAL' : 'BERHASIL';
+    $title = $title ?? ($isError ? 'GAGAL' : 'BERHASIL');
 @endphp
 
 <div
@@ -34,12 +35,11 @@
     x-transition:leave-start="opacity-100 translate-x-0"
     x-transition:leave-end="opacity-0 translate-x-4"
     role="{{ $isError ? 'alert' : 'status' }}"
-    style="z-index: 90;"
-    class="fixed top-5 right-5 w-[calc(100%-2.5rem)] max-w-md overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/10"
+    class="fixed right-4 top-4 z-[90] w-[calc(100%-2rem)] max-w-md ui-toast-card"
 >
-    <div class="flex items-center justify-between gap-3.5 px-4 py-3.5">
-        <div class="flex items-center gap-3.5 min-w-0">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border {{ $isError ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50' }}">
+    <div class="ui-toast-row justify-between">
+        <div class="flex min-w-0 flex-1 items-start gap-4">
+            <div class="ui-toast-icon {{ $isError ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50' }}">
                 <span class="flex h-6 w-6 items-center justify-center rounded-full {{ $isError ? 'bg-rose-600' : 'bg-emerald-600' }} text-white">
                     @if ($isError)
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
@@ -52,11 +52,11 @@
                     @endif
                 </span>
             </div>
-            <div class="min-w-0">
-                <p class="text-[11px] font-extrabold uppercase tracking-wider {{ $isError ? 'text-rose-700' : 'text-emerald-700' }}">
+            <div class="ui-toast-copy">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider leading-4 {{ $isError ? 'text-rose-700' : 'text-emerald-700' }}">
                     {{ $title }}
                 </p>
-                <p class="mt-0.5 text-sm font-semibold text-slate-800 leading-snug">
+                <p class="mt-1 text-sm font-semibold leading-relaxed text-slate-800">
                     {{ $message }}
                 </p>
             </div>
@@ -65,7 +65,7 @@
         <button
             type="button"
             @click="show = false"
-            class="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+            class="mt-0.5 shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             aria-label="Tutup notifikasi"
         >
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
