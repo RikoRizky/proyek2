@@ -18,6 +18,9 @@
     $ledModules = $role === UserRole::Prodi
         ? Module::query()
             ->whereHas('requirements', fn ($query) => $query->whereNotIn('input_type', ['table', 'matrix', 'hybrid']))
+            ->with(['requirements' => fn ($query) => $query
+                ->whereNotIn('input_type', ['table', 'matrix', 'hybrid'])
+                ->orderBy('sort_order')])
             ->orderBy('sort_order')
             ->get()
         : collect();
@@ -32,6 +35,14 @@
     $submissionModuleActive = request()->routeIs('unit.submissions.module');
     $ledMenuActive = $submissionModuleActive && request()->query('tab') !== 'lkps';
     $lkpsMenuActive = $submissionModuleActive && request()->query('tab') === 'lkps';
+    $currentLedModule = $submissionModuleActive ? request()->route('module') : null;
+    $introModules = $ledModules->filter(fn ($module) => in_array($module->name, ['I. Pendahuluan', 'BAB I: Pendahuluan'], true));
+    $reportModules = $ledModules->reject(fn ($module) => $introModules->contains('id', $module->id));
+    $criterionModules = $reportModules->filter(fn ($module) => $module->ledCriterionPrefix() !== null);
+    $otherReportModules = $reportModules->reject(fn ($module) => $criterionModules->contains('id', $module->id));
+    $firstCriterionOrder = $criterionModules->min('sort_order') ?? PHP_INT_MAX;
+    $leadingReportModules = $otherReportModules->filter(fn ($module) => $module->sort_order < $firstCriterionOrder);
+    $trailingReportModules = $otherReportModules->reject(fn ($module) => $module->sort_order < $firstCriterionOrder);
 
     $pertiProdis = $role === UserRole::Perti
         ? \App\Models\Prodi::query()
@@ -278,26 +289,133 @@
             <div x-data="{ ledOpen: {{ $ledMenuActive ? 'true' : 'false' }} }">
                 <button type="button"
                         @click="ledOpen = !ledOpen"
+                        :aria-expanded="ledOpen.toString()"
                         class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $ledMenuActive ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75v-2.25M7.5 7.5h9M7.5 10.5h5.25M7.5 4.5v9"/></svg>
                     <span class="flex-1 text-left">LED</span>
                     <svg class="h-4 w-4 shrink-0 transition-transform" :class="ledOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
                 </button>
 
-                <div x-show="ledOpen" x-cloak class="mt-1 space-y-0.5 pl-3">
-                    @foreach ($ledModules as $uploadModule)
-                        @php
-                            $moduleActive = request()->routeIs('unit.submissions.module')
-                                && request()->route('module')?->is($uploadModule)
-                                && request()->query('tab') !== 'lkps';
-                        @endphp
-                        <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}" @click="sidebarOpen = false"
-                           class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
-                           title="{{ $uploadModule->name }}">
-                            <span class="block truncate">{{ $uploadModule->shortLabel() }}</span>
-                            <span class="mt-0.5 block truncate text-[11px] opacity-70">{{ \Illuminate\Support\Str::after($uploadModule->name, ': ') ?: $uploadModule->name }}</span>
-                        </a>
-                    @endforeach
+                <div x-show="ledOpen" x-cloak class="mt-1 space-y-1 pl-2">
+                    <div x-data="{ chapterOpen: {{ $introModules->contains(fn ($module) => $currentLedModule?->is($module)) ? 'true' : 'false' }} }">
+                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
+                            <span class="flex-1">BAB I <span class="font-medium text-slate-400">· Pendahuluan</span></span>
+                            <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                        </button>
+                        <div x-show="chapterOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                            @foreach ($introModules as $uploadModule)
+                                @php
+                                    $moduleActive = $currentLedModule?->is($uploadModule) && request()->query('tab') !== 'lkps';
+                                @endphp
+                                <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                   class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                   title="{{ $uploadModule->ledLabel() }}">
+                                    <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                </a>
+                                @if ($moduleActive)
+                                    <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                        @foreach ($uploadModule->requirements as $requirement)
+                                            <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}#req-{{ $requirement->id }}"
+                                               @click="sidebarOpen = false"
+                                               class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                               title="{{ $requirement->title }}">
+                                                <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div x-data="{ chapterOpen: {{ $reportModules->contains(fn ($module) => $currentLedModule?->is($module)) ? 'true' : 'false' }} }">
+                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
+                            <span class="flex-1">BAB II <span class="font-medium text-slate-400">· Laporan Evaluasi Diri</span></span>
+                            <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                        </button>
+                        <div x-show="chapterOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                            @foreach ($leadingReportModules as $uploadModule)
+                                @php
+                                    $moduleActive = $currentLedModule?->is($uploadModule) && request()->query('tab') !== 'lkps';
+                                @endphp
+                                <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                   class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                   title="{{ $uploadModule->ledLabel() }}">
+                                    <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                </a>
+                                @if ($moduleActive)
+                                    <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                        @foreach ($uploadModule->requirements as $requirement)
+                                            <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}#req-{{ $requirement->id }}"
+                                               @click="sidebarOpen = false"
+                                               class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                               title="{{ $requirement->title }}">
+                                                <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @endforeach
+
+                            <div x-data="{ criteriaOpen: {{ $criterionModules->contains(fn ($module) => $currentLedModule?->is($module) && request()->query('tab') !== 'lkps') ? 'true' : 'false' }} }">
+                                <button type="button" @click="criteriaOpen = !criteriaOpen" :aria-expanded="criteriaOpen.toString()"
+                                        class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white">
+                                    <span class="flex-1">C. Kriteria</span>
+                                    <svg class="h-3.5 w-3.5 transition-transform" :class="criteriaOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                                </button>
+
+                                <div x-show="criteriaOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                    @foreach ($criterionModules as $uploadModule)
+                                        @php
+                                            $moduleActive = $currentLedModule?->is($uploadModule) && request()->query('tab') !== 'lkps';
+                                        @endphp
+                                        <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                           class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                           title="{{ $uploadModule->ledLabel() }}">
+                                            <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                        </a>
+                                        @if ($moduleActive)
+                                            <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                                @foreach ($uploadModule->requirements as $requirement)
+                                                    <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}#req-{{ $requirement->id }}"
+                                                       @click="sidebarOpen = false"
+                                                       class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                                       title="{{ $requirement->title }}">
+                                                        <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                                    </a>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            @foreach ($trailingReportModules as $uploadModule)
+                                @php
+                                    $moduleActive = $currentLedModule?->is($uploadModule) && request()->query('tab') !== 'lkps';
+                                @endphp
+                                <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                   class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                   title="{{ $uploadModule->ledLabel() }}">
+                                    <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                </a>
+                                @if ($moduleActive)
+                                    <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                        @foreach ($uploadModule->requirements as $requirement)
+                                            <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}#req-{{ $requirement->id }}"
+                                               @click="sidebarOpen = false"
+                                               class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                               title="{{ $requirement->title }}">
+                                                <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
             </div>
 

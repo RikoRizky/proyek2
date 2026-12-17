@@ -20,14 +20,14 @@ class LedOutlineStructureTest extends TestCase
 
         $this->assertSame([
             'I. Pendahuluan',
-            'II.A: Kondisi Eksternal',
-            'II.B: Profil Unit Pengelola Program Studi',
-            'C.1: Budaya Mutu',
-            'C.2: Relevansi Pendidikan',
-            'C.3: Relevansi Penelitian',
-            'C.4: Relevansi Pengabdian kepada Masyarakat',
-            'C.5: Akuntabilitas',
-            'C.6: Diferensiasi Misi',
+            'A. Kondisi Eksternal',
+            'B. Profil Unit Pengelola Program Studi',
+            'Budaya Mutu',
+            'Relevansi Pendidikan',
+            'Relevansi Penelitian',
+            'Relevansi Pengabdian kepada Masyarakat',
+            'Akuntabilitas',
+            'Diferensiasi Misi',
             'D. Suplemen Program Studi',
             'E. Penutup',
         ], Module::query()->orderBy('sort_order')->pluck('name')->all());
@@ -43,12 +43,12 @@ class LedOutlineStructureTest extends TestCase
 
         $criteria = Module::query()
             ->whereIn('name', [
-                'C.1: Budaya Mutu',
-                'C.2: Relevansi Pendidikan',
-                'C.3: Relevansi Penelitian',
-                'C.4: Relevansi Pengabdian kepada Masyarakat',
-                'C.5: Akuntabilitas',
-                'C.6: Diferensiasi Misi',
+                'Budaya Mutu',
+                'Relevansi Pendidikan',
+                'Relevansi Penelitian',
+                'Relevansi Pengabdian kepada Masyarakat',
+                'Akuntabilitas',
+                'Diferensiasi Misi',
             ])
             ->withCount(['requirements' => fn ($query) => $query->where('input_type', 'document')])
             ->orderBy('sort_order')
@@ -72,7 +72,7 @@ class LedOutlineStructureTest extends TestCase
             ->distinct('table_code')
             ->count('table_code'));
 
-        $cultureModule = Module::query()->where('name', 'C.1: Budaya Mutu')->firstOrFail();
+        $cultureModule = Module::query()->where('name', 'Budaya Mutu')->firstOrFail();
         $lastDocumentOrder = Requirement::query()
             ->where('module_id', $cultureModule->id)
             ->where('input_type', 'document')
@@ -90,7 +90,7 @@ class LedOutlineStructureTest extends TestCase
         $this->seed();
 
         $profileModule = Module::query()
-            ->where('name', 'II.B: Profil Unit Pengelola Program Studi')
+            ->where('name', 'B. Profil Unit Pengelola Program Studi')
             ->firstOrFail();
 
         $this->assertSame([
@@ -105,11 +105,96 @@ class LedOutlineStructureTest extends TestCase
         ], $profileModule->requirements()->orderBy('sort_order')->pluck('title')->all());
     }
 
+    public function test_module_name_migration_removes_redundant_chapter_and_criterion_prefixes(): void
+    {
+        $legacyNames = [
+            'II.A: Kondisi Eksternal',
+            'II.B: Profil Unit Pengelola Program Studi',
+            'C.1: Budaya Mutu',
+            'C.2: Relevansi Pendidikan',
+            'C.3: Relevansi Penelitian',
+            'C.4: Relevansi Pengabdian kepada Masyarakat',
+            'C.5: Akuntabilitas',
+            'C.6: Diferensiasi Misi',
+        ];
+
+        $legacyCultureModule = null;
+        foreach ($legacyNames as $index => $name) {
+            $module = Module::query()->create(['name' => $name, 'sort_order' => $index + 1]);
+            if ($name === 'C.1: Budaya Mutu') {
+                $legacyCultureModule = $module;
+            }
+        }
+
+        $canonicalCultureModule = Module::query()->create(['name' => 'Budaya Mutu', 'sort_order' => 4]);
+        $canonicalRequirement = Requirement::query()->create([
+            'module_id' => $canonicalCultureModule->id,
+            'title' => 'Dokumen migrasi penyatuan modul',
+            'input_type' => 'document',
+            'sort_order' => 1,
+        ]);
+        $legacyRequirement = Requirement::query()->create([
+            'module_id' => $legacyCultureModule->id,
+            'title' => 'Dokumen migrasi penyatuan modul',
+            'input_type' => 'document',
+            'sort_order' => 1,
+        ]);
+        $user = User::factory()->create(['role' => UserRole::Prodi]);
+        Submission::query()->create([
+            'requirement_id' => $canonicalRequirement->id,
+            'user_id' => $user->id,
+            'file_path' => 'submissions/standardize-canonical.pdf',
+            'original_filename' => 'standardize-canonical.pdf',
+            'status' => 'uploaded',
+            'version' => 1,
+            'is_latest' => true,
+        ]);
+        $legacySubmission = Submission::query()->create([
+            'requirement_id' => $legacyRequirement->id,
+            'user_id' => $user->id,
+            'file_path' => 'submissions/standardize-legacy.pdf',
+            'original_filename' => 'standardize-legacy.pdf',
+            'status' => 'uploaded',
+            'version' => 1,
+            'is_latest' => true,
+        ]);
+        $legacySubmission->update(['created_at' => now()->addSecond()]);
+
+        $migration = require database_path('migrations/2026_12_17_000002_standardize_led_module_names.php');
+        $migration->up();
+
+        $canonicalNames = [
+            'A. Kondisi Eksternal',
+            'B. Profil Unit Pengelola Program Studi',
+            'Budaya Mutu',
+            'Relevansi Pendidikan',
+            'Relevansi Penelitian',
+            'Relevansi Pengabdian kepada Masyarakat',
+            'Akuntabilitas',
+            'Diferensiasi Misi',
+        ];
+
+        foreach ($canonicalNames as $name) {
+            $this->assertSame(1, Module::query()->where('name', $name)->count(), $name);
+        }
+
+        foreach ($legacyNames as $name) {
+            $this->assertDatabaseMissing('modules', ['name' => $name]);
+        }
+
+        $this->assertSame(1, Module::query()->where('name', 'Budaya Mutu')->count());
+        $mergedRequirement = Requirement::query()
+            ->where('title', 'Dokumen migrasi penyatuan modul')
+            ->firstOrFail();
+        $this->assertSame(2, $mergedRequirement->submissions()->count());
+        $this->assertSame(1, $mergedRequirement->submissions()->where('is_latest', true)->count());
+    }
+
     public function test_profile_section_migration_merges_old_b8_uploads_without_losing_versions(): void
     {
         $user = User::factory()->create(['role' => UserRole::Prodi]);
         $module = Module::query()->create([
-            'name' => 'II.B: Profil Unit Pengelola Program Studi',
+            'name' => 'B. Profil Unit Pengelola Program Studi',
             'sort_order' => 3,
         ]);
         $performance = Requirement::query()->create([
@@ -177,7 +262,7 @@ class LedOutlineStructureTest extends TestCase
 
         $prodi = User::factory()->create(['role' => UserRole::Prodi]);
         $ledModule = Module::query()->where('name', 'I. Pendahuluan')->firstOrFail();
-        $lkpsModule = Module::query()->where('name', 'C.1: Budaya Mutu')->firstOrFail();
+        $lkpsModule = Module::query()->where('name', 'Budaya Mutu')->firstOrFail();
 
         $response = $this->actingAs($prodi)->get(route('unit.submissions.module', [
             'module' => $ledModule,
@@ -188,9 +273,50 @@ class LedOutlineStructureTest extends TestCase
         $response->assertSee('LED</span>', false);
         $response->assertSee('LKPS</span>', false);
         $response->assertDontSee('Dokumen &amp; LKPS', false);
+        $response->assertSee('BAB I', false);
+        $response->assertSee('BAB II', false);
+        $response->assertSee('Budaya Mutu');
+        $response->assertDontSee('II.B: Profil Unit Pengelola Program Studi');
+        $response->assertSee(route('unit.submissions.module', [
+            'module' => $ledModule,
+            'tab' => 'led',
+        ]).'#req-'.$ledModule->requirements()->orderBy('sort_order')->value('id'), false);
         $response->assertSee(route('unit.submissions.module', [
             'module' => $lkpsModule,
             'tab' => 'lkps',
         ]), false);
+
+        $profileModule = Module::query()->where('name', 'B. Profil Unit Pengelola Program Studi')->firstOrFail();
+        $profileFirstRequirementId = $profileModule->requirements()->orderBy('sort_order')->value('id');
+        $profileResponse = $this->get(route('unit.submissions.module', [
+            'module' => $profileModule,
+            'tab' => 'led',
+        ]));
+
+        $profileResponse->assertOk();
+        $profileResponse->assertSee(route('unit.submissions.module', [
+            'module' => $profileModule,
+            'tab' => 'led',
+        ]).'#req-'.$profileFirstRequirementId, false);
+
+        $cultureModule = Module::query()->where('name', 'Budaya Mutu')->firstOrFail();
+        $ledResponse = $this->get(route('unit.submissions.module', [
+            'module' => $cultureModule,
+            'tab' => 'led',
+        ]));
+        $ledResponse->assertSee('>C.1: Budaya Mutu</h1>', false);
+        $ledResponse->assertSee('C. Kriteria');
+        $ledResponse->assertSee('C.1: Budaya Mutu');
+        $ledResponse->assertSee('1.1 [PENETAPAN] A. Kebijakan dan standar sistem tata kelola');
+        $this->assertLessThan(
+            strpos($ledResponse->getContent(), 'D. Suplemen Program Studi'),
+            strpos($ledResponse->getContent(), 'C. Kriteria')
+        );
+
+        $lkpsResponse = $this->get(route('unit.submissions.module', [
+            'module' => $cultureModule,
+            'tab' => 'lkps',
+        ]));
+        $lkpsResponse->assertSee('>Budaya Mutu</h1>', false);
     }
 }

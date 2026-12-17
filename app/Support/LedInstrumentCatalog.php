@@ -31,7 +31,7 @@ class LedInstrumentCatalog
                 ],
             ],
             [
-                'name' => 'II.A: Kondisi Eksternal',
+                'name' => 'A. Kondisi Eksternal',
                 'legacy_name' => 'BAB II.A: Kondisi Eksternal',
                 'description' => 'Analisis lingkungan makro dan mikro, didukung data yang relevan, untuk merumuskan peluang dan ancaman bagi UPPS dan program studi.',
                 'sort_order' => 2,
@@ -54,7 +54,7 @@ class LedInstrumentCatalog
                 ],
             ],
             [
-                'name' => 'II.B: Profil Unit Pengelola Program Studi',
+                'name' => 'B. Profil Unit Pengelola Program Studi',
                 'legacy_name' => 'BAB II.B: Profil UPPS & PS',
                 'description' => 'Profil ringkas UPPS dan program studi yang diakreditasi, mencakup delapan aspek sesuai panduan LED.',
                 'sort_order' => 3,
@@ -102,7 +102,7 @@ class LedInstrumentCatalog
                 ],
             ],
             self::criterion(
-                'C.1: Budaya Mutu',
+                'Budaya Mutu',
                 'Kriteria 1: Budaya Mutu',
                 4,
                 'Evaluasi tata kelola dan fungsi SPMI untuk membangun budaya mutu yang baik pada UPPS dan program studi.',
@@ -145,7 +145,7 @@ class LedInstrumentCatalog
                 ]
             ),
             self::criterion(
-                'C.2: Relevansi Pendidikan',
+                'Relevansi Pendidikan',
                 'Kriteria 2: Relevansi Pendidikan',
                 5,
                 'Evaluasi relevansi pendidikan pada sarana-prasarana, DTPR, pembiayaan, mahasiswa, OBE, fleksibilitas pembelajaran, dan kompetensi lulusan.',
@@ -173,7 +173,7 @@ class LedInstrumentCatalog
                 ]
             ),
             self::criterion(
-                'C.3: Relevansi Penelitian',
+                'Relevansi Penelitian',
                 'Kriteria 3: Relevansi Penelitian',
                 6,
                 'Evaluasi relevansi penelitian pada sarana, pembiayaan, peta jalan, keterlibatan mahasiswa, kerja sama, luaran, dan keberlanjutan.',
@@ -201,7 +201,7 @@ class LedInstrumentCatalog
                 ]
             ),
             self::criterion(
-                'C.4: Relevansi Pengabdian kepada Masyarakat',
+                'Relevansi Pengabdian kepada Masyarakat',
                 'Kriteria 4: Relevansi Pengabdian kepada Masyarakat',
                 7,
                 'Evaluasi relevansi PkM pada sarana, pembiayaan, peta jalan, keterlibatan mahasiswa, kerja sama, luaran, dan keberlanjutan.',
@@ -229,7 +229,7 @@ class LedInstrumentCatalog
                 ]
             ),
             self::criterion(
-                'C.5: Akuntabilitas',
+                'Akuntabilitas',
                 'Kriteria 5: Akuntabilitas',
                 8,
                 'Evaluasi tata kelola yang otonom, transparan, dan akuntabel serta pemenuhan tugas, sarana-prasarana, dan SDM.',
@@ -257,7 +257,7 @@ class LedInstrumentCatalog
                 ]
             ),
             self::criterion(
-                'C.6: Diferensiasi Misi',
+                'Diferensiasi Misi',
                 'Kriteria 6: Diferensiasi Misi',
                 9,
                 'Evaluasi penetapan, pelaksanaan, evaluasi, pengendalian, dan peningkatan VMTS serta ciri khas keilmuan program studi.',

@@ -16,13 +16,24 @@
 
         $hasTable = $tableReqs->isNotEmpty();
         $hasDoc = $docReqs->isNotEmpty();
+        $initialTab = request('tab', ($hasDoc ? 'led' : 'lkps'));
     @endphp
 
     <x-slot name="header">
-        <div class="flex flex-wrap items-end justify-between gap-4">
+        <div
+            x-data="{ activeTab: @js($initialTab) }"
+            @module-tab-change.window="activeTab = $event.detail.tab"
+            class="flex flex-wrap items-end justify-between gap-4"
+        >
             <div>
                 <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Unit kerja · Program Studi</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900" data-module-title>{{ $module->name }}</h1>
+                <h1
+                    class="mt-1 text-2xl font-bold tracking-tight text-slate-900"
+                    data-module-title
+                    data-led-title="{{ $module->ledLabel() }}"
+                    data-lkps-title="{{ $module->name }}"
+                    x-text="activeTab === 'lkps' ? $el.dataset.lkpsTitle : $el.dataset.ledTitle"
+                >{{ $initialTab === 'lkps' ? $module->name : $module->ledLabel() }}</h1>
                 @if ($module->description)
                     <p class="mt-1 max-w-3xl text-sm text-slate-600">{{ $module->description }}</p>
                 @endif
@@ -49,10 +60,10 @@
     @endif
 
     {{-- Tabs Section: LED vs Tabel LKPS --}}
-    <div x-data="{ activeTab: '{{ request('tab', ($hasDoc ? 'led' : 'lkps')) }}' }">
+    <div x-data="{ activeTab: @js($initialTab) }">
         @if ($hasTable && $hasDoc)
             <div class="mb-6 flex flex-wrap items-center gap-2 border-b border-slate-200/80 pb-3">
-                <button type="button" @click="activeTab = 'led'"
+                <button type="button" @click="activeTab = 'led'; $dispatch('module-tab-change', { tab: 'led' })"
                     :class="activeTab === 'led' ? 'border-violet-600 bg-violet-50/80 text-violet-900 shadow-sm font-bold' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'"
                     class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs transition">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -62,7 +73,7 @@
                     <span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-violet-700 shadow-sm ring-1 ring-violet-200">{{ $docUploadedCount }}/{{ $docReqs->count() }}</span>
                 </button>
 
-                <button type="button" @click="activeTab = 'lkps'"
+                <button type="button" @click="activeTab = 'lkps'; $dispatch('module-tab-change', { tab: 'lkps' })"
                     :class="activeTab === 'lkps' ? 'border-violet-600 bg-violet-50/80 text-violet-900 shadow-sm font-bold' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'"
                     class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs transition">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

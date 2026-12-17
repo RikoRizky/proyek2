@@ -179,7 +179,7 @@ class AccreditationDemoSeeder extends Seeder
 
         // ── Kriteria 1: Budaya Mutu ────────────────────────────────
         $m1 = Module::query()->updateOrCreate(
-            ['name' => 'C.1: Budaya Mutu'],
+            ['name' => 'Budaya Mutu'],
             [
                 'sort_order' => 4,
                 'description' => 'Sistem tata kelola, fungsi SPMI, SDM penjamin mutu, dan budaya mutu UPPS & PS.',
@@ -198,7 +198,7 @@ class AccreditationDemoSeeder extends Seeder
 
         // ── Kriteria 2: Relevansi Pendidikan ───────────────────────
         $m2 = Module::query()->updateOrCreate(
-            ['name' => 'C.2: Relevansi Pendidikan'],
+            ['name' => 'Relevansi Pendidikan'],
             [
                 'sort_order' => 5,
                 'description' => 'Kurikulum OBE, isi pembelajaran, capaian pembelajaran (CPL), mahasiswa, dan pelacakan lulusan.',
@@ -222,7 +222,7 @@ class AccreditationDemoSeeder extends Seeder
 
         // ── Kriteria 3: Relevansi Penelitian ───────────────────────
         $m3 = Module::query()->updateOrCreate(
-            ['name' => 'C.3: Relevansi Penelitian'],
+            ['name' => 'Relevansi Penelitian'],
             [
                 'sort_order' => 6,
                 'description' => 'Sarpras riset, roadmap penelitian, pendanaan/hibah, publikasi, perolehan HKI, dan keterlibatan mahasiswa.',
@@ -241,7 +241,7 @@ class AccreditationDemoSeeder extends Seeder
 
         // ── Kriteria 4: Relevansi PkM ──────────────────────────────
         $m4 = Module::query()->updateOrCreate(
-            ['name' => 'C.4: Relevansi Pengabdian kepada Masyarakat'],
+            ['name' => 'Relevansi Pengabdian kepada Masyarakat'],
             [
                 'sort_order' => 7,
                 'description' => 'Sarpras PkM, roadmap pengabdian, penerapan teknologi tepat guna yang diadopsi masyarakat, dan HKI PkM.',
@@ -259,7 +259,7 @@ class AccreditationDemoSeeder extends Seeder
 
         // ── Kriteria 5: Akuntabilitas ──────────────────────────────
         $m5 = Module::query()->updateOrCreate(
-            ['name' => 'C.5: Akuntabilitas'],
+            ['name' => 'Akuntabilitas'],
             [
                 'sort_order' => 8,
                 'description' => 'Sistem tata kelola yang otonom, transparan, akuntabel, dan didukung sistem informasi terintegrasi.',
@@ -274,7 +274,7 @@ class AccreditationDemoSeeder extends Seeder
 
         // ── Kriteria 6: Diferensiasi Misi ──────────────────────────
         $m6 = Module::query()->updateOrCreate(
-            ['name' => 'C.6: Diferensiasi Misi'],
+            ['name' => 'Diferensiasi Misi'],
             [
                 'sort_order' => 9,
                 'description' => 'Kesesuaian VMTS (Visi, Misi, Tujuan, Strategi) dengan ciri khas keilmuan program studi dan kebutuhan DUDIKA.',

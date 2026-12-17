@@ -10,6 +10,7 @@ return new class extends Migration
     {
         $modules = DB::table('modules')
             ->whereIn('name', [
+                'B. Profil Unit Pengelola Program Studi',
                 'II.B: Profil Unit Pengelola Program Studi',
                 'II.B: Profil UPPS dan Program Studi',
                 'BAB II.B: Profil UPPS & PS',

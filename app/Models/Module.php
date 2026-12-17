@@ -29,4 +29,25 @@ class Module extends Model
 
         return \Illuminate\Support\Str::limit($this->name, 32);
     }
+
+    public function ledLabel(): string
+    {
+        $criterionPrefix = $this->ledCriterionPrefix();
+
+        return $criterionPrefix
+            ? $criterionPrefix.': '.$this->name
+            : $this->name;
+    }
+
+    public function ledCriterionPrefix(): ?string
+    {
+        return [
+            'Budaya Mutu' => 'C.1',
+            'Relevansi Pendidikan' => 'C.2',
+            'Relevansi Penelitian' => 'C.3',
+            'Relevansi Pengabdian kepada Masyarakat' => 'C.4',
+            'Akuntabilitas' => 'C.5',
+            'Diferensiasi Misi' => 'C.6',
+        ][$this->name] ?? null;
+    }
 }
