@@ -3,7 +3,11 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -40,6 +44,27 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertGuest();
+    }
+
+    public function test_login_attempts_are_rate_limited_and_dispatch_lockout(): void
+    {
+        $email = 'lockout@example.com';
+        RateLimiter::clear(Str::transliterate(Str::lower($email).'|127.0.0.1'));
+        Event::fake([Lockout::class]);
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/login', [
+                'email' => $email,
+                'password' => 'wrong-password',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $this->post('/login', [
+            'email' => $email,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('email');
+
+        Event::assertDispatched(Lockout::class);
     }
 
     public function test_users_can_logout(): void

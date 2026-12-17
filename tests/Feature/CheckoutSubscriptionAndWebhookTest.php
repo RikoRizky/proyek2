@@ -49,7 +49,11 @@ class CheckoutSubscriptionAndWebhookTest extends TestCase
         $trx = Transaction::query()->where('customer_email', 'baru@example.com')->firstOrFail();
         $res->assertRedirect(route('checkout.payment', $trx->order_id));
 
-        // Payment page with pre-populated snap_token renders cleanly; without snap_token handles API error gracefully
+        app()->instance('midtrans.snap_token_resolver', function () {
+            throw new \RuntimeException('Midtrans tidak tersedia untuk pengujian.');
+        });
+
+        // Payment page handles a Midtrans API error and renders with a saved token.
         $this->from(route('harga'))
             ->get(route('checkout.payment', $trx->order_id))
             ->assertRedirect(route('harga'));
@@ -116,6 +120,34 @@ class CheckoutSubscriptionAndWebhookTest extends TestCase
         $this->actingAs($perti)
             ->post(route('upgrade.process'), ['package' => 'Enterprise', 'years' => 2])
             ->assertRedirect();
+    }
+
+    public function test_payment_page_generates_and_saves_a_missing_snap_token(): void
+    {
+        $transaction = Transaction::query()->create([
+            'order_id' => 'TRX-SNAP-GENERATE',
+            'package_name' => 'Pro',
+            'amount' => 7000000,
+            'customer_name' => 'Kampus Uji',
+            'customer_email' => 'kampus@example.com',
+            'status' => 'pending',
+            'duration_years' => 2,
+        ]);
+        $receivedParams = null;
+
+        app()->instance('midtrans.snap_token_resolver', function (array $params) use (&$receivedParams): string {
+            $receivedParams = $params;
+
+            return 'snap-token-generated';
+        });
+
+        $response = $this->get(route('checkout.payment', $transaction->order_id));
+
+        $response->assertOk();
+        $this->assertSame('snap-token-generated', $transaction->fresh()->snap_token);
+        $this->assertSame(7000000, $receivedParams['transaction_details']['gross_amount']);
+        $this->assertSame(2, $receivedParams['item_details'][0]['quantity']);
+        $this->assertSame(3500000, $receivedParams['item_details'][0]['price']);
     }
 
     public function test_midtrans_webhook_perti_registration_and_subscription_expiry_middleware(): void

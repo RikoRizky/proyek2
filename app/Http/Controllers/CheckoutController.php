@@ -108,6 +108,9 @@ class CheckoutController extends Controller implements HasMiddleware
         try {
             if ($transaction->snap_token) {
                 $snapToken = $transaction->snap_token;
+            } elseif (app()->bound('midtrans.snap_token_resolver')) {
+                $snapToken = app('midtrans.snap_token_resolver')($params);
+                $transaction->update(['snap_token' => $snapToken]);
             } else {
                 $snapToken = \Midtrans\Snap::getSnapToken($params);
                 $transaction->update(['snap_token' => $snapToken]);

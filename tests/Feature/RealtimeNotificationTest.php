@@ -4,21 +4,27 @@ namespace Tests\Feature;
 
 use App\Enums\SubmissionStatus;
 use App\Enums\UserRole;
+use App\Jobs\SendBroadcastEmail;
+use App\Mail\BroadcastMail;
 use App\Models\BroadcastLog;
 use App\Models\LkpsSubmission;
 use App\Models\Module;
+use App\Models\Prodi;
 use App\Models\Requirement;
 use App\Models\Submission;
 use App\Models\User;
-use App\Mail\BroadcastMail;
 use App\Notifications\AccreditationActivityNotification;
+use App\Services\NotificationDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 class RealtimeNotificationTest extends TestCase
@@ -83,6 +89,188 @@ class RealtimeNotificationTest extends TestCase
                 && str_contains($n->title, '1.1 Kebijakan SPMI')
                 && $n->notes === 'Lampiran SK belum ditandatangani.'
         );
+    }
+
+    public function test_notification_dispatcher_sends_database_and_mail_notifications_and_ignores_empty_targets(): void
+    {
+        Notification::fake();
+        $dispatcher = new NotificationDispatcher;
+
+        $dispatcher->send(null, 'test', 'Judul', 'Pesan', '/dashboard');
+
+        $recipient = User::factory()->create(['email' => 'penerima@example.com']);
+        $dispatcher->send($recipient, 'test', 'Judul', 'Pesan', '/dashboard');
+
+        Notification::assertSentTo(
+            $recipient,
+            AccreditationActivityNotification::class,
+            fn (AccreditationActivityNotification $notification) => $notification->channels === ['database']
+        );
+        Notification::assertSentTo(
+            $recipient,
+            AccreditationActivityNotification::class,
+            fn (AccreditationActivityNotification $notification) => $notification->channels === ['mail']
+        );
+
+        $recipientWithoutEmail = clone $recipient;
+        $recipientWithoutEmail->setAttribute('email', null);
+        $dispatcher->send($recipientWithoutEmail, 'test', 'Judul', 'Pesan', '/dashboard');
+        Notification::assertSentTo(
+            $recipientWithoutEmail,
+            AccreditationActivityNotification::class,
+            fn (AccreditationActivityNotification $notification) => $notification->channels === ['database']
+        );
+
+        $dispatcher->notifyPertiProdiValidation(null);
+        $dispatcher->refreshPertiProdiValidationState(null);
+        $dispatcher->syncPertiValidationNotifications($recipientWithoutEmail);
+    }
+
+    public function test_notification_dispatcher_logs_delivery_failures_and_skips_missing_profiles(): void
+    {
+        $dispatcher = new NotificationDispatcher;
+        $recipient = \Mockery::mock(User::factory()->create())->makePartial();
+        $recipient->shouldReceive('notify')
+            ->twice()
+            ->andThrow(new \RuntimeException('Notification provider unavailable'));
+
+        Log::shouldReceive('warning')
+            ->twice()
+            ->withArgs(fn (string $message, array $context) => str_contains($message, 'Gagal')
+                && $context['error'] === 'Notification provider unavailable');
+
+        $dispatcher->send($recipient, 'test', 'Judul', 'Pesan', '/dashboard');
+
+        $orphanProdi = User::make(['role' => UserRole::Prodi, 'name' => 'Prodi Tanpa Profil']);
+        $orphanPerti = User::make(['role' => UserRole::Perti, 'name' => 'Perti Tanpa Profil']);
+        $dispatcher->notifyPertiProdiValidation($orphanProdi);
+        $dispatcher->syncPertiValidationNotifications($orphanPerti);
+        $dispatcher->refreshPertiProdiValidationState(new Prodi);
+    }
+
+    public function test_notification_dispatcher_handles_zero_pending_and_notification_provider_failures(): void
+    {
+        [$pertiUser, $perti, $prodiUser, $prodi] = $this->createPertiAndProdi();
+        $dispatcher = new NotificationDispatcher;
+
+        $throttleKey = "perti_prodi_val_mail:{$pertiUser->id}:{$prodi->id}";
+        Cache::put($throttleKey, true, now()->addMinutes(10));
+        $dispatcher->notifyPertiProdiValidation($prodiUser);
+        $this->assertFalse(Cache::has($throttleKey));
+
+        $module = Module::query()->create(['name' => 'Kriteria 1', 'sort_order' => 1]);
+        $requirement = Requirement::query()->create([
+            'module_id' => $module->id,
+            'title' => '1.1 Dokumen Uji',
+            'input_type' => 'document',
+            'sort_order' => 1,
+        ]);
+        Submission::query()->create([
+            'requirement_id' => $requirement->id,
+            'user_id' => $prodiUser->id,
+            'file_path' => 'accreditation/uji.pdf',
+            'original_filename' => 'uji.pdf',
+            'status' => SubmissionStatus::Uploaded,
+            'version' => 1,
+            'is_latest' => true,
+        ]);
+
+        $mockPertiUser = \Mockery::mock($pertiUser)->makePartial();
+        $mockPertiUser->shouldReceive('notify')
+            ->twice()
+            ->andThrow(new \RuntimeException('Notification provider unavailable'));
+        Log::shouldReceive('warning')
+            ->twice()
+            ->withArgs(fn (string $message, array $context) => str_contains($message, 'notifikasi validasi')
+                || str_contains($message, 'mengirim email notifikasi validasi'));
+
+        $perti->setRelation('user', $mockPertiUser);
+        $prodi->setRelation('perti', $perti);
+        $prodiUser->setRelation('prodiProfile', $prodi);
+        $dispatcher->notifyPertiProdiValidation($prodiUser);
+    }
+
+    public function test_notification_dispatcher_syncs_pending_counts_and_clears_completed_queue_items(): void
+    {
+        [$pertiUser, , $prodiUser, $prodi] = $this->createPertiAndProdi();
+        $module = Module::query()->create(['name' => 'Kriteria 1', 'sort_order' => 1]);
+        $requirements = collect(['1.1', '1.2'])->map(
+            fn (string $title, int $index) => Requirement::query()->create([
+                'module_id' => $module->id,
+                'title' => $title,
+                'input_type' => 'document',
+                'sort_order' => $index + 1,
+            ])
+        );
+
+        foreach ($requirements->take(1) as $requirement) {
+            Submission::query()->create([
+                'requirement_id' => $requirement->id,
+                'user_id' => $prodiUser->id,
+                'file_path' => 'accreditation/'.$requirement->id.'.pdf',
+                'original_filename' => $requirement->title.'.pdf',
+                'status' => SubmissionStatus::Uploaded,
+                'version' => 1,
+                'is_latest' => true,
+            ]);
+        }
+
+        $dispatcher = new NotificationDispatcher;
+        $dispatcher->syncPertiValidationNotifications($pertiUser);
+        $firstNotification = $pertiUser->notifications()->firstOrFail();
+        $this->assertSame(1, $firstNotification->data['pending_count']);
+
+        $legacyData = $firstNotification->data;
+        unset($legacyData['prodi_id']);
+        $firstNotification->update(['data' => $legacyData]);
+        $firstNotification->markAsRead();
+        $secondRequirement = $requirements->last();
+        Submission::query()->create([
+            'requirement_id' => $secondRequirement->id,
+            'user_id' => $prodiUser->id,
+            'file_path' => 'accreditation/'.$secondRequirement->id.'.pdf',
+            'original_filename' => $secondRequirement->title.'.pdf',
+            'status' => SubmissionStatus::Uploaded,
+            'version' => 1,
+            'is_latest' => true,
+        ]);
+        $pertiUser->notify(new AccreditationActivityNotification(
+            eventType: 'submission_uploaded',
+            title: 'Notifikasi lama',
+            message: 'Menunggu validasi.',
+            url: route('perti.prodis.progress', $prodi->id),
+            actorName: $prodiUser->name,
+            statusBadge: 'validation',
+            moduleName: 'Perlu Validasi',
+            channels: ['database'],
+            extraData: ['prodi_id' => $prodi->id, 'pending_count' => 1]
+        ));
+        $pertiUser->notifications()->latest()->firstOrFail()->markAsRead();
+
+        $dispatcher->syncPertiValidationNotifications($pertiUser);
+        $notifications = $pertiUser->notifications()->get();
+        $this->assertCount(1, $notifications);
+        $this->assertSame(2, $notifications->first()->data['pending_count']);
+        $this->assertNull($notifications->first()->read_at);
+
+        $pertiUser->notify(new AccreditationActivityNotification(
+            eventType: 'submission_uploaded',
+            title: 'Notifikasi duplikat lama',
+            message: 'Menunggu validasi.',
+            url: route('perti.prodis.progress', $prodi->id),
+            actorName: $prodiUser->name,
+            statusBadge: 'validation',
+            moduleName: 'Perlu Validasi',
+            channels: ['database']
+        ));
+        $dispatcher->refreshPertiProdiValidationState($prodi);
+        $this->assertCount(1, $pertiUser->fresh()->notifications);
+
+        Submission::query()
+            ->where('user_id', $prodiUser->id)
+            ->update(['status' => SubmissionStatus::Approved->value]);
+        $dispatcher->syncPertiValidationNotifications($pertiUser);
+        $this->assertCount(0, $pertiUser->fresh()->notifications);
     }
 
     public function test_prodi_can_fetch_and_mark_notifications_as_read_via_realtime_endpoints(): void
@@ -379,30 +567,61 @@ class RealtimeNotificationTest extends TestCase
 
     public function test_send_broadcast_email_automatically_retries_on_resend_rate_limit(): void
     {
-        $attempts = 0;
+        Sleep::fake();
+        try {
+            $attempts = 0;
 
+            Mail::shouldReceive('to')
+                ->twice()
+                ->with('rikorizky20@gmail.com')
+                ->andReturnSelf();
+
+            Mail::shouldReceive('send')
+                ->twice()
+                ->andReturnUsing(function () use (&$attempts) {
+                    $attempts++;
+                    if ($attempts === 1) {
+                        throw new \RuntimeException('450 4.7.1 Too many requests - rate limit exceeded');
+                    }
+                });
+
+            $result = (new SendBroadcastEmail(
+                'rikorizky20@gmail.com',
+                'Pengumuman Uji Retry',
+                'Isi pengumuman uji retry.'
+            ))->handle();
+
+            $this->assertTrue($result);
+            $this->assertSame(2, $attempts);
+            Sleep::assertSleptTimes(1);
+        } finally {
+            Sleep::fake(false);
+        }
+    }
+
+    public function test_send_broadcast_email_logs_and_returns_false_after_delivery_failure(): void
+    {
         Mail::shouldReceive('to')
-            ->twice()
-            ->with('rikorizky20@gmail.com')
+            ->once()
+            ->with('recipient@example.com')
             ->andReturnSelf();
 
         Mail::shouldReceive('send')
-            ->twice()
-            ->andReturnUsing(function () use (&$attempts) {
-                $attempts++;
-                if ($attempts === 1) {
-                    throw new \RuntimeException('450 4.7.1 Too many requests - rate limit exceeded');
-                }
-            });
+            ->once()
+            ->andThrow(new \RuntimeException('SMTP unavailable'));
 
-        $result = (new \App\Jobs\SendBroadcastEmail(
-            'rikorizky20@gmail.com',
-            'Pengumuman Uji Retry',
-            'Isi pengumuman uji retry.'
+        Log::shouldReceive('error')
+            ->once()
+            ->withArgs(fn (string $message) => str_contains($message, 'recipient@example.com')
+                && str_contains($message, 'SMTP unavailable'));
+
+        $result = (new SendBroadcastEmail(
+            'recipient@example.com',
+            'Pengumuman Uji',
+            'Isi pengumuman uji.'
         ))->handle();
 
-        $this->assertTrue($result);
-        $this->assertSame(2, $attempts);
+        $this->assertFalse($result);
     }
 
     public function test_admin_can_delete_single_and_all_broadcast_history(): void
@@ -421,6 +640,8 @@ class RealtimeNotificationTest extends TestCase
             'recipient_count' => 5,
             'email_queued_count' => 5,
         ]);
+
+        $this->assertSame($adminUser->id, $log1->sender->id);
 
         $log2 = BroadcastLog::query()->create([
             'sender_id' => $adminUser->id,

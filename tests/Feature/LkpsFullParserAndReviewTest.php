@@ -20,7 +20,7 @@ class LkpsFullParserAndReviewTest extends TestCase
 
     private function createMultiSheetWorkbook(): UploadedFile
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $spreadsheet->removeSheetByIndex(0);
 
         $sheetsData = [
@@ -117,12 +117,12 @@ class LkpsFullParserAndReviewTest extends TestCase
             $sheet->setTitle($title);
             foreach ($rows as $rowNum => $cols) {
                 foreach ($cols as $colLetter => $val) {
-                    $sheet->setCellValue($colLetter . $rowNum, $val);
+                    $sheet->setCellValue($colLetter.$rowNum, $val);
                 }
             }
         }
 
-        $tmpPath = tempnam(sys_get_temp_dir(), 'lkps_all_') . '.xlsx';
+        $tmpPath = tempnam(sys_get_temp_dir(), 'lkps_all_').'.xlsx';
         (new Xlsx($spreadsheet))->save($tmpPath);
         $spreadsheet->disconnectWorksheets();
         unset($spreadsheet);
@@ -138,18 +138,62 @@ class LkpsFullParserAndReviewTest extends TestCase
 
     private function createSingleSheet1A1Workbook(): string
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('1.A.1');
         $sheet->setCellValue('A4', 'UPPS Teknik');
         $sheet->setCellValue('B4', 'Dr. Andi');
 
-        $tmpPath = tempnam(sys_get_temp_dir(), 'lkps_1a1_') . '.xlsx';
+        $tmpPath = tempnam(sys_get_temp_dir(), 'lkps_1a1_').'.xlsx';
         (new Xlsx($spreadsheet))->save($tmpPath);
         $spreadsheet->disconnectWorksheets();
         unset($spreadsheet);
 
         return $tmpPath;
+    }
+
+    private function createFallbackWorkbook(): UploadedFile
+    {
+        $spreadsheet = new Spreadsheet;
+        $firstSheet = $spreadsheet->getActiveSheet();
+        $firstSheet->setTitle('2.B.1');
+        $firstSheet->setCellValue('A5', '...');
+        $firstSheet->setCellValue('B5', 'Baris yang dilewati');
+
+        foreach ([
+            '2.B.2' => [],
+            '2.B.3' => [4 => ['C' => 'penanda baris kosong']],
+            '1.A.1' => [4 => ['G' => 'penanda baris kosong']],
+            '1.B' => [5 => ['C' => 'penanda baris kosong']],
+            '2.B.5' => [],
+            '2.B.6' => [],
+            '3.A.2' => [5 => ['A' => '...', 'B' => 'Baris yang dilewati']],
+            '3.C.3' => [4 => ['A' => 'jumlah', 'B' => 'Baris yang dilewati']],
+            '1.A.2' => [5 => ['A' => 'Data generik']],
+            '9.Z.9' => [],
+        ] as $title => $rows) {
+            $sheet = $spreadsheet->createSheet();
+            $sheet->setTitle($title);
+
+            foreach ($rows as $rowNumber => $columns) {
+                foreach ($columns as $column => $value) {
+                    $sheet->setCellValue($column.$rowNumber, $value);
+                }
+            }
+        }
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'lkps_fallback_').'.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpPath);
+        $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet);
+
+        return new UploadedFile(
+            $tmpPath,
+            'lkps-fallback.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
     }
 
     public function test_lkps_excel_service_parses_all_table_schemas_and_exports_totals(): void
@@ -194,6 +238,49 @@ class LkpsFullParserAndReviewTest extends TestCase
 
         $this->expectException(\Exception::class);
         $service->parseSheet($file, 'TIDAK_ADA');
+    }
+
+    public function test_lkps_excel_service_uses_parser_fallbacks_for_sparse_sheets(): void
+    {
+        $service = app(LkpsExcelService::class);
+        $file = $this->createFallbackWorkbook();
+
+        $this->assertSame(4, count($service->parseSheet($file, '2.B.1')['dynamic_headers']));
+        $this->assertSame([], $service->parseSheet($file, '2.B.1')['table_rows']);
+        $this->assertSame(4, count($service->parseSheet($file, '2.B.2')['dynamic_headers']));
+        $this->assertSame([], $service->parseSheet($file, '2.B.3')['table_rows']);
+        $this->assertSame([], $service->parseSheet($file, '1.A.1')['table_rows']);
+        $this->assertNotEmpty($service->parseSheet($file, '1.B')['table_rows']);
+        $this->assertNotEmpty($service->parseSheet($file, '2.B.5')['table_rows']);
+        $this->assertNotEmpty($service->parseSheet($file, '2.B.6')['table_rows']);
+        $this->assertSame([], $service->parseSheet($file, '3.A.2')['table_rows']);
+        $this->assertSame([], $service->parseSheet($file, '3.C.3')['table_rows']);
+        $this->assertNotEmpty($service->parseSheet($file, '1.A.2')['dynamic_headers']);
+        $this->assertCount(1, $service->parseSheet($file, '1.A.2')['table_rows']);
+        $this->assertSame([], $service->parseSheet($file, '9.Z.9')['table_rows']);
+    }
+
+    public function test_lkps_excel_export_handles_row_shapes_and_valid_custom_merges(): void
+    {
+        $response = app(LkpsExcelService::class)->exportToExcel(
+            '1.A.1',
+            'Pimpinan',
+            ['first' => 'Nama', 'second' => 'Jabatan'],
+            [
+                ['Nama' => ['Ketua', 'UPPS'], 'second' => 'Dekan'],
+                ['UPPS', 'Rektor'],
+                ['Nama' => 'Prodi', 'Jabatan' => 'Kaprodi'],
+            ],
+            [
+                'header_structure' => [],
+                'row_merges' => [
+                    ['colIdx' => 0, 'startRow' => 0, 'endRow' => 1, 'endCol' => 1, 'value' => 'Gabungan'],
+                    ['colIdx' => 0, 'startRow' => 1, 'endRow' => 2],
+                ],
+            ]
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
     }
 
     public function test_prodi_and_perti_lkps_controllers_handle_import_show_viewer_and_errors(): void

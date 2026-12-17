@@ -7,6 +7,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Sleep;
 
 class SendBroadcastEmail
 {
@@ -43,9 +44,8 @@ class SendBroadcastEmail
                     || stripos($msg, 'throttl') !== false;
 
                 if ($attempt < $maxAttempts && $isRateLimited) {
-                    if (! app()->runningUnitTests()) {
-                        usleep(1_200_000); // Tunggu 1.2 detik lalu coba sekali lagi
-                    }
+                    Sleep::for(1_200)->milliseconds();
+
                     continue;
                 }
 
@@ -54,7 +54,5 @@ class SendBroadcastEmail
                 return false;
             }
         }
-
-        return false;
     }
 }

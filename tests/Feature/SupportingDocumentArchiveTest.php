@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\SubmissionStatus;
 use App\Enums\UserRole;
+use App\Models\LkpsSubmission;
 use App\Models\Module;
 use App\Models\Perti;
 use App\Models\Prodi;
@@ -11,10 +12,14 @@ use App\Models\Requirement;
 use App\Models\Submission;
 use App\Models\SupportingDocument;
 use App\Models\User;
+use App\Services\SupportingDocumentService;
+use App\Services\UnifiedSearchService;
 use App\Support\UploadProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class SupportingDocumentArchiveTest extends TestCase
@@ -355,5 +360,232 @@ class SupportingDocumentArchiveTest extends TestCase
         $this->assertSame(route('perti.archives.download', [$archive, 'file' => 0]), $pertiArchiveItem['files'][0]['download_url']);
         $this->assertNotNull($pertiLedItem);
         $this->assertSame('SK_Kurikulum_Prodi.pdf', $pertiLedItem['files'][0]['filename']);
+    }
+
+    public function test_supporting_document_service_handles_legacy_files_links_and_perti_linkage(): void
+    {
+        Storage::fake('local');
+        [$pertiUser, , , $prodi] = $this->createPertiAndProdi('service');
+        $service = new SupportingDocumentService;
+
+        $legacySubmission = new Submission([
+            'file_path' => 'legacy/arsip.pdf',
+            'original_filename' => 'arsip.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 1024,
+        ]);
+        $this->assertSame('legacy/arsip.pdf', $service->extractStoredFiles($legacySubmission)[0]['file_path']);
+
+        $links = $service->sanitizeDriveLinks([
+            'abaikan',
+            ['url' => '   '],
+            ['url' => 'drive.google.com/folder/abc'],
+            ['url' => ' https://drive.google.com/file/xyz ', 'name' => ' Folder Utama '],
+        ]);
+        $this->assertSame([
+            ['name' => 'Tautan Dokumen #1', 'url' => 'https://drive.google.com/folder/abc'],
+            ['name' => 'Folder Utama', 'url' => 'https://drive.google.com/file/xyz'],
+        ], $links);
+
+        $module = Module::query()->create(['name' => 'Kriteria 3', 'sort_order' => 3]);
+        $requirement = Requirement::query()->create([
+            'module_id' => $module->id,
+            'title' => 'Tabel Penelitian',
+            'input_type' => 'table',
+            'table_code' => '3.A.1',
+            'sort_order' => 1,
+        ]);
+
+        $document = $service->storeForUser($pertiUser, [
+            'title' => 'Arsip Penelitian',
+            'category' => '',
+            'custom_category' => ' Arsip Khusus ',
+            'academic_year' => 'TS',
+            'description' => 'Bukti penelitian.',
+            'prodi_id' => (string) $prodi->id,
+            'requirement_id' => $requirement->id,
+            'google_drive_links' => [['url' => 'drive.google.com/penelitian']],
+        ]);
+
+        $this->assertSame($prodi->id, $document->prodi_id);
+        $this->assertSame('Arsip Khusus', $document->category);
+        $this->assertSame('3.A.1', $document->table_code);
+
+        $documentWithIgnoredFile = $service->storeForUser($pertiUser, [
+            'title' => 'Arsip dengan input yang diabaikan',
+            'google_drive_links' => [['url' => 'drive.google.com/ignored-file']],
+        ], ['bukan-file']);
+        $this->assertSame([], $documentWithIgnoredFile->files);
+
+        $related = $service->getRelatedArchivesForRequirements($pertiUser, [$requirement], routePrefix: 'perti');
+        $this->assertCount(1, $related['by_requirement'][$requirement->id]);
+        $this->assertCount(1, $related['by_table_code']['3.A.1']);
+        $this->assertSame([], $service->getRelatedArchivesForRequirements($pertiUser, [])['by_requirement']);
+        $tableOnly = $service->getRelatedArchivesForRequirements(
+            $pertiUser,
+            [(object) ['id' => 0, 'table_code' => '3.A.1']],
+            routePrefix: 'perti'
+        );
+        $this->assertCount(1, $tableOnly['by_table_code']['3.A.1']);
+
+        try {
+            $service->updateForUser($document, $pertiUser, [
+                'title' => 'Arsip kosong',
+                'category' => 'Arsip Khusus',
+            ]);
+            $this->fail('An updated archive must keep a file or a link.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('documents', $exception->errors());
+        }
+
+        try {
+            $service->storeForUser($pertiUser, [
+                'title' => 'Arsip Prodi tidak valid',
+                'prodi_id' => '999999',
+                'google_drive_links' => [['url' => 'drive.google.com/invalid-prodi']],
+            ]);
+            $this->fail("A Perti user cannot assign an archive to another institution's Prodi.");
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('prodi_id', $exception->errors());
+        }
+
+        try {
+            $service->sanitizeDriveLinks([['url' => 'http://[invalid']]);
+            $this->fail('Invalid Google Drive URLs must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('google_drive_links', $exception->errors());
+        }
+
+        try {
+            $service->storeForUser($pertiUser, [
+                'title' => 'Arsip tanpa tautan',
+                'google_drive_links' => [],
+            ]);
+            $this->fail('An archive must include a file or a link.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('documents', $exception->errors());
+        }
+
+        $pertiUser->update(['active_package' => 'Pro']);
+        $fakePartial = UploadedFile::fake()->create('partial.pdf', 10, 'application/pdf');
+        $partialUpload = new UploadedFile(
+            $fakePartial->getPathname(),
+            'partial.pdf',
+            'application/pdf',
+            UPLOAD_ERR_PARTIAL,
+            false
+        );
+
+        try {
+            $service->storeForUser($pertiUser, [
+                'title' => 'Arsip terunggah sebagian',
+                'google_drive_links' => [],
+            ], [$partialUpload]);
+            $this->fail('Partial uploads must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('documents', $exception->errors());
+        }
+
+        try {
+            $service->storeForUser($pertiUser, [
+                'title' => 'Arsip dengan format tidak didukung',
+                'google_drive_links' => [],
+            ], [UploadedFile::fake()->create('program.exe', 10, 'application/octet-stream')]);
+            $this->fail('Unsupported archive formats must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('documents', $exception->errors());
+        }
+
+        $orphanPerti = User::factory()->make(['role' => UserRole::Perti]);
+        $orphanArchives = $service->getRelatedArchivesForRequirements(
+            $orphanPerti,
+            [(object) ['id' => 1, 'table_code' => '3.A.1']]
+        );
+        $this->assertSame([], $orphanArchives['by_requirement']);
+    }
+
+    public function test_supporting_document_service_rejects_archive_access_for_other_roles(): void
+    {
+        $service = new SupportingDocumentService;
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->expectException(HttpException::class);
+        $service->visibleQueryFor($admin);
+    }
+
+    public function test_unified_search_handles_archive_criterion_fallback_and_empty_perti_selection(): void
+    {
+        [, $perti, $prodiUser, $prodi] = $this->createPertiAndProdi('search-fallback');
+        $document = SupportingDocument::query()->create([
+            'perti_id' => $perti->id,
+            'prodi_id' => $prodi->id,
+            'uploaded_by' => $prodiUser->id,
+            'category' => 'Penelitian',
+            'title' => 'Arsip Penelitian Kriteria 3',
+            'table_code' => '3.C.1',
+            'files' => [],
+            'google_drive_links' => [],
+        ]);
+
+        $prodiResult = app(UnifiedSearchService::class)->buildForProdi($prodiUser);
+        $archiveItem = $prodiResult['items']->firstWhere('unique_key', 'arc-'.$document->id);
+        $this->assertSame(3, $archiveItem['module_order']);
+
+        $emptyPerti = User::factory()->create(['role' => UserRole::Perti]);
+        $pertiResult = app(UnifiedSearchService::class)->buildForPerti($emptyPerti, 'not-a-prodi');
+        $this->assertSame('all', $pertiResult['selectedProdiId']);
+        $this->assertCount(0, $pertiResult['prodis']);
+    }
+
+    public function test_unified_search_maps_lkps_review_statuses_for_prodi_and_perti(): void
+    {
+        [$pertiUser, , $prodiUser, $prodi] = $this->createPertiAndProdi('search-status');
+        $module = Module::query()->create(['name' => 'Kriteria 3', 'sort_order' => 3]);
+        $statuses = [
+            ['approved', 'Sesuai'],
+            ['revision', 'Perlu Revisi'],
+            ['submitted', 'Menunggu Validasi'],
+            ['draft', 'Draft Tersimpan'],
+            ['unknown-status', 'Menunggu Validasi'],
+        ];
+        $requirementIds = [];
+
+        foreach ($statuses as $index => [$status, $label]) {
+            $tableCode = '3.C.'.($index + 1);
+            $requirement = Requirement::query()->create([
+                'module_id' => $module->id,
+                'title' => 'Tabel '.$tableCode,
+                'input_type' => 'table',
+                'table_code' => $tableCode,
+                'sort_order' => $index + 1,
+            ]);
+            $requirementIds[$index] = $requirement->id;
+
+            LkpsSubmission::query()->create([
+                'user_id' => $prodiUser->id,
+                'requirement_id' => $requirement->id,
+                'table_code' => $tableCode,
+                'table_name' => $requirement->title,
+                'table_rows' => [['cells' => ['Data']]],
+                'status' => $status,
+                'validation_notes' => 'Catatan '.$index,
+            ]);
+        }
+
+        $service = app(UnifiedSearchService::class);
+        $prodiItems = $service->buildForProdi($prodiUser)['items'];
+        $pertiItems = $service->buildForPerti($pertiUser, (string) $prodi->id)['items'];
+
+        foreach ($statuses as $index => [, $expectedLabel]) {
+            $key = 'req-'.$requirementIds[$index].'-u';
+            $prodiItem = $prodiItems->firstWhere('unique_key', $key);
+            $this->assertSame($expectedLabel, $prodiItem['status_label']);
+            $this->assertStringContainsString('catatan '.$index, $prodiItem['search_text']);
+
+            $pertiKey = 'req-'.$requirementIds[$index].'-'.$prodi->id;
+            $pertiItem = $pertiItems->firstWhere('unique_key', $pertiKey);
+            $this->assertSame($expectedLabel, $pertiItem['status_label']);
+            $this->assertNotNull($pertiItem['export_url']);
+        }
     }
 }
