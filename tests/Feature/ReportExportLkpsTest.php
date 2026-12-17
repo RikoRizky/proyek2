@@ -18,6 +18,8 @@ class ReportExportLkpsTest extends TestCase
 
     public function test_prodi_pdf_export_reflects_lkps_tables_and_document_submissions(): void
     {
+        Module::query()->delete();
+
         $prodi = User::factory()->create([
             'role' => UserRole::Prodi,
             'name' => 'Program Studi Informatika',
@@ -107,6 +109,8 @@ class ReportExportLkpsTest extends TestCase
 
     public function test_summaries_calculation_includes_lkps_data_correctly(): void
     {
+        Module::query()->delete();
+
         $prodi = User::factory()->create([
             'role' => UserRole::Prodi,
             'name' => 'Program Studi Informatika',
@@ -171,6 +175,8 @@ class ReportExportLkpsTest extends TestCase
 
     public function test_lkps_revision_and_approved_statuses_with_notes(): void
     {
+        Module::query()->delete();
+
         $prodi = User::factory()->create([
             'role' => UserRole::Prodi,
             'name' => 'Program Studi Informatika',

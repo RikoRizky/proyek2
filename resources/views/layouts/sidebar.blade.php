@@ -15,11 +15,23 @@
             : 'text-[#C9C1B1]/80 hover:bg-[#2C3B4D] hover:text-white';
     };
 
-    $uploadModules = $role === UserRole::Prodi
-        ? Module::query()->orderBy('sort_order')->get()
+    $ledModules = $role === UserRole::Prodi
+        ? Module::query()
+            ->whereHas('requirements', fn ($query) => $query->whereNotIn('input_type', ['table', 'matrix', 'hybrid']))
+            ->orderBy('sort_order')
+            ->get()
         : collect();
 
-    $uploadMenuActive = request()->routeIs('unit.submissions.module');
+    $lkpsModules = $role === UserRole::Prodi
+        ? Module::query()
+            ->whereHas('requirements', fn ($query) => $query->whereIn('input_type', ['table', 'matrix', 'hybrid']))
+            ->orderBy('sort_order')
+            ->get()
+        : collect();
+
+    $submissionModuleActive = request()->routeIs('unit.submissions.module');
+    $ledMenuActive = $submissionModuleActive && request()->query('tab') !== 'lkps';
+    $lkpsMenuActive = $submissionModuleActive && request()->query('tab') === 'lkps';
 
     $pertiProdis = $role === UserRole::Perti
         ? \App\Models\Prodi::query()
@@ -253,7 +265,7 @@
                 <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                 </svg>
-                Pencarian Dokumen &amp; LKPS
+                Pencarian LED &amp; LKPS
             </a>
             <a href="{{ route('unit.archives.index') }}" @click="sidebarOpen = false"
                class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('unit.archives.*')) }}">
@@ -263,21 +275,49 @@
                 Arsip &amp; Dokumen Tambahan
             </a>
 
-            <div x-data="{ uploadOpen: {{ $uploadMenuActive ? 'true' : 'false' }} }">
+            <div x-data="{ ledOpen: {{ $ledMenuActive ? 'true' : 'false' }} }">
                 <button type="button"
-                        @click="uploadOpen = !uploadOpen"
-                        class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $uploadMenuActive ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        @click="ledOpen = !ledOpen"
+                        class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $ledMenuActive ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75v-2.25M7.5 7.5h9M7.5 10.5h5.25M7.5 4.5v9"/></svg>
-                    <span class="flex-1 text-left">Dokumen &amp; LKPS</span>
-                    <svg class="h-4 w-4 shrink-0 transition-transform" :class="uploadOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+                    <span class="flex-1 text-left">LED</span>
+                    <svg class="h-4 w-4 shrink-0 transition-transform" :class="ledOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
                 </button>
 
-                <div x-show="uploadOpen" x-cloak class="mt-1 space-y-0.5 pl-3">
-                    @foreach ($uploadModules as $uploadModule)
+                <div x-show="ledOpen" x-cloak class="mt-1 space-y-0.5 pl-3">
+                    @foreach ($ledModules as $uploadModule)
                         @php
-                            $moduleActive = request()->routeIs('unit.submissions.module') && request()->route('module')?->is($uploadModule);
+                            $moduleActive = request()->routeIs('unit.submissions.module')
+                                && request()->route('module')?->is($uploadModule)
+                                && request()->query('tab') !== 'lkps';
                         @endphp
-                        <a href="{{ route('unit.submissions.module', $uploadModule) }}" @click="sidebarOpen = false"
+                        <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                           class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                           title="{{ $uploadModule->name }}">
+                            <span class="block truncate">{{ $uploadModule->shortLabel() }}</span>
+                            <span class="mt-0.5 block truncate text-[11px] opacity-70">{{ \Illuminate\Support\Str::after($uploadModule->name, ': ') ?: $uploadModule->name }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div x-data="{ lkpsOpen: {{ $lkpsMenuActive ? 'true' : 'false' }} }">
+                <button type="button"
+                        @click="lkpsOpen = !lkpsOpen"
+                        class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $lkpsMenuActive ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0116.5 7.605"/></svg>
+                    <span class="flex-1 text-left">LKPS</span>
+                    <svg class="h-4 w-4 shrink-0 transition-transform" :class="lkpsOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+                </button>
+
+                <div x-show="lkpsOpen" x-cloak class="mt-1 space-y-0.5 pl-3">
+                    @foreach ($lkpsModules as $uploadModule)
+                        @php
+                            $moduleActive = request()->routeIs('unit.submissions.module')
+                                && request()->route('module')?->is($uploadModule)
+                                && request()->query('tab') === 'lkps';
+                        @endphp
+                        <a href="{{ route('unit.submissions.module', ['module' => $uploadModule, 'tab' => 'lkps']) }}" @click="sidebarOpen = false"
                            class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
                            title="{{ $uploadModule->name }}">
                             <span class="block truncate">{{ $uploadModule->shortLabel() }}</span>

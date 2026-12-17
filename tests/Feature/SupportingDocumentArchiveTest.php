@@ -222,6 +222,7 @@ class SupportingDocumentArchiveTest extends TestCase
 
     public function test_supporting_documents_do_not_distort_mandatory_upload_progress(): void
     {
+        Module::query()->delete();
         Storage::fake('local');
         [, , $prodiUser] = $this->createPertiAndProdi('1');
 

@@ -19,6 +19,8 @@ class DashboardAndPdfProgressTest extends TestCase
 
     private function createActorsAndModule(): array
     {
+        Module::query()->delete();
+
         $admin = User::factory()->create([
             'name' => 'Admin Uji',
             'email' => 'admin-progress@example.com',
