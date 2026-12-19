@@ -28,14 +28,25 @@
 
     $hasTable = $tableReqs->isNotEmpty();
     $hasDoc = $docReqs->isNotEmpty();
+    $initialTab = request('tab', $hasDoc ? 'led' : 'lkps');
 @endphp
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div
+            x-data="{ activeTab: @js($initialTab) }"
+            @module-tab-change.window="activeTab = $event.detail.tab"
+            class="flex flex-wrap items-center justify-between gap-4"
+        >
             <div>
                 <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Perguruan Tinggi · Monitoring & Validasi</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $module->name }}</h1>
+                <h1
+                    class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"
+                    data-module-title
+                    data-led-title="{{ $module->ledLabel() }}"
+                    data-lkps-title="{{ $module->name }}"
+                    x-text="activeTab === 'lkps' ? $el.dataset.lkpsTitle : $el.dataset.ledTitle"
+                >{{ $initialTab === 'lkps' ? $module->name : $module->ledLabel() }}</h1>
                 <p class="mt-1 text-sm text-slate-600">
                     Prodi: <span class="font-semibold text-slate-800">{{ $prodi->name }}</span>
                     @if ($module->description)
@@ -44,7 +55,7 @@
                 </p>
             </div>
             @if ($pendingDocCount > 0)
-                <form action="{{ route('perti.prodis.modul.batch-validate', [$prodi->id, $module->id]) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menyetujui semua dokumen yang perlu divalidasi pada modul kriteria ini?');">
+                <form x-show="activeTab === 'led'" action="{{ route('perti.prodis.modul.batch-validate', [$prodi->id, $module->id]) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menyetujui semua dokumen yang perlu divalidasi pada modul kriteria ini?');">
                     @csrf
                     <button type="submit" class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-90" style="background-color: #059669 !important; color: #ffffff !important;">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
@@ -62,21 +73,6 @@
             </svg>
             Kembali ke progress prodi
         </a>
-    </div>
-
-    {{-- Module quick nav --}}
-    <div class="mb-6 flex flex-wrap gap-2">
-        @foreach ($allModules as $m)
-            <a
-                href="{{ route('perti.prodis.modul', [$prodi->id, $m->id]) }}"
-                class="rounded-xl px-3 py-1.5 text-xs font-semibold transition
-                    {{ $m->id === $module->id
-                        ? 'bg-violet-600 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-700' }}"
-                title="{{ $m->name }}">
-                {{ $m->shortLabel() }}
-            </a>
-        @endforeach
     </div>
 
     {{-- Summary Stats --}}
@@ -100,10 +96,10 @@
     </div>
 
     {{-- Tabs Section: Dokumen LED vs Tabel LKPS --}}
-    <div x-data="{ activeTab: '{{ request('tab', ($hasDoc ? 'led' : 'lkps')) }}' }">
+    <div x-data="{ activeTab: @js($initialTab) }">
         @if ($hasTable && $hasDoc)
             <div class="mb-6 flex flex-wrap items-center gap-2 border-b border-slate-200/80 pb-3">
-                <button type="button" @click="activeTab = 'led'"
+                <button type="button" @click="activeTab = 'led'; $dispatch('module-tab-change', { tab: 'led' })"
                     :class="activeTab === 'led' ? 'border-violet-600 bg-violet-50/80 text-violet-900 shadow-sm font-bold' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'"
                     class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs transition">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -113,7 +109,7 @@
                     <span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-violet-700 shadow-sm ring-1 ring-violet-200">{{ $uploadedDocTotal }}/{{ $docReqs->count() }}</span>
                 </button>
 
-                <button type="button" @click="activeTab = 'lkps'"
+                <button type="button" @click="activeTab = 'lkps'; $dispatch('module-tab-change', { tab: 'lkps' })"
                     :class="activeTab === 'lkps' ? 'border-violet-600 bg-violet-50/80 text-violet-900 shadow-sm font-bold' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'"
                     class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs transition">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

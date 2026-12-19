@@ -319,4 +319,45 @@ class LedOutlineStructureTest extends TestCase
         ]));
         $lkpsResponse->assertSee('>Budaya Mutu</h1>', false);
     }
+
+    public function test_perti_validation_navigation_separates_led_and_lkps_like_prodi(): void
+    {
+        $this->seed();
+
+        $pertiUser = User::factory()->create(['role' => UserRole::Perti]);
+        $prodiUser = User::factory()->create(['role' => UserRole::Prodi]);
+        $prodi = $prodiUser->prodiProfile;
+        $prodi->update(['perti_id' => $pertiUser->pertiProfile->id]);
+        $cultureModule = Module::query()->where('name', 'Budaya Mutu')->firstOrFail();
+
+        $ledResponse = $this->actingAs($pertiUser)->get(route('perti.prodis.modul', [
+            $prodi->id,
+            $cultureModule->id,
+            'tab' => 'led',
+        ]));
+
+        $ledResponse->assertOk();
+        $ledResponse->assertSee('LED</span>', false);
+        $ledResponse->assertSee('LKPS</span>', false);
+        $ledResponse->assertSee('BAB I', false);
+        $ledResponse->assertSee('BAB II', false);
+        $ledResponse->assertSee('C. Kriteria');
+        $ledResponse->assertSee('Dokumen LED (PPEPP)');
+        $ledResponse->assertSee('>C.1: Budaya Mutu</h1>', false);
+        $ledResponse->assertSee(route('perti.prodis.modul', [
+            $prodi->id,
+            $cultureModule->id,
+            'tab' => 'lkps',
+        ]), false);
+
+        $lkpsResponse = $this->get(route('perti.prodis.modul', [
+            $prodi->id,
+            $cultureModule->id,
+            'tab' => 'lkps',
+        ]));
+
+        $lkpsResponse->assertOk();
+        $lkpsResponse->assertSee('Tabel Kinerja LKPS (Data Tabel)');
+        $lkpsResponse->assertSee('>Budaya Mutu</h1>', false);
+    }
 }

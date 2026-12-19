@@ -15,7 +15,9 @@
             : 'text-[#C9C1B1]/80 hover:bg-[#2C3B4D] hover:text-white';
     };
 
-    $ledModules = $role === UserRole::Prodi
+    $hasAccreditationWorkspace = in_array($role, [UserRole::Prodi, UserRole::Perti], true);
+
+    $ledModules = $hasAccreditationWorkspace
         ? Module::query()
             ->whereHas('requirements', fn ($query) => $query->whereNotIn('input_type', ['table', 'matrix', 'hybrid']))
             ->with(['requirements' => fn ($query) => $query
@@ -25,7 +27,7 @@
             ->get()
         : collect();
 
-    $lkpsModules = $role === UserRole::Prodi
+    $lkpsModules = $hasAccreditationWorkspace
         ? Module::query()
             ->whereHas('requirements', fn ($query) => $query->whereIn('input_type', ['table', 'matrix', 'hybrid']))
             ->orderBy('sort_order')
@@ -52,12 +54,23 @@
             ->get()
         : collect();
 
-    $pertiModules = $role === UserRole::Perti
-        ? Module::query()->orderBy('sort_order')->get()
-        : collect();
-
     $pertiProgressActive = request()->routeIs('perti.prodis.progress') || request()->routeIs('perti.prodis.modul');
     $activeProdiId = request()->route('prodi');
+    $currentPertiModule = $pertiProgressActive && request()->routeIs('perti.prodis.modul')
+        ? request()->route('module')
+        : null;
+    $currentPertiModuleId = $currentPertiModule instanceof Module
+        ? $currentPertiModule->id
+        : $currentPertiModule;
+    $pertiLedMenuActive = $currentPertiModule && request()->query('tab') !== 'lkps';
+    $pertiLkpsMenuActive = $currentPertiModule && request()->query('tab') === 'lkps';
+    $pertiIntroModules = $ledModules->filter(fn ($module) => in_array($module->name, ['I. Pendahuluan', 'BAB I: Pendahuluan'], true));
+    $pertiReportModules = $ledModules->reject(fn ($module) => $pertiIntroModules->contains('id', $module->id));
+    $pertiCriterionModules = $pertiReportModules->filter(fn ($module) => $module->ledCriterionPrefix() !== null);
+    $pertiOtherReportModules = $pertiReportModules->reject(fn ($module) => $pertiCriterionModules->contains('id', $module->id));
+    $pertiFirstCriterionOrder = $pertiCriterionModules->min('sort_order') ?? PHP_INT_MAX;
+    $pertiLeadingReportModules = $pertiOtherReportModules->filter(fn ($module) => $module->sort_order < $pertiFirstCriterionOrder);
+    $pertiTrailingReportModules = $pertiOtherReportModules->reject(fn ($module) => $module->sort_order < $pertiFirstCriterionOrder);
 @endphp
 
 {{-- Mobile top bar (in document flow) --}}
@@ -238,18 +251,146 @@
                                title="Semua Kriteria">
                                 Overview semua kriteria
                             </a>
-                            {{-- Sub-menu per modul --}}
-                            @foreach ($pertiModules as $pMod)
-                                @php
-                                    $modActive = $isThisProdi && request()->routeIs('perti.prodis.modul') && (string)request()->route('module') === (string)$pMod->id;
-                                @endphp
-                                <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $pMod->id]) }}" @click="sidebarOpen = false"
-                                   class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($modActive) }}"
-                                   title="{{ $pMod->name }}">
-                                    <span class="block truncate">{{ $pMod->shortLabel() }}</span>
-                                    <span class="mt-0.5 block truncate text-[11px] opacity-70">{{ \Illuminate\Support\Str::after($pMod->name, ': ') ?: $pMod->name }}</span>
-                                </a>
-                            @endforeach
+
+                            <div x-data="{ ledOpen: {{ $isThisProdi && $pertiLedMenuActive ? 'true' : 'false' }} }">
+                                <button type="button" @click="ledOpen = !ledOpen" :aria-expanded="ledOpen.toString()"
+                                        class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold transition {{ $isThisProdi && $pertiLedMenuActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                                    <span class="flex-1 text-left">LED</span>
+                                    <svg class="h-3.5 w-3.5 transition-transform" :class="ledOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                                </button>
+
+                                <div x-show="ledOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                    <div x-data="{ chapterOpen: {{ $isThisProdi && $pertiIntroModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }} }">
+                                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
+                                            <span class="flex-1">BAB I <span class="font-medium text-slate-400">· Pendahuluan</span></span>
+                                            <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                                        </button>
+                                        <div x-show="chapterOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                            @foreach ($pertiIntroModules as $uploadModule)
+                                                @php $moduleActive = $isThisProdi && (string) $currentPertiModuleId === (string) $uploadModule->id && $pertiLedMenuActive; @endphp
+                                                <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                                   class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                                   title="{{ $uploadModule->ledLabel() }}">
+                                                    <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                                </a>
+                                                @if ($moduleActive)
+                                                    <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                                        @foreach ($uploadModule->requirements as $requirement)
+                                                            <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}#req-{{ $requirement->id }}" @click="sidebarOpen = false"
+                                                               class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                                               title="{{ $requirement->title }}">
+                                                                <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                                            </a>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <div x-data="{ chapterOpen: {{ $isThisProdi && $pertiReportModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }} }">
+                                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
+                                            <span class="flex-1">BAB II <span class="font-medium text-slate-400">· Laporan Evaluasi Diri</span></span>
+                                            <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                                        </button>
+                                        <div x-show="chapterOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                            @foreach ($pertiLeadingReportModules as $uploadModule)
+                                                @php $moduleActive = $isThisProdi && (string) $currentPertiModuleId === (string) $uploadModule->id && $pertiLedMenuActive; @endphp
+                                                <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                                   class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                                   title="{{ $uploadModule->ledLabel() }}">
+                                                    <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                                </a>
+                                                @if ($moduleActive)
+                                                    <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                                        @foreach ($uploadModule->requirements as $requirement)
+                                                            <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}#req-{{ $requirement->id }}" @click="sidebarOpen = false"
+                                                               class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                                               title="{{ $requirement->title }}">
+                                                                <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                                            </a>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            @endforeach
+
+                                            <div x-data="{ criteriaOpen: {{ $isThisProdi && $pertiCriterionModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }} }">
+                                                <button type="button" @click="criteriaOpen = !criteriaOpen" :aria-expanded="criteriaOpen.toString()"
+                                                        class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white">
+                                                    <span class="flex-1">C. Kriteria</span>
+                                                    <svg class="h-3.5 w-3.5 transition-transform" :class="criteriaOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                                                </button>
+                                                <div x-show="criteriaOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                                    @foreach ($pertiCriterionModules as $uploadModule)
+                                                        @php $moduleActive = $isThisProdi && (string) $currentPertiModuleId === (string) $uploadModule->id && $pertiLedMenuActive; @endphp
+                                                        <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                                           class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                                           title="{{ $uploadModule->ledLabel() }}">
+                                                            <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                                        </a>
+                                                        @if ($moduleActive)
+                                                            <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                                                @foreach ($uploadModule->requirements as $requirement)
+                                                                    <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}#req-{{ $requirement->id }}" @click="sidebarOpen = false"
+                                                                       class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                                                       title="{{ $requirement->title }}">
+                                                                        <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                                                    </a>
+                                                                @endforeach
+                                                            </div>
+                                                        @endif
+                                                    @endforeach
+                                                </div>
+                                            </div>
+
+                                            @foreach ($pertiTrailingReportModules as $uploadModule)
+                                                @php $moduleActive = $isThisProdi && (string) $currentPertiModuleId === (string) $uploadModule->id && $pertiLedMenuActive; @endphp
+                                                <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}" @click="sidebarOpen = false"
+                                                   class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                                   title="{{ $uploadModule->ledLabel() }}">
+                                                    <span class="block truncate">{{ $uploadModule->ledLabel() }}</span>
+                                                </a>
+                                                @if ($moduleActive)
+                                                    <div class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                                        @foreach ($uploadModule->requirements as $requirement)
+                                                            <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'led']) }}#req-{{ $requirement->id }}" @click="sidebarOpen = false"
+                                                               class="block rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-slate-400 transition hover:bg-white/5 hover:text-white"
+                                                               title="{{ $requirement->title }}">
+                                                                <span class="line-clamp-2">{{ $requirement->title }}</span>
+                                                            </a>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div x-data="{ lkpsOpen: {{ $isThisProdi && $pertiLkpsMenuActive ? 'true' : 'false' }} }">
+                                <button type="button" @click="lkpsOpen = !lkpsOpen" :aria-expanded="lkpsOpen.toString()"
+                                        class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold transition {{ $isThisProdi && $pertiLkpsMenuActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                                    <span class="flex-1 text-left">LKPS</span>
+                                    <svg class="h-3.5 w-3.5 transition-transform" :class="lkpsOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                                </button>
+                                <div x-show="lkpsOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                                    @foreach ($lkpsModules as $uploadModule)
+                                        @php
+                                            $moduleActive = $isThisProdi
+                                                && (string) $currentPertiModuleId === (string) $uploadModule->id
+                                                && $pertiLkpsMenuActive;
+                                        @endphp
+                                        <a href="{{ route('perti.prodis.modul', [$pertiProdi->id, $uploadModule->id, 'tab' => 'lkps']) }}" @click="sidebarOpen = false"
+                                           class="block rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $subNavLink($moduleActive) }}"
+                                           title="{{ $uploadModule->name }}">
+                                            <span class="block truncate">{{ $uploadModule->shortLabel() }}</span>
+                                            <span class="mt-0.5 block truncate text-[11px] opacity-70">{{ \Illuminate\Support\Str::after($uploadModule->name, ': ') ?: $uploadModule->name }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
                     </div>
                 @endforeach
