@@ -318,6 +318,7 @@ class LedOutlineStructureTest extends TestCase
             'tab' => 'lkps',
         ]));
         $lkpsResponse->assertSee('>Budaya Mutu</h1>', false);
+        $lkpsResponse->assertDontSee('Tabel Kinerja LKPS (Data & Excel)</span>', false);
     }
 
     public function test_perti_validation_navigation_separates_led_and_lkps_like_prodi(): void
@@ -342,7 +343,8 @@ class LedOutlineStructureTest extends TestCase
         $ledResponse->assertSee('BAB I', false);
         $ledResponse->assertSee('BAB II', false);
         $ledResponse->assertSee('C. Kriteria');
-        $ledResponse->assertSee('Dokumen LED (PPEPP)');
+        $ledResponse->assertSee('Dokumen Evaluasi Diri (Siklus PPEPP)');
+        $ledResponse->assertDontSee('Tabel Kinerja LKPS (Data Tabel)</span>', false);
         $ledResponse->assertSee('>C.1: Budaya Mutu</h1>', false);
         $ledResponse->assertSee(route('perti.prodis.modul', [
             $prodi->id,
@@ -357,7 +359,7 @@ class LedOutlineStructureTest extends TestCase
         ]));
 
         $lkpsResponse->assertOk();
-        $lkpsResponse->assertSee('Tabel Kinerja LKPS (Data Tabel)');
         $lkpsResponse->assertSee('>Budaya Mutu</h1>', false);
+        $lkpsResponse->assertDontSee('Tabel Kinerja LKPS (Data Tabel)</span>', false);
     }
 }
