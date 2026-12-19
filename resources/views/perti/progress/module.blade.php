@@ -19,16 +19,16 @@
     $revisionTableCount = $tableReqs->filter(fn($r) => $tableSubmissions->get($r->table_code)?->status === 'revision')->count();
     $uploadedTableTotal = $tableReqs->filter(fn($r) => !empty($tableSubmissions->get($r->table_code)?->table_rows))->count();
 
-    $pendingValidationCount = $pendingDocCount + $pendingTableCount;
-    $approvedCount = $approvedDocCount + $approvedTableCount;
-    $revisionCount = $revisionDocCount + $revisionTableCount;
-    $uploadedTotal = $uploadedDocTotal + $uploadedTableTotal;
-    $totalCount = $requirements->count();
-    $progressPercent = $totalCount > 0 ? round(($uploadedTotal / $totalCount) * 100) : 0;
-
     $hasTable = $tableReqs->isNotEmpty();
     $hasDoc = $docReqs->isNotEmpty();
     $initialTab = request('tab', $hasDoc ? 'led' : 'lkps');
+    $isLkpsTab = $initialTab === 'lkps';
+    $pendingValidationCount = $isLkpsTab ? $pendingTableCount : $pendingDocCount;
+    $approvedCount = $isLkpsTab ? $approvedTableCount : $approvedDocCount;
+    $revisionCount = $isLkpsTab ? $revisionTableCount : $revisionDocCount;
+    $uploadedTotal = $isLkpsTab ? $uploadedTableTotal : $uploadedDocTotal;
+    $totalCount = $isLkpsTab ? $tableReqs->count() : $docReqs->count();
+    $progressPercent = $totalCount > 0 ? round(($uploadedTotal / $totalCount) * 100) : 0;
 @endphp
 
 <x-app-layout>

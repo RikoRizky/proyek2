@@ -10,13 +10,12 @@
             return $sub && !empty($sub->table_rows);
         })->count();
 
-        $uploadedCount = $docUploadedCount + $tableUploadedCount;
-        $totalCount = $module->requirements->count();
-        $progressPercent = $totalCount > 0 ? round(($uploadedCount / $totalCount) * 100) : 0;
-
         $hasTable = $tableReqs->isNotEmpty();
         $hasDoc = $docReqs->isNotEmpty();
         $initialTab = request('tab', ($hasDoc ? 'led' : 'lkps'));
+        $uploadedCount = $initialTab === 'lkps' ? $tableUploadedCount : $docUploadedCount;
+        $totalCount = $initialTab === 'lkps' ? $tableReqs->count() : $docReqs->count();
+        $progressPercent = $totalCount > 0 ? round(($uploadedCount / $totalCount) * 100) : 0;
     @endphp
 
     <x-slot name="header">

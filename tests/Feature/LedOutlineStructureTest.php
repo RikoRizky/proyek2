@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SubmissionStatus;
 use App\Enums\UserRole;
 use App\Models\Module;
 use App\Models\Requirement;
@@ -361,5 +362,65 @@ class LedOutlineStructureTest extends TestCase
         $lkpsResponse->assertOk();
         $lkpsResponse->assertSee('>Budaya Mutu</h1>', false);
         $lkpsResponse->assertDontSee('Tabel Kinerja LKPS (Data Tabel)</span>', false);
+    }
+
+    public function test_module_progress_counts_only_the_active_led_or_lkps_section(): void
+    {
+        $this->seed();
+
+        $pertiUser = User::factory()->create(['role' => UserRole::Perti]);
+        $prodiUser = User::factory()->create(['role' => UserRole::Prodi]);
+        $prodi = $prodiUser->prodiProfile;
+        $prodi->update(['perti_id' => $pertiUser->pertiProfile->id]);
+        $module = Module::query()->where('name', 'Diferensiasi Misi')->firstOrFail();
+        $documentRequirement = $module->requirements()->where('input_type', 'document')->firstOrFail();
+        $module->requirements()->where('table_code', '6')->firstOrFail();
+        $documentTotal = $module->requirements()->where('input_type', 'document')->count();
+
+        Submission::query()->create([
+            'requirement_id' => $documentRequirement->id,
+            'user_id' => $prodiUser->id,
+            'file_path' => 'accreditation/led.pdf',
+            'original_filename' => 'led.pdf',
+            'status' => SubmissionStatus::Approved,
+            'version' => 1,
+            'is_latest' => true,
+        ]);
+
+        $this->assertSame(1, $module->requirements()->whereIn('input_type', ['table', 'matrix'])->count());
+
+        $prodiLkpsResponse = $this->actingAs($prodiUser)->get(route('unit.submissions.module', [
+            'module' => $module,
+            'tab' => 'lkps',
+        ]));
+        $prodiLkpsResponse->assertOk();
+        $prodiLkpsResponse->assertSee('0/1', false);
+        $prodiLkpsResponse->assertSee('0% terpenuhi');
+        $prodiLkpsResponse->assertDontSee('1/6', false);
+
+        $prodiLedResponse = $this->get(route('unit.submissions.module', [
+            'module' => $module,
+            'tab' => 'led',
+        ]));
+        $prodiLedResponse->assertOk();
+        $prodiLedResponse->assertSee('1/'.$documentTotal, false);
+
+        $pertiLkpsResponse = $this->actingAs($pertiUser)->get(route('perti.prodis.modul', [
+            $prodi->id,
+            $module->id,
+            'tab' => 'lkps',
+        ]));
+        $pertiLkpsResponse->assertOk();
+        $pertiLkpsResponse->assertSee('0/1', false);
+        $pertiLkpsResponse->assertSee('(0%)', false);
+        $pertiLkpsResponse->assertDontSee('1/6', false);
+
+        $pertiLedResponse = $this->get(route('perti.prodis.modul', [
+            $prodi->id,
+            $module->id,
+            'tab' => 'led',
+        ]));
+        $pertiLedResponse->assertOk();
+        $pertiLedResponse->assertSee('1/'.$documentTotal, false);
     }
 }
