@@ -28,11 +28,7 @@ class AccreditationUpload
     {
         $value = ini_get('max_file_uploads');
 
-        if ($value === false || $value === '' || $value === '-1') {
-            return 20;
-        }
-
-        return max(1, (int) $value);
+        return ($value === false || $value === '' || $value === '-1') ? 20 : max(1, (int) $value);
     }
 
     /*

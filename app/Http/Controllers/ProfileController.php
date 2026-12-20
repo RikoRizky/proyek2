@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
@@ -37,9 +38,7 @@ class ProfileController extends Controller
             $filename = uniqid('avatar_') . '.' . $file->getClientOriginalExtension();
 
             // Create directory if not exists
-            if (!file_exists(public_path('uploads/profile_photos'))) {
-                mkdir(public_path('uploads/profile_photos'), 0755, true);
-            }
+            File::ensureDirectoryExists(public_path('uploads/profile_photos'), 0755, true);
 
             // Delete old profile photo if exists
             if ($user->profile_photo_path && file_exists(public_path('uploads/profile_photos/' . $user->profile_photo_path))) {

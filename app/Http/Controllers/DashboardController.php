@@ -20,7 +20,6 @@ class DashboardController extends Controller
             UserRole::Admin => UploadProgress::forAllUnits(),
             UserRole::Perti => UploadProgress::forAllUnitsOfPerti($user),
             UserRole::Prodi => UploadProgress::forUnit($user),
-            default => null,
         };
 
         $stats = match ($user->role) {

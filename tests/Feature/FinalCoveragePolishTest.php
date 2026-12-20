@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Tests\TestCase;
 
 class FinalCoveragePolishTest extends TestCase
@@ -428,6 +429,7 @@ class FinalCoveragePolishTest extends TestCase
             'amount' => 3500000,
             'duration_years' => 1,
             'status' => 'pending',
+            'registration_token' => 'reg-tok-direct-' . uniqid(),
         ]);
         app()->instance('midtrans.snap_token_resolver', fn () => throw new \RuntimeException('Midtrans offline'));
         $this->get(route('checkout.payment', $trxPay->order_id))
@@ -765,5 +767,247 @@ class FinalCoveragePolishTest extends TestCase
             ->get(route('admin.broadcast.index'))
             ->assertOk();
         $this->assertSame(0, DB::table('jobs')->count());
+    }
+
+    public function test_services_reach_hundred_percent_classes_and_methods(): void
+    {
+        // 1. LkpsExcelService::parseTable2B1() with an empty row (line 643)
+        $excelService = app(\App\Services\LkpsExcelService::class);
+        $method = new \ReflectionMethod($excelService, 'parseTable2B1');
+        $method->setAccessible(true);
+        $parsed = $method->invoke($excelService, [
+            1 => [],
+            2 => [],
+            3 => [],
+            4 => ['E' => 'PL 1'],
+            5 => ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
+            6 => ['A' => '1', 'B' => 'Matematika', 'C' => '3', 'D' => '1', 'E' => 'v'],
+        ]);
+        $this->assertCount(1, $parsed['table_rows']);
+
+        // 2. NotificationDispatcher: findProdiValidationNotifications without notifications table
+        $perti = User::factory()->create(['role' => UserRole::Perti]);
+        $dispatcher = app(\App\Services\NotificationDispatcher::class);
+
+        Schema::shouldReceive('hasTable')->with('notifications')->andReturn(false);
+        $findMethod = new \ReflectionMethod($dispatcher, 'findProdiValidationNotifications');
+        $findMethod->setAccessible(true);
+        $result = $findMethod->invoke($dispatcher, $perti, 1, 'Prodi');
+        $this->assertTrue($result->isEmpty());
+    }
+
+    public function test_concerns_traits_inline_mimes_and_req_label_fallback(): void
+    {
+        $perti = User::factory()->create(['role' => UserRole::Perti]);
+        $prodi = User::factory()->create(['role' => UserRole::Prodi]);
+        $prodi->prodiProfile->update(['perti_id' => $perti->pertiProfile->id]);
+
+        // Module with empty name -> shortLabel() returns '' -> hits line 44 of ManagesSupportingDocuments
+        $emptyModule = Module::create(['name' => '', 'slug' => 'empty-mod', 'sort_order' => 9]);
+        $req = Requirement::create(['module_id' => $emptyModule->id, 'title' => 'Syarat Tanpa ShortLabel', 'type' => 'document', 'sort_order' => 1]);
+
+        Storage::fake('local');
+        $archiveFiles = [];
+        foreach (['a.jpg' => 'image/jpeg', 'b.webp' => 'image/webp', 'c.gif' => 'image/gif', 'd.csv' => 'text/csv', 'e.xls' => 'application/vnd.ms-excel'] as $idx => $pair) {
+            // $idx is filename, $pair is mime
+        }
+        $exts = [
+            ['filename' => 'foto.jpg', 'mime' => 'image/jpeg'],
+            ['filename' => 'gbr.webp', 'mime' => 'image/webp'],
+            ['filename' => 'anim.gif', 'mime' => 'image/gif'],
+            ['filename' => 'tabel.csv', 'mime' => 'text/csv'],
+            ['filename' => 'lama.xls', 'mime' => 'application/vnd.ms-excel'],
+        ];
+        foreach ($exts as $item) {
+            Storage::disk('local')->put('archives/' . $item['filename'], 'data');
+            $archiveFiles[] = [
+                'filename' => $item['filename'],
+                'original_filename' => $item['filename'],
+                'file_path' => 'archives/' . $item['filename'],
+                'mime_type' => $item['mime'],
+                'file_size' => 4,
+            ];
+        }
+
+        $doc = SupportingDocument::create([
+            'perti_id' => $perti->pertiProfile->id,
+            'prodi_id' => $prodi->prodiProfile->id,
+            'uploaded_by' => $prodi->id,
+            'requirement_id' => $req->id,
+            'title' => 'Arsip Multi Format',
+            'category' => 'Lainnya',
+            'files' => $archiveFiles,
+        ]);
+
+        // Hits line 44 of ManagesSupportingDocuments
+        $this->actingAs($prodi)
+            ->get(route('unit.archives.index'))
+            ->assertOk();
+
+        // Hits lines 106-109, 111 of SendsSubmissionFile::resolveInlineMimeType
+        foreach (array_keys($exts) as $fileIdx) {
+            $this->actingAs($prodi)
+                ->get(route('unit.archives.inline', [$doc, 'file' => $fileIdx]))
+                ->assertOk();
+        }
+
+        // Hits lines 14 & 19 of SendsSubmissionFile::getFileFromSubmission
+        $ctrl = app(\App\Http\Controllers\UnitKerja\SubmissionController::class);
+        $ref = new \ReflectionMethod($ctrl, 'getFileFromSubmission');
+        $ref->setAccessible(true);
+        $sub = new Submission(['files' => []]);
+        $this->assertNull($ref->invoke($ctrl, $sub, null));
+        $subNullFiles = new Submission();
+        $subNullFiles->setRawAttributes(['files' => null]);
+        $this->assertNull($ref->invoke($ctrl, $subNullFiles, 0));
+
+        // Hits Auth\NewPasswordController::store() invalid token error branch
+        auth()->logout();
+        $guestUser = User::factory()->create();
+        $this->post('/reset-password', [
+            'token' => 'wrong-token',
+            'email' => $guestUser->email,
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+        ])->assertSessionHasErrors('email');
+    }
+
+    #[RunInSeparateProcess]
+    public function test_checkout_controller_direct_midtrans_sdk_paths(): void
+    {
+        unset(app()['midtrans.snap_token_resolver'], app()['midtrans.status_resolver']);
+
+        $snapMock = \Mockery::mock('alias:Midtrans\Snap');
+        $snapMock->shouldReceive('getSnapToken')->once()->andReturn('snap-direct-123');
+
+        $trxMock = \Mockery::mock('alias:Midtrans\Transaction');
+        $trxMock->shouldReceive('status')->once()->andReturn((object) [
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+        ]);
+
+        $trx = \App\Models\Transaction::create([
+            'order_id' => 'TRX-DIRECT-' . uniqid(),
+            'customer_name' => 'Direct SDK',
+            'customer_email' => 'direct-sdk@example.com',
+            'package_name' => 'Pro',
+            'amount' => 3500000,
+            'duration_years' => 1,
+            'status' => 'pending',
+            'registration_token' => 'reg-tok-direct-' . uniqid(),
+        ]);
+
+        $this->get(route('checkout.payment', $trx->order_id))->assertOk();
+        $this->assertSame('snap-direct-123', $trx->fresh()->snap_token);
+
+        Mail::fake();
+        $this->get(route('checkout.finish', ['order_id' => $trx->order_id]))->assertOk();
+        $this->assertSame('success', $trx->fresh()->status);
+    }
+
+    public function test_unit_submission_controller_store_and_batch_store_full_coverage(): void
+    {
+        $pertiPro = User::factory()->create([
+            'role' => UserRole::Perti,
+            'active_package' => 'Pro',
+            'package_valid_until' => now()->addYear(),
+        ]);
+        $prodiPro = User::factory()->create(['role' => UserRole::Prodi]);
+        $prodiPro->prodiProfile->update(['perti_id' => $pertiPro->pertiProfile->id]);
+
+        $module = Module::create(['name' => 'Kriteria Batch', 'slug' => 'kriteria-batch', 'sort_order' => 10]);
+        $req = Requirement::create(['module_id' => $module->id, 'title' => 'Syarat Batch', 'type' => 'document', 'sort_order' => 1]);
+        $emptyModule = Module::create(['name' => 'Modul Kosong', 'slug' => 'modul-kosong', 'sort_order' => 11]);
+
+        // 1. store() non-JSON with oversized file (covers lines 214-226)
+        $oversized = UploadedFile::fake()->create('terlalu-besar.pdf', AccreditationUpload::maxUploadKb() + 50, 'application/pdf');
+        $this->actingAs($prodiPro)
+            ->post(route('unit.submissions.store', $req), [
+                'documents' => [$oversized],
+            ])
+            ->assertRedirect(route('unit.submissions.module', $module))
+            ->assertSessionHas('oversized_files', ['terlalu-besar.pdf']);
+
+        // 2. batchStore() blocked for Starter package (covers lines 64-65)
+        $pertiStarter = User::factory()->create([
+            'role' => UserRole::Perti,
+            'active_package' => 'Starter',
+            'package_valid_until' => now()->addYear(),
+        ]);
+        $prodiStarter = User::factory()->create(['role' => UserRole::Prodi]);
+        $prodiStarter->prodiProfile->update(['perti_id' => $pertiStarter->pertiProfile->id]);
+
+        $this->actingAs($prodiStarter)
+            ->post(route('unit.modules.submissions.batch', $module), [])
+            ->assertRedirect(route('unit.submissions.module', $module))
+            ->assertSessionHasErrors('files');
+
+        // 3. batchStore() on empty module (covers lines 72-73)
+        $this->actingAs($prodiPro)
+            ->post(route('unit.modules.submissions.batch', $emptyModule), [])
+            ->assertRedirect(route('unit.submissions.module', $emptyModule))
+            ->assertSessionHas('status');
+
+        // 4. batchStore() truncated batch (covers lines 80-82)
+        $this->actingAs($prodiPro)
+            ->post(route('unit.modules.submissions.batch', $module), [
+                'expected_file_count' => 3,
+                'files' => [],
+            ])
+            ->assertRedirect(route('unit.submissions.module', $module))
+            ->assertSessionHas('upload_partial_failure', true);
+
+        // 5. batchStore() unknown requirement + invalid upload (covers lines 104, 110-117)
+        $tmpFile = tempnam(sys_get_temp_dir(), 'batcherr');
+        file_put_contents($tmpFile, 'x');
+        $partialUpload = new UploadedFile($tmpFile, 'partial.pdf', 'application/pdf', UPLOAD_ERR_PARTIAL, false);
+
+        $this->actingAs($prodiPro)
+            ->post(route('unit.modules.submissions.batch', $module), [
+                'files' => [
+                    999999 => UploadedFile::fake()->create('orphan.pdf', 10, 'application/pdf'),
+                    $req->id => $partialUpload,
+                ],
+            ])
+            ->assertRedirect(route('unit.submissions.module', $module))
+            ->assertSessionHasErrors('files.' . $req->id);
+        @unlink($tmpFile);
+
+        // 6. batchStore() non-UploadedFile, UPLOAD_ERR_NO_FILE, and unknown requirement -> $saved === 0 && $errors === [] (covers lines 93, 97, 139-140)
+        $noFileTmp = tempnam(sys_get_temp_dir(), 'nofile');
+        file_put_contents($noFileTmp, 'x');
+        $noFileUpload = new UploadedFile($noFileTmp, 'none.pdf', 'application/pdf', UPLOAD_ERR_NO_FILE, false);
+
+        $this->actingAs($prodiPro)
+            ->post(route('unit.modules.submissions.batch', $module), [
+                'files' => [
+                    999998 => [UploadedFile::fake()->create('nested.pdf', 10, 'application/pdf')],
+                    $req->id => $noFileUpload,
+                    999999 => UploadedFile::fake()->create('orphan.pdf', 10, 'application/pdf'),
+                ],
+            ])
+            ->assertRedirect(route('unit.submissions.module', $module))
+            ->assertSessionHasErrors('files');
+        @unlink($noFileTmp);
+
+        // 7. Perti\SubmissionController::validateSubmission() with target_files and empty notes (covers line 52)
+        Storage::fake('local');
+        Storage::disk('local')->put('submissions/dok2.pdf', 'pdf');
+        $sub2 = Submission::create([
+            'user_id' => $prodiPro->id,
+            'requirement_id' => $req->id,
+            'status' => SubmissionStatus::Uploaded,
+            'original_filename' => 'dok2.pdf',
+            'file_path' => 'submissions/dok2.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 3,
+        ]);
+        $this->actingAs($pertiPro)
+            ->post(route('perti.submissions.validate', $sub2), [
+                'status' => 'revision',
+                'validation_notes' => '',
+                'target_files' => ['dok2.pdf'],
+            ])
+            ->assertRedirect();
     }
 }

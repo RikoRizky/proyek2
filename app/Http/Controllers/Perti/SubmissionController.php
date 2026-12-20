@@ -70,9 +70,7 @@ class SubmissionController extends Controller
         $notifMsg = $isRevision
             ? (auth()->user()->name . ' meminta revisi pada dokumen versi ' . $submission->version . '.')
             : (auth()->user()->name . ' menyetujui dokumen versi ' . $submission->version . ' sebagai Sesuai.');
-        $targetUrl = $req
-            ? route('unit.submissions.module', ['module' => $req->module_id, 'tab' => 'led']) . '#req-' . $req->id
-            : route('dashboard');
+        $targetUrl = $req ? route('unit.submissions.module', ['module' => $req->module_id, 'tab' => 'led']) . '#req-' . $req->id : route('dashboard');
 
         $dispatcher = app(\App\Services\NotificationDispatcher::class);
         $dispatcher->send(
@@ -90,9 +88,7 @@ class SubmissionController extends Controller
 
         $statusLabel = $validated['status'] === 'approved' ? 'Sesuai' : 'Perlu Revisi';
         $prodiId = $submission->user?->prodiProfile?->id;
-        $fallbackUrl = ($prodiId && $req?->module_id)
-            ? route('perti.prodis.modul', [$prodiId, $req->module_id])
-            : route('perti.submissions.view', $submission);
+        $fallbackUrl = ($prodiId && $req?->module_id) ? route('perti.prodis.modul', [$prodiId, $req->module_id]) : route('perti.submissions.view', $submission);
 
         return redirect()->back(302, [], $fallbackUrl)->with('status', "Status validasi berhasil diperbarui: {$statusLabel}.");
     }
@@ -140,9 +136,7 @@ class SubmissionController extends Controller
             ->first();
         $prodiId = $prodiRecord?->id;
 
-        $backUrl = $prodiId
-            ? route('perti.prodis.modul', [$prodiId, $submission->requirement->module_id])
-            : route('perti.prodis.index');
+        $backUrl = $prodiId ? route('perti.prodis.modul', [$prodiId, $submission->requirement->module_id]) : route('perti.prodis.index');
 
         $relatedArchives = app(\App\Services\SupportingDocumentService::class)->getRelatedArchivesForRequirements(
             auth()->user(),

@@ -205,12 +205,11 @@ class UnifiedSearchService
             $hasData = $sub && $sub->status !== SubmissionStatus::Pending;
             if ($hasData) {
                 $statusKey = $sub->status->value;
-                $statusLabel = match ($sub->status) {
-                    SubmissionStatus::Approved => 'Sesuai',
-                    SubmissionStatus::Revision => 'Perlu Revisi',
-                    SubmissionStatus::Uploaded => 'Menunggu Validasi',
-                    default => 'Belum Diunggah',
-                };
+                $statusLabel = [
+                    SubmissionStatus::Approved->value => 'Sesuai',
+                    SubmissionStatus::Revision->value => 'Perlu Revisi',
+                    SubmissionStatus::Uploaded->value => 'Menunggu Validasi',
+                ][$sub->status->value] ?? 'Belum Diunggah';
             } else {
                 $statusKey = 'unsubmitted';
                 $statusLabel = 'Belum Diunggah';

@@ -262,14 +262,11 @@ class NotificationDispatcher
 
         $prodis = Prodi::query()
             ->where('perti_id', $pertiProfile->id)
+            ->whereHas('user')
             ->with('user')
             ->get();
 
         foreach ($prodis as $prodi) {
-            if (! $prodi->user) {
-                continue;
-            }
-
             $prodiUser = $prodi->user;
             $progress = UploadProgress::forUnit($prodiUser);
             $totalPending = (int) ($progress['pending_validation'] ?? 0);

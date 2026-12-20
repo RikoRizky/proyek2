@@ -623,8 +623,6 @@ class LkpsExcelService
             $val = trim((string)($data[4][$letter] ?? ''));
             if ($val !== '' && $val !== '…' && $val !== '...') {
                 $plColumns[$letter] = $val;
-            } elseif (str_contains($val, 'PL') || str_contains($val, 'pl')) {
-                $plColumns[$letter] = $val;
             }
         }
         if (empty($plColumns)) {
