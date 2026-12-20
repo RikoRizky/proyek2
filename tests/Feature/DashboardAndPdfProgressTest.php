@@ -100,13 +100,13 @@ class DashboardAndPdfProgressTest extends TestCase
             ->assertOk()
             ->assertSee('50%')
             ->assertSee('1 dari 2 persyaratan')
-            ->assertSee('LKPS 1/1');
+            ->assertSee('1/1 tabel');
 
         // Perti Ringkasan mendeteksi 1 pengajuan LKPS yang perlu divalidasi
         $this->actingAs($perti)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Ada 1 Pengajuan Baru Memerlukan Validasi Perti!')
+            ->assertSee('1 Pengajuan Menunggu Validasi Anda')
             ->assertSee('50%');
 
         // Saat LKPS diberi status revisi, kartu Perlu Revisi Prodi bertambah

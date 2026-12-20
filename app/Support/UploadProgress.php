@@ -110,33 +110,17 @@ class UploadProgress
 
                 if ($primaryType === 'lkps') {
                     $uploaded++;
-                    if ($isTableReq) {
-                        $lkpsUploaded++;
-                    } else {
-                        $ledUploaded++;
-                    }
+                    $lkpsUploaded++;
 
                     if ($lkps->status === 'approved') {
                         $approved++;
-                        if ($isTableReq) {
-                            $lkpsApproved++;
-                        } else {
-                            $ledApproved++;
-                        }
+                        $lkpsApproved++;
                     } elseif ($lkps->status === 'revision') {
                         $revision++;
-                        if ($isTableReq) {
-                            $lkpsRevision++;
-                        } else {
-                            $ledRevision++;
-                        }
+                        $lkpsRevision++;
                     } else {
                         $pendingValidation++;
-                        if ($isTableReq) {
-                            $lkpsPendingVal++;
-                        } else {
-                            $ledPendingVal++;
-                        }
+                        $lkpsPendingVal++;
                     }
                 } elseif ($primaryType === 'doc') {
                     $uploaded++;

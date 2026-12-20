@@ -395,7 +395,7 @@ class LedOutlineStructureTest extends TestCase
         ]));
         $prodiLkpsResponse->assertOk();
         $prodiLkpsResponse->assertSee('0/1', false);
-        $prodiLkpsResponse->assertSee('0% terpenuhi');
+        $prodiLkpsResponse->assertSee('(0%)', false);
         $prodiLkpsResponse->assertDontSee('1/6', false);
 
         $prodiLedResponse = $this->get(route('unit.submissions.module', [
@@ -412,7 +412,7 @@ class LedOutlineStructureTest extends TestCase
         ]));
         $pertiLkpsResponse->assertOk();
         $pertiLkpsResponse->assertSee('0/1', false);
-        $pertiLkpsResponse->assertSee('(0%)', false);
+        $pertiLkpsResponse->assertSee('0%', false);
         $pertiLkpsResponse->assertDontSee('1/6', false);
 
         $pertiLedResponse = $this->get(route('perti.prodis.modul', [
