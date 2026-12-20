@@ -44,27 +44,31 @@
 
     </head>
     <body class="font-sans text-slate-900 antialiased">
-        <div class="relative min-h-screen overflow-hidden bg-[#EEE9DF]/30">
-            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-[#FFB162]/15 via-transparent to-transparent"></div>
-            <div class="pointer-events-none absolute -left-32 top-1/4 h-96 w-96 rounded-full bg-[#A35139]/10 blur-3xl"></div>
-            <div class="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-[#2C3B4D]/10 blur-3xl"></div>
+        <div class="relative min-h-screen overflow-hidden bg-[#F7F4EC]">
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-[#F59E0B]/15 via-transparent to-transparent"></div>
+            <div class="pointer-events-none absolute -left-32 top-1/4 h-96 w-96 rounded-full bg-[#B34728]/10 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-[#223142]/10 blur-3xl"></div>
 
             <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-6">
-                <a href="{{ url('/') }}" class="mb-8 flex flex-col items-center gap-3 transition hover:opacity-90">
+                <a href="{{ url('/') }}" class="mb-7 flex flex-col items-center gap-2.5 transition hover:opacity-90">
                     <img
-                        class="h-16 w-16 rounded-2xl shadow-xl shadow-[#A35139]/20 ring-4 ring-white/60 object-cover"
+                        class="h-16 w-16 rounded-2xl shadow-lg shadow-[#141E28]/15 ring-4 ring-white object-cover"
                         src="{{ asset('images/siladata-logo-official.jpg') }}"
                         alt="Logo Resmi SILADATA - Sistem Layanan Dokumen Akreditasi Perguruan Tinggi"
                         width="1024"
                         height="1024"
                     />
+                    <div class="text-center">
+                        <span class="block text-lg font-extrabold tracking-tight text-[#141E28]">SILADATA</span>
+                        <span class="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B34728]">Sistem Layanan Dokumen Akreditasi</span>
+                    </div>
                 </a>
 
                 <div class="w-full max-w-md">
-                    <div class="rounded-3xl border border-[#C9C1B1]/60 bg-white/90 p-8 shadow-2xl shadow-[#1B2632]/10 ring-1 ring-[#C9C1B1]/40 backdrop-blur-xl sm:p-10">
+                    <div class="rounded-3xl border border-[#B8AE9C]/60 bg-white p-8 shadow-xl shadow-[#141E28]/10 sm:p-10">
                         {{ $slot }}
                     </div>
-                    <p class="mt-6 text-center text-xs text-[#2C3B4D]/60">© {{ date('Y') }} — SILADATA (Sistem Layanan Dokumen Akreditasi)</p>
+                    <p class="mt-6 text-center text-xs text-[#223142]/65">© {{ date('Y') }} — SILADATA (Sistem Layanan Dokumen Akreditasi)</p>
                 </div>
             </div>
         </div>

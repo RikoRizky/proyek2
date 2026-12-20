@@ -39,16 +39,16 @@
             class="flex flex-wrap items-center justify-between gap-4"
         >
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Perguruan Tinggi · Monitoring & Validasi</p>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#B34728]">Perguruan Tinggi · Monitoring &amp; Validasi</p>
                 <h1
-                    class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"
+                    class="mt-1 text-2xl font-bold tracking-tight text-[#141E28] sm:text-3xl"
                     data-module-title
                     data-led-title="{{ $module->ledLabel() }}"
                     data-lkps-title="{{ $module->name }}"
                     x-text="activeTab === 'lkps' ? $el.dataset.lkpsTitle : $el.dataset.ledTitle"
                 >{{ $initialTab === 'lkps' ? $module->name : $module->ledLabel() }}</h1>
-                <p class="mt-1 text-sm text-slate-600">
-                    Prodi: <span class="font-semibold text-slate-800">{{ $prodi->name }}</span>
+                <p class="mt-1 text-sm text-[#223142]/75">
+                    Prodi: <span class="font-semibold text-[#141E28]">{{ $prodi->name }}</span>
                     @if ($module->description)
                         · {{ $module->description }}
                     @endif
@@ -66,13 +66,34 @@
         </div>
     </x-slot>
 
-    <div class="mb-4">
-        <a href="{{ route('perti.prodis.progress', $prodi->id) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-600 hover:text-violet-500">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ route('perti.prodis.progress', $prodi->id) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#223142]/80 hover:text-[#B34728] transition">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
-            Kembali ke progress prodi
+            Kembali ke Progress Prodi
         </a>
+
+        @if ($hasDoc && $hasTable)
+            <div class="inline-flex items-center gap-1 rounded-xl border border-[#B8AE9C]/60 bg-white p-1 shadow-xs">
+                <a href="{{ route('perti.prodis.modul', [$prodi->id, $module->id, 'tab' => 'led']) }}"
+                   class="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition {{ $initialTab !== 'lkps' ? 'bg-[#141E28] text-white shadow-xs' : 'text-[#223142] hover:bg-[#F7F4EC]' }}">
+                    <span>Dokumen LED</span>
+                    <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $initialTab !== 'lkps' ? 'bg-white/15 text-white' : 'bg-[#F7F4EC] text-[#141E28]' }}">{{ $uploadedDocTotal }}/{{ $docReqs->count() }}</span>
+                    @if ($pendingDocCount > 0)
+                        <span class="h-2 w-2 rounded-full bg-[#F59E0B]" title="{{ $pendingDocCount }} menunggu validasi"></span>
+                    @endif
+                </a>
+                <a href="{{ route('perti.prodis.modul', [$prodi->id, $module->id, 'tab' => 'lkps']) }}"
+                   class="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition {{ $initialTab === 'lkps' ? 'bg-[#141E28] text-white shadow-xs' : 'text-[#223142] hover:bg-[#F7F4EC]' }}">
+                    <span>Tabel LKPS</span>
+                    <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $initialTab === 'lkps' ? 'bg-white/15 text-white' : 'bg-[#F7F4EC] text-[#141E28]' }}">{{ $uploadedTableTotal }}/{{ $tableReqs->count() }}</span>
+                    @if ($pendingTableCount > 0)
+                        <span class="h-2 w-2 rounded-full bg-[#F59E0B]" title="{{ $pendingTableCount }} menunggu validasi"></span>
+                    @endif
+                </a>
+            </div>
+        @endif
     </div>
 
     {{-- Summary Stats --}}
@@ -168,20 +189,24 @@
                                             @endphp
 
                                             @if (count($filesList) > 0)
-                                                <div class="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
-                                                    <span>📁</span>
+                                                <div class="inline-flex items-center gap-1.5 text-xs font-medium text-[#223142] bg-[#F7F4EC] px-2.5 py-1 rounded-lg">
+                                                    <svg class="h-3.5 w-3.5 text-[#B34728]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                                    </svg>
                                                     <span>{{ count($filesList) }} Berkas</span>
                                                 </div>
                                             @endif
 
                                             @if (count($driveLinks) > 0)
-                                                <div class="flex items-center gap-1.5 text-xs text-violet-700 bg-violet-50 px-2.5 py-1 rounded-lg">
-                                                    <span>🔗</span>
+                                                <div class="inline-flex items-center gap-1.5 text-xs font-medium text-[#141E28] bg-[#FBF9F4] border border-[#B8AE9C]/50 px-2.5 py-1 rounded-lg">
+                                                    <svg class="h-3.5 w-3.5 text-[#B34728]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+                                                    </svg>
                                                     <span>{{ count($driveLinks) }} Link Google Drive</span>
                                                 </div>
                                             @endif
 
-                                            <a href="{{ route('perti.submissions.view', $submission) }}" class="text-xs font-bold text-violet-600 hover:text-violet-500 hover:underline">
+                                            <a href="{{ route('perti.submissions.view', $submission) }}" class="text-xs font-bold text-[#B34728] hover:text-[#96371B] hover:underline">
                                                 Buka Berkas Dokumen →
                                             </a>
                                         </div>
@@ -225,7 +250,7 @@
                                     <button
                                         type="button"
                                         onclick="openValidateModal({{ $submission->id }}, '{{ addslashes($req->title) }}', '{{ $submission->status->value }}', {{ json_encode($submission->validation_notes ?? '') }}, {{ json_encode($submission->files ?? []) }}, {{ json_encode($submission->google_drive_links ?? []) }})"
-                                        class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition {{ $isDocApproved ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'bg-violet-600 text-white hover:bg-violet-700' }}"
+                                        class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs transition {{ $isDocApproved ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'bg-[#B34728] text-white hover:bg-[#96371B]' }}"
                                     >
                                         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
                                         <span>{{ $isDocApproved ? 'Ubah Validasi' : 'Validasi Dokumen' }}</span>
@@ -263,9 +288,9 @@
         <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity" onclick="closeValidateModal()"></div>
         <div class="flex min-h-screen items-center justify-center p-4">
             <div class="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-950/10">
-                <div class="border-b border-slate-100 bg-gradient-to-r from-violet-50/80 to-white px-6 py-4">
-                    <p class="text-xs font-bold uppercase tracking-wider text-violet-700">VALIDASI DOKUMEN</p>
-                    <h3 class="mt-1 text-base font-bold text-slate-900" id="valModalTitle">Nama Persyaratan</h3>
+                <div class="border-b border-[#B8AE9C]/40 bg-gradient-to-r from-[#FBF9F4] to-white px-6 py-4">
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#B34728]">VALIDASI DOKUMEN</p>
+                    <h3 class="mt-1 text-base font-bold text-[#141E28]" id="valModalTitle">Nama Persyaratan</h3>
                 </div>
 
                 <form id="valForm" method="POST" action="" class="p-6 space-y-4">
@@ -300,7 +325,7 @@
                         <button type="button" onclick="closeValidateModal()" class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
                             Batal
                         </button>
-                        <button type="submit" class="rounded-xl bg-violet-600 px-5 py-2 text-xs font-bold text-white hover:bg-violet-700 transition shadow-sm">
+                        <button type="submit" class="rounded-xl bg-[#B34728] px-5 py-2 text-xs font-bold text-white hover:bg-[#96371B] transition shadow-xs">
                             Simpan Validasi
                         </button>
                     </div>

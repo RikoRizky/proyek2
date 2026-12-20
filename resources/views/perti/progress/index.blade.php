@@ -8,10 +8,18 @@
     @endphp
 
     <x-slot name="header">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Perguruan Tinggi</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Progress: {{ $prodi->name }}</h1>
-            <p class="mt-1 text-sm text-slate-600">{{ $progress['uploaded'] }}/{{ $progress['total'] }} persyaratan terpenuhi ({{ $progress['percent'] }}%) &middot; LED {{ $progress['led_uploaded'] ?? 0 }}/{{ $progress['led_total'] ?? 0 }} &middot; LKPS {{ $progress['lkps_uploaded'] ?? 0 }}/{{ $progress['lkps_total'] ?? 0 }}</p>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#B34728]">Perguruan Tinggi · Monitoring Prodi</p>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#141E28] sm:text-3xl">Progress: {{ $prodi->name }}</h1>
+                <p class="mt-1 text-sm text-[#223142]/75">{{ $progress['uploaded'] }}/{{ $progress['total'] }} persyaratan terpenuhi ({{ $progress['percent'] }}%) &middot; LED {{ $progress['led_uploaded'] ?? 0 }}/{{ $progress['led_total'] ?? 0 }} &middot; LKPS {{ $progress['lkps_uploaded'] ?? 0 }}/{{ $progress['lkps_total'] ?? 0 }}</p>
+            </div>
+            <a href="{{ route('perti.search', ['prodi_id' => $prodi->id]) }}" class="ui-btn-secondary shrink-0 text-xs">
+                <svg class="h-4 w-4 text-[#B34728]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+                Cari Berkas Prodi Ini
+            </a>
         </div>
     </x-slot>
 
@@ -20,6 +28,15 @@
         $hasRevision = ($progress['revision'] ?? 0) > 0;
         $hasPending = ($progress['pending_validation'] ?? 0) > 0;
     @endphp
+
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#223142]/80 hover:text-[#B34728] transition">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            Kembali ke Ringkasan
+        </a>
+    </div>
 
     <div class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <!-- Progress Keseluruhan -->
@@ -123,8 +140,8 @@
                                 <div class="flex items-center gap-2">
                                     <p class="font-semibold text-slate-900">{{ $module['short_label'] }}</p>
                                     @if ($pendingVal > 0)
-                                        <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100/90 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 animate-pulse">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100/90 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                             {{ $pendingVal }} Perlu Validasi
                                         </span>
                                     @elseif ($revisionVal > 0)
@@ -150,8 +167,8 @@
                             </td>
                             <td>
                                 @if ($pendingVal > 0)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 animate-pulse">
-                                        <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                         {{ $pendingVal }} pending
                                     </span>
                                 @elseif ($revisionVal > 0)
@@ -181,7 +198,7 @@
                                         Lihat Revisi →
                                     </a>
                                 @else
-                                    <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id']]) }}" class="text-xs font-semibold text-violet-600 hover:text-violet-500">
+                                    <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id']]) }}" class="text-xs font-semibold text-[#B34728] hover:text-[#96371B]">
                                         Lihat detail →
                                     </a>
                                 @endif
@@ -209,7 +226,7 @@
                     datasets: [{
                         label: 'Progress (%)',
                         data: percents,
-                        backgroundColor: percents.map(p => p >= 100 ? 'rgba(16,185,129,0.85)' : p > 0 ? 'rgba(99,102,241,0.85)' : 'rgba(148,163,184,0.7)'),
+                        backgroundColor: percents.map(p => p >= 100 ? '#10b981' : p > 0 ? '#223142' : '#D5CCBC'),
                         borderRadius: 8,
                     }],
                 },
@@ -236,7 +253,7 @@
                     labels: ['Terunggah', 'Belum'],
                     datasets: [{
                         data: [overall.uploaded, overall.total - overall.uploaded],
-                        backgroundColor: ['#10b981', '#e2e8f0'],
+                        backgroundColor: ['#10b981', '#EBE5D8'],
                         borderWidth: 0,
                     }],
                 },

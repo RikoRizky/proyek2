@@ -230,7 +230,7 @@
             font-size: 23px;
             font-weight: 900;
             letter-spacing: -0.03em;
-            color: #1B2632 !important;
+            color: #141E28 !important;
             text-decoration: none;
             line-height: 1;
         }
@@ -238,7 +238,7 @@
         .siladata-nav-divider {
             width: 1px;
             height: 18px;
-            background-color: #C9C1B1;
+            background-color: #B8AE9C;
             display: none;
         }
 
@@ -246,7 +246,7 @@
             display: none;
             font-size: 13.5px;
             font-weight: 500;
-            color: #2C3B4D;
+            color: #223142;
             letter-spacing: -0.01em;
             line-height: 1;
             white-space: nowrap;
@@ -261,7 +261,7 @@
         .siladata-nav-link {
             font-size: 14.5px;
             font-weight: 600;
-            color: #1B2632 !important;
+            color: #141E28 !important;
             text-decoration: none;
             transition: color 0.15s ease;
             white-space: nowrap;
@@ -270,14 +270,14 @@
         }
 
         .siladata-nav-link:hover {
-            color: #A35139 !important;
+            color: #B34728 !important;
         }
 
         .siladata-nav-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background-color: #1B2632;
+            background-color: #141E28;
             color: #FFFFFF !important;
             font-size: 14px;
             font-weight: 700;
@@ -285,16 +285,16 @@
             border-radius: 9999px;
             text-decoration: none;
             white-space: nowrap;
-            box-shadow: 0 4px 12px rgba(27, 38, 50, 0.18);
+            box-shadow: 0 4px 12px rgba(20, 30, 40, 0.22);
             transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
             cursor: pointer !important;
             pointer-events: auto !important;
         }
 
         .siladata-nav-btn:hover {
-            background-color: #2C3B4D;
+            background-color: #B34728;
             transform: translateY(-1px);
-            box-shadow: 0 6px 18px rgba(27, 38, 50, 0.25);
+            box-shadow: 0 6px 18px rgba(179, 71, 40, 0.28);
         }
 
         /* Safe top offset for public pages without a full-bleed hero banner */
@@ -387,19 +387,19 @@
         }
     </style>
 </head>
-<body class="font-sans text-[#1B2632] antialiased" style="background-color: #EEE9DF; margin: 0; padding: 0;">
+<body class="font-sans text-[#141E28] antialiased" style="background-color: #F7F4EC; margin: 0; padding: 0;">
     {{-- Floating Pill Navbar (Satu-satunya Navbar: Selalu Ada dan Melayang Mengikuti Scroll) --}}
     <header class="siladata-sticky-wrapper">
         <x-siladata-navbar />
     </header>
 
-    <div class="relative min-h-screen flex flex-col" style="background-color: #EEE9DF;">
+    <div class="relative min-h-screen flex flex-col" style="background-color: #F7F4EC;">
         <main class="relative flex-grow">
             {{ $slot }}
         </main>
 
-        {{-- Footer Gelap (Abyssal Anchorfish Blue Palette #1B2632) --}}
-        <footer class="bg-[#1B2632] text-slate-300" style="background-color: #1B2632;">
+        {{-- Footer Gelap (Abyssal Anchorfish Blue Palette #141E28) --}}
+        <footer class="bg-[#141E28] text-slate-300" style="background-color: #141E28;">
             <div class="mx-auto max-w-7xl px-6 py-16">
                 <div class="grid gap-12 md:grid-cols-12">
                     {{-- Logo & Deskripsi --}}
@@ -413,10 +413,10 @@
                                      class="h-11 w-11 shrink-0 rounded-xl object-cover shadow-lg ring-1 ring-white/10" />
                                 <div>
                                     <span class="block text-3xl font-black tracking-wider text-white leading-none">SILADATA</span>
-                                    <p class="mt-1 text-xs font-bold text-[#FFB162] tracking-wider uppercase">Sistem Layanan Dokumen Akreditasi</p>
+                                    <p class="mt-1 text-xs font-bold text-[#F59E0B] tracking-wider uppercase">Sistem Layanan Dokumen Akreditasi</p>
                                 </div>
                             </div>
-                            <p class="mt-4 max-w-sm text-sm leading-relaxed text-[#C9C1B1]">
+                            <p class="mt-4 max-w-sm text-sm leading-relaxed text-[#D5CCBC]">
                                 Platform digital yang membantu perguruan tinggi dalam mengelola, menyimpan, dan mempersiapkan dokumen akreditasi sesuai standar LAM Infokom, LAMEMBA, LAM-PTKes, dan LAMDIK secara efisien dan transparan.
                             </p>
                         </div>
@@ -433,7 +433,7 @@
                                 </div>
                                 <div>
                                     <p class="text-sm font-medium">+62 881-0233-00457</p>
-                                    <p class="text-xs text-[#C9C1B1]">Chat via WhatsApp</p>
+                                    <p class="text-xs text-[#D5CCBC]">Chat via WhatsApp</p>
                                 </div>
                             </a>
                         </div>
@@ -445,10 +445,10 @@
                         <div>
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-white mb-4">Navigasi</h3>
                             <ul class="space-y-2.5 text-sm">
-                                <li><a href="{{ route('home') }}" class="text-[#C9C1B1] hover:text-[#FFB162] transition">Beranda</a></li>
-                                <li><a href="{{ route('harga') }}" class="text-[#C9C1B1] hover:text-[#FFB162] transition">Harga Paket</a></li>
-                                <li><a href="{{ route('discussion') }}" class="text-[#C9C1B1] hover:text-[#FFB162] transition">Diskusi</a></li>
-                                <li><a href="{{ route('login') }}" class="text-[#C9C1B1] hover:text-[#FFB162] transition">Masuk</a></li>
+                                <li><a href="{{ route('home') }}" class="text-[#D5CCBC] hover:text-[#F59E0B] transition">Beranda</a></li>
+                                <li><a href="{{ route('harga') }}" class="text-[#D5CCBC] hover:text-[#F59E0B] transition">Harga Paket</a></li>
+                                <li><a href="{{ route('discussion') }}" class="text-[#D5CCBC] hover:text-[#F59E0B] transition">Diskusi</a></li>
+                                <li><a href="{{ route('login') }}" class="text-[#D5CCBC] hover:text-[#F59E0B] transition">Masuk</a></li>
                             </ul>
                         </div>
 
@@ -456,10 +456,10 @@
                         <div>
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-white mb-4">Fitur Platform</h3>
                             <ul class="space-y-2.5 text-sm">
-                                <li><span class="text-[#C9C1B1]">Dashboard Akreditasi</span></li>
-                                <li><span class="text-[#C9C1B1]">Monitoring Progress</span></li>
-                                <li><span class="text-[#C9C1B1]">Upload Dokumen</span></li>
-                                <li><span class="text-[#C9C1B1]">Cetak Laporan PDF</span></li>
+                                <li><span class="text-[#D5CCBC]">Dashboard Akreditasi</span></li>
+                                <li><span class="text-[#D5CCBC]">Monitoring Progress</span></li>
+                                <li><span class="text-[#D5CCBC]">Upload Dokumen</span></li>
+                                <li><span class="text-[#D5CCBC]">Cetak Laporan PDF</span></li>
                             </ul>
                         </div>
 
@@ -467,21 +467,21 @@
                         <div>
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-white mb-4">Legal</h3>
                             <ul class="space-y-2.5 text-sm">
-                                <li><a href="#" class="text-[#C9C1B1] hover:text-white transition">Kebijakan Privasi</a></li>
-                                <li><a href="#" class="text-[#C9C1B1] hover:text-white transition">Syarat & Ketentuan</a></li>
-                                <li><a href="#" class="text-[#C9C1B1] hover:text-white transition">Keamanan Data</a></li>
+                                <li><a href="#" class="text-[#D5CCBC] hover:text-white transition">Kebijakan Privasi</a></li>
+                                <li><a href="#" class="text-[#D5CCBC] hover:text-white transition">Syarat & Ketentuan</a></li>
+                                <li><a href="#" class="text-[#D5CCBC] hover:text-white transition">Keamanan Data</a></li>
                             </ul>
                         </div>
                     </div>
                 </div>
 
                 {{-- Bottom Footer --}}
-                <div class="mt-12 border-t border-[#2C3B4D] pt-8">
+                <div class="mt-12 border-t border-[#223142] pt-8">
                     <div class="flex flex-col items-center justify-between gap-3 text-center md:flex-row">
-                        <p class="text-sm text-[#C9C1B1]">
+                        <p class="text-sm text-[#D5CCBC]">
                             © {{ date('Y') }} SILADATA. Seluruh hak cipta dilindungi.
                         </p>
-                        <p class="text-xs text-[#C9C1B1]/70">
+                        <p class="text-xs text-[#D5CCBC]/70">
                             Sistem Layanan Dokumen Akreditasi · LAM Infokom
                         </p>
                     </div>

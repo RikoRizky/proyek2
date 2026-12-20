@@ -5,14 +5,14 @@
 
     $navLink = function (bool $active) {
         return $active
-            ? 'bg-[#A35139] text-white shadow-md shadow-[#A35139]/25 font-semibold'
-            : 'text-[#C9C1B1] hover:bg-[#2C3B4D] hover:text-white';
+            ? 'bg-[#B34728] text-white shadow-md shadow-[#B34728]/30 font-semibold'
+            : 'text-[#D5CCBC] hover:bg-[#223142] hover:text-white';
     };
 
     $subNavLink = function (bool $active) {
         return $active
-            ? 'bg-[#A35139] text-white ring-1 ring-[#FFB162]/40 font-semibold'
-            : 'text-[#C9C1B1]/80 hover:bg-[#2C3B4D] hover:text-white';
+            ? 'bg-[#B34728] text-white ring-1 ring-[#F59E0B]/40 font-semibold'
+            : 'text-[#D5CCBC]/85 hover:bg-[#223142] hover:text-white';
     };
 
     $hasAccreditationWorkspace = in_array($role, [UserRole::Prodi, UserRole::Perti], true);
@@ -100,28 +100,28 @@
 
 {{-- Sidebar: fixed on all breakpoints; main area uses lg:pl-64 --}}
 <aside
-    class="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] flex-col border-r border-[#2C3B4D]/70 bg-gradient-to-b from-[#1B2632] via-[#212E3C] to-[#1B2632] text-slate-100 shadow-2xl transition-transform duration-300 ease-out lg:z-40 lg:w-64 lg:max-w-none lg:translate-x-0 lg:shadow-xl"
+    class="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] flex-col border-r border-[#223142] bg-gradient-to-b from-[#141E28] via-[#1B2836] to-[#141E28] text-slate-100 shadow-2xl transition-transform duration-300 ease-out lg:z-40 lg:w-64 lg:max-w-none lg:translate-x-0 lg:shadow-xl"
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
 >
-    <div class="flex h-16 items-center gap-3 border-b border-[#2C3B4D]/70 px-5">
+    <div class="flex h-16 items-center gap-3 border-b border-white/10 px-5">
         <a href="{{ route('dashboard') }}" class="shrink-0" @click="sidebarOpen = false">
             <img
-                class="h-9 w-9 shrink-0 rounded-xl shadow-lg shadow-[#A35139]/20 object-cover ring-1 ring-white/10"
+                class="h-9 w-9 shrink-0 rounded-xl shadow-lg shadow-black/25 object-cover ring-1 ring-white/15"
                 src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
                 alt="SILADATA"
             />
         </a>
         <a href="{{ route('dashboard') }}" class="min-w-0 leading-tight" @click="sidebarOpen = false">
-            <span class="block truncate text-sm font-semibold tracking-tight text-white">SILADATA</span>
-            <span class="block truncate text-[11px] font-medium text-[#C9C1B1]">Sistem Layanan Dokumen Akreditasi</span>
+            <span class="block truncate text-sm font-bold tracking-tight text-white">SILADATA</span>
+            <span class="block truncate text-[11px] font-medium text-[#D5CCBC]">Sistem Layanan Dokumen Akreditasi</span>
         </a>
     </div>
 
-    <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-6 text-sm">
+    <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-5 text-sm">
         
         {{-- SECTION: UTAMA --}}
         <div class="space-y-1">
-            <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Utama</p>
+            <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8AE9C]/75">Utama</p>
             <a href="{{ route('dashboard') }}" @click="sidebarOpen = false"
                class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('dashboard')) }}">
                 <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
@@ -140,7 +140,7 @@
         @if ($role === UserRole::Admin)
             {{-- SECTION: MANAJEMEN --}}
             <div class="space-y-1">
-                <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Manajemen</p>
+                <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8AE9C]/75">Manajemen</p>
                 <a href="{{ route('admin.users.index') }}" @click="sidebarOpen = false"
                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('admin.users.*') || request()->routeIs('admin.pertis.*') || request()->routeIs('admin.prodis.*')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
@@ -155,7 +155,7 @@
 
             {{-- SECTION: AKTIVITAS --}}
             <div class="space-y-1">
-                <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Aktivitas</p>
+                <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8AE9C]/75">Aktivitas</p>
                 <a href="{{ route('admin.submissions.index') }}" @click="sidebarOpen = false"
                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('admin.submissions.*')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
@@ -186,14 +186,14 @@
 
             {{-- SECTION: ANALITIK & LAPORAN --}}
             <div class="space-y-1">
-                <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Analitik &amp; Laporan</p>
+                <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8AE9C]/75">Analitik &amp; Laporan</p>
                 <a href="{{ route('admin.analytics') }}" @click="sidebarOpen = false"
                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('admin.analytics')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
                     Grafik progress
                 </a>
                 <a href="{{ route('admin.reports.pdf') }}" @click="sidebarOpen = false"
-                   class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-slate-300 transition hover:bg-white/5 hover:text-white">
+                   class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('admin.reports.*')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
                     Export PDF
                 </a>
@@ -203,7 +203,7 @@
         @if ($role === UserRole::Perti)
             {{-- SECTION: MANAJEMEN --}}
             <div class="space-y-1 mt-6">
-                <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Manajemen</p>
+                <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8AE9C]/75">Manajemen</p>
                 <a href="{{ route('perti.prodis.index') }}" @click="sidebarOpen = false"
                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('perti.prodis.index') || request()->routeIs('perti.prodis.create') || request()->routeIs('perti.prodis.edit')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a6 6 0 0 0-3.44-5.22m0 0A5.5 5.5 0 0 0 10 4.5a5.5 5.5 0 0 0-4.56 9m10.12 0a5.9 5.9 0 0 1-.77-1.74M15 11.25a3.3 3.3 0 1 1-6.59 0 3.3 3.3 0 0 1 6.59 0ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
@@ -213,7 +213,7 @@
 
             {{-- SECTION: DAFTAR PRODI --}}
             <div class="space-y-1 mt-6">
-                <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Program Studi</p>
+                <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8AE9C]/75">Program Studi</p>
                 <a href="{{ route('perti.search') }}" @click="sidebarOpen = false"
                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('perti.search')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -587,9 +587,9 @@
             </div>
 
             @if (auth()->user()->effective_package !== 'Starter')
-                <p class="px-3 pt-5 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Laporan</p>
+                <p class="px-3 pt-5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8AE9C]/75">Laporan</p>
                 <a href="{{ route('unit.reports.pdf') }}" @click="sidebarOpen = false"
-                   class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-slate-300 transition hover:bg-white/5 hover:text-white">
+                   class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $navLink(request()->routeIs('unit.reports.*')) }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
                     Export PDF
                 </a>
@@ -597,18 +597,18 @@
         @endif
     </nav>
 
-    <div class="mt-auto border-t border-white/10 p-4">
-        <div class="rounded-xl bg-white/5 p-3 ring-1 ring-white/10 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-                <img src="{{ auth()->user()->profile_photo_url }}" alt="Profile" class="h-9 w-9 rounded-full object-cover shrink-0 bg-slate-800 ring-2 ring-white/10">
+    <div class="mt-auto border-t border-white/10 p-3.5">
+        <div class="rounded-xl bg-white/[0.06] p-2.5 ring-1 ring-white/10 flex items-center justify-between gap-2">
+            <a href="{{ route('profile.edit') }}" @click="sidebarOpen = false" class="flex items-center gap-3 min-w-0 flex-1 rounded-lg p-0.5 transition hover:bg-white/5">
+                <img src="{{ auth()->user()->profile_photo_url }}" alt="Profile" class="h-9 w-9 rounded-full object-cover shrink-0 bg-slate-800 ring-2 ring-[#F59E0B]/40">
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold text-white">{{ auth()->user()->name }}</p>
-                    <p class="mt-0.5 truncate text-xs text-violet-300">{{ $role->label() }}</p>
+                    <p class="mt-0.5 truncate text-[11px] font-semibold text-[#F59E0B]">{{ $role->label() }}</p>
                 </div>
-            </div>
+            </a>
             <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                 @csrf
-                <button type="submit" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white" title="Keluar">
+                <button type="submit" class="flex h-8 w-8 items-center justify-center rounded-lg text-[#D5CCBC] transition-colors hover:bg-rose-500/20 hover:text-rose-200" title="Keluar">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
                     </svg>
