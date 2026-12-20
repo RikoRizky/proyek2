@@ -201,11 +201,6 @@
         </div>
 
         @if (($stats['pendingValidationCount'] ?? 0) > 0)
-            @php
-                $firstPendingUnit = collect($units ?? [])->first(fn ($u) => ($u['pending_validation'] ?? 0) > 0) ?? collect($units ?? [])->first();
-                $firstPendingProdiId = $firstPendingUnit ? ($firstPendingUnit['prodi_id'] ?? $firstPendingUnit['id'] ?? null) : null;
-                $reviewTargetUrl = $firstPendingProdiId ? route('perti.prodis.progress', $firstPendingProdiId) : '#prodi-table';
-            @endphp
             <div class="mb-6 flex flex-col gap-4 rounded-2xl border border-[#F59E0B]/40 bg-gradient-to-r from-[#B34728] via-[#C6562E] to-[#D97706] p-5 text-white shadow-md shadow-[#B34728]/20 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-4">
                     <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-md">
@@ -215,10 +210,14 @@
                     </div>
                     <div>
                         <h2 class="text-base font-bold sm:text-lg">{{ $stats['pendingValidationCount'] }} Pengajuan Menunggu Validasi Anda</h2>
-                        <p class="mt-0.5 text-xs text-white/90 sm:text-sm">Program studi telah mengunggah Dokumen LED atau mengisi Tabel LKPS baru. Klik tombol di samping untuk memeriksa semua kriteria.</p>
+                        <p class="mt-0.5 text-xs text-white/90 sm:text-sm">Program studi telah mengunggah Dokumen LED atau mengisi Tabel LKPS baru. Pilih prodi di bawah untuk memeriksa.</p>
                     </div>
                 </div>
-                <a href="{{ $reviewTargetUrl }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#B34728] shadow-sm transition hover:bg-[#F7F4EC]">
+                <a
+                    href="#prodi-table"
+                    onclick="event.preventDefault(); document.getElementById('prodi-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#B34728] shadow-sm transition hover:bg-[#F7F4EC]"
+                >
                     Periksa Pengajuan →
                 </a>
             </div>
@@ -268,9 +267,14 @@
                 <p class="mt-1.5 text-xs font-medium text-[#223142]/65">Prodi progress 100%</p>
             </div>
 
-            <!-- Perlu Divalidasi -->
-            <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md
-                {{ $stats['pendingValidationCount'] > 0 ? 'ring-2 ring-amber-400/50 bg-amber-50/40' : '' }}">
+            <!-- Perlu Divalidasi (Klik untuk gulir ke Detail per program studi) -->
+            <a
+                href="#prodi-table"
+                onclick="event.preventDefault(); document.getElementById('prodi-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });"
+                class="block ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer
+                    {{ $stats['pendingValidationCount'] > 0 ? 'ring-2 ring-amber-400/50 bg-amber-50/40' : '' }}"
+                title="Klik untuk melihat daftar program studi di bawah"
+            >
                 <div class="flex items-center justify-between">
                     <p class="text-[11px] font-bold uppercase tracking-wider {{ $stats['pendingValidationCount'] > 0 ? 'text-amber-800' : 'text-[#223142]/70' }}">Perlu Divalidasi</p>
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl text-sm font-black
@@ -280,9 +284,9 @@
                 </div>
                 <p class="mt-3 text-3xl font-black tracking-tight {{ $stats['pendingValidationCount'] > 0 ? 'text-amber-900' : 'text-[#141E28]' }}">{{ $stats['pendingValidationCount'] }}</p>
                 <p class="mt-1.5 text-xs {{ $stats['pendingValidationCount'] > 0 ? 'font-semibold text-amber-800' : 'font-medium text-[#223142]/65' }}">
-                    {{ $stats['pendingValidationCount'] > 0 ? 'Menunggu pemeriksaan Perti' : 'Semua pengajuan telah divalidasi' }}
+                    {{ $stats['pendingValidationCount'] > 0 ? 'Menunggu pemeriksaan Perti ↓' : 'Semua pengajuan telah divalidasi' }}
                 </p>
-            </div>
+            </a>
         </div>
 
         <div class="mb-8 grid gap-6 lg:grid-cols-2">
@@ -290,7 +294,7 @@
             <x-chart-card title="Status kelengkapan" subtitle="Distribusi prodi Anda berdasarkan progress" canvas-id="dashPertiStatusDoughnut" height="280px" />
         </div>
 
-        <div id="prodi-table" class="mb-8 grid gap-6 lg:grid-cols-3">
+        <div id="prodi-table" class="mb-8 grid gap-6 lg:grid-cols-3 scroll-mt-6">
             <div class="lg:col-span-2 ui-card overflow-hidden">
                 <div class="ui-section-header flex items-center justify-between">
                     <h2 class="text-lg font-bold text-slate-900">Detail per program studi</h2>
@@ -524,8 +528,13 @@
                 <p class="mt-4 text-xs font-medium text-slate-500">LED: <strong class="text-slate-700">{{ $stats['ledUploaded'] ?? 0 }}/{{ $stats['ledTotal'] ?? 0 }}</strong> &middot; LKPS: <strong class="text-slate-700">{{ $stats['lkpsUploaded'] ?? 0 }}/{{ $stats['lkpsTotal'] ?? 0 }}</strong></p>
             </div>
 
-            <!-- Perlu Revisi -->
-            <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg {{ $stats['revisionCount'] > 0 ? 'ring-2 ring-rose-500/20 bg-rose-50/30' : '' }}">
+            <!-- Perlu Revisi (Klik untuk gulir ke Kriteria akreditasi) -->
+            <a
+                href="#kriteria-akreditasi"
+                onclick="event.preventDefault(); document.getElementById('kriteria-akreditasi')?.scrollIntoView({ behavior: 'smooth', block: 'start' });"
+                class="block ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-pointer {{ $stats['revisionCount'] > 0 ? 'ring-2 ring-rose-500/20 bg-rose-50/30' : '' }}"
+                title="Klik untuk melihat kriteria yang perlu revisi di bawah"
+            >
                 <div class="flex items-center justify-between">
                     <p class="text-xs font-bold uppercase tracking-wider {{ $stats['revisionCount'] > 0 ? 'text-rose-600' : 'text-slate-500' }}">Perlu Revisi</p>
                     <span class="flex h-8 w-8 items-center justify-center rounded-xl {{ $stats['revisionCount'] > 0 ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-400' }}">
@@ -536,9 +545,9 @@
                 </div>
                 <p class="mt-3 text-3xl font-extrabold tracking-tight {{ $stats['revisionCount'] > 0 ? 'text-rose-600' : 'text-slate-900' }}">{{ $stats['revisionCount'] }}</p>
                 <p class="mt-4 text-xs {{ $stats['revisionCount'] > 0 ? 'font-semibold text-rose-600' : 'font-medium text-slate-500' }}">
-                    {{ $stats['revisionCount'] > 0 ? 'LED / Tabel LKPS perlu perbaikan' : 'Tidak ada catatan revisi' }}
+                    {{ $stats['revisionCount'] > 0 ? 'LED / Tabel LKPS perlu perbaikan ↓' : 'Tidak ada catatan revisi' }}
                 </p>
-            </div>
+            </a>
 
             <!-- Belum Terpenuhi -->
             <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
@@ -559,77 +568,157 @@
             <x-chart-card title="Progress per kriteria" subtitle="Kelengkapan Dokumen LED (PPEPP) & Tabel Kinerja LKPS tiap kriteria" canvas-id="dashUnitBar" height="260px" />
         </div>
 
-        <div class="mb-4 flex items-end justify-between gap-4">
+        @php
+            $ledUnitModules = collect($stats['modules'])->filter(fn ($mod) => ((int) ($moduleProgressById->get($mod->id, [])['led_total'] ?? 0)) > 0)->values();
+            $lkpsUnitModules = collect($stats['modules'])->filter(fn ($mod) => ((int) ($moduleProgressById->get($mod->id, [])['lkps_total'] ?? 0)) > 0)->values();
+        @endphp
+
+        <div id="kriteria-akreditasi" class="mb-4 flex items-end justify-between gap-4 scroll-mt-6">
             <div>
                 <h2 class="text-lg font-bold text-slate-900">Kriteria akreditasi</h2>
-                <p class="mt-1 text-sm text-slate-600">Pilih kriteria di sidebar atau kartu di bawah untuk mengunggah Dokumen LED dan mengisi Tabel LKPS.</p>
+                <p class="mt-1 text-sm text-slate-600">Dikelompokkan berdasarkan Dokumen LED dan Tabel Kinerja LKPS agar mudah dikelola.</p>
             </div>
-            <a href="{{ route('unit.reports.pdf') }}" class="ui-btn-secondary shrink-0 text-sm">Laporan PDF</a>
+            @if (auth()->user()->effective_package !== 'Starter')
+                <a href="{{ route('unit.reports.pdf') }}" class="ui-btn-secondary shrink-0 text-sm">Laporan PDF</a>
+            @endif
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            @foreach ($stats['modules'] as $module)
-                @php
-                    $mStat = $moduleProgressById->get($module->id, []);
-                    $uploaded = (int) ($mStat['uploaded'] ?? 0);
-                    $revisionCount = (int) ($mStat['revision'] ?? 0);
-                    $approvedCount = (int) ($mStat['approved'] ?? 0);
-                    $pendingValCount = (int) ($mStat['pending_validation'] ?? 0);
-                    $ledUp = (int) ($mStat['led_uploaded'] ?? 0);
-                    $ledTot = (int) ($mStat['led_total'] ?? 0);
-                    $lkpsUp = (int) ($mStat['lkps_uploaded'] ?? 0);
-                    $lkpsTot = (int) ($mStat['lkps_total'] ?? 0);
-                    $total = (int) ($mStat['total'] ?? 0);
-                    $moduleProgress = (int) ($mStat['percent'] ?? 0);
-                    $hasRevision = $revisionCount > 0;
-                    $isAllApproved = $approvedCount === $total && $total > 0;
-                @endphp
-                <a href="{{ route('unit.submissions.module', $module) }}" class="ui-card group overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md {{ $hasRevision ? 'ring-2 ring-rose-500/30 border-rose-200 bg-rose-50/15 hover:shadow-rose-500/10' : 'hover:border-[#B34728]/40' }}">
-                    <div class="border-b px-5 py-4 {{ $hasRevision ? 'border-rose-100 bg-gradient-to-r from-rose-50 via-rose-50/60 to-white' : 'border-[#B8AE9C]/40 bg-gradient-to-r from-[#FBF9F4] to-white' }}">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs font-bold uppercase tracking-wider {{ $hasRevision ? 'text-rose-700' : 'text-[#B34728]' }}">{{ $module->shortLabel() }}</p>
-                            @if ($hasRevision)
-                                <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse"></span>
-                                    {{ $revisionCount }} Perlu Revisi
-                                </span>
-                            @elseif ($isAllApproved)
-                                <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                                    ✓ Sesuai
-                                </span>
-                            @endif
-                        </div>
-                        <h3 class="mt-1.5 line-clamp-2 text-base font-bold text-[#141E28] {{ $hasRevision ? 'group-hover:text-rose-700' : 'group-hover:text-[#B34728]' }}">{{ $module->name }}</h3>
-                    </div>
-                    <div class="px-5 py-4">
-                        <div class="flex items-center justify-between gap-3 text-sm">
-                            <span class="font-semibold text-[#223142]">{{ $uploaded }}/{{ $total }} terpenuhi</span>
-                            <span class="rounded-full px-2.5 py-0.5 text-xs font-bold {{ $hasRevision ? 'bg-rose-100 text-rose-800' : 'bg-[#F7F4EC] text-[#141E28]' }}">{{ $moduleProgress }}%</span>
-                        </div>
-                        <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#F7F4EC]">
-                            <div class="h-full rounded-full transition-all duration-500 {{ $hasRevision ? 'bg-rose-500' : ($isAllApproved ? 'bg-emerald-500' : 'bg-[#B34728]') }}" style="width: {{ $moduleProgress }}%"></div>
-                        </div>
-                        <div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-                            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-[#223142]">LED {{ $ledUp }}/{{ $ledTot }}</span>
-                            @if ($lkpsTot > 0)
-                                <span class="rounded-full bg-[#F7F4EC] px-2.5 py-0.5 font-semibold text-[#B34728]">LKPS {{ $lkpsUp }}/{{ $lkpsTot }}</span>
-                            @endif
-                            @if ($pendingValCount > 0)
-                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">{{ $pendingValCount }} menunggu validasi</span>
-                            @endif
-                        </div>
+        {{-- Bagian 1: Kriteria Akreditasi - Dokumen LED --}}
+        <div class="mb-8">
+            <div class="mb-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="rounded-md bg-[#1B2632] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">LED</span>
+                    <h3 class="text-sm font-bold text-[#141E28]">Dokumen Evaluasi Diri (LED)</h3>
+                </div>
+                <span class="text-xs font-semibold text-slate-500">{{ $stats['ledUploaded'] ?? 0 }}/{{ $stats['ledTotal'] ?? 0 }} terunggah</span>
+            </div>
 
-                        @if ($hasRevision)
-                            <div class="mt-4 flex items-center justify-between text-xs font-bold text-rose-600 group-hover:text-rose-700">
-                                <span>Perbaiki catatan revisi →</span>
-                                <span class="rounded-full bg-rose-100 px-2 py-0.5 font-extrabold text-rose-700">{{ $revisionCount }} revisi</span>
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                @foreach ($ledUnitModules as $module)
+                    @php
+                        $mStat = $moduleProgressById->get($module->id, []);
+                        $ledUp = (int) ($mStat['led_uploaded'] ?? 0);
+                        $ledTot = (int) ($mStat['led_total'] ?? 0);
+                        $ledRev = (int) ($mStat['led_revision'] ?? 0);
+                        $ledApp = (int) ($mStat['led_approved'] ?? 0);
+                        $ledPend = (int) ($mStat['led_pending_validation'] ?? 0);
+                        $ledPct = $ledTot > 0 ? (int) round(($ledUp / $ledTot) * 100) : 0;
+                        $hasLedRev = $ledRev > 0;
+                        $isAllLedApp = $ledApp === $ledTot && $ledTot > 0;
+                    @endphp
+                    <a href="{{ route('unit.submissions.module', ['module' => $module, 'tab' => 'led']) }}" class="ui-card group overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md {{ $hasLedRev ? 'ring-2 ring-rose-500/30 border-rose-200 bg-rose-50/15 hover:shadow-rose-500/10' : 'hover:border-[#1B2632]/40' }}">
+                        <div class="border-b px-5 py-4 {{ $hasLedRev ? 'border-rose-100 bg-gradient-to-r from-rose-50 via-rose-50/60 to-white' : 'border-slate-200/70 bg-gradient-to-r from-slate-50 to-white' }}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="rounded bg-[#1B2632] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">LED</span>
+                                @if ($hasLedRev)
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse"></span>
+                                        {{ $ledRev }} Perlu Revisi
+                                    </span>
+                                @elseif ($isAllLedApp)
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                        ✓ Sesuai
+                                    </span>
+                                @endif
                             </div>
-                        @else
-                            <p class="mt-4 text-sm font-semibold text-[#B34728] group-hover:text-[#96371B]">Kelola LED &amp; LKPS →</p>
-                        @endif
-                    </div>
-                </a>
-            @endforeach
+                            <h3 class="mt-2 line-clamp-2 text-base font-bold text-[#141E28] {{ $hasLedRev ? 'group-hover:text-rose-700' : 'group-hover:text-[#1B2632]' }}">{{ $module->ledLabel() }}</h3>
+                        </div>
+                        <div class="px-5 py-4">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <span class="font-semibold text-[#223142]">{{ $ledUp }}/{{ $ledTot }} dokumen</span>
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-bold {{ $hasLedRev ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-[#141E28]' }}">{{ $ledPct }}%</span>
+                            </div>
+                            <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+                                <div class="h-full rounded-full transition-all duration-500 {{ $hasLedRev ? 'bg-rose-500' : ($isAllLedApp ? 'bg-emerald-500' : 'bg-[#1B2632]') }}" style="width: {{ $ledPct }}%"></div>
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                                @if ($ledPend > 0)
+                                    <span class="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">{{ $ledPend }} menunggu validasi</span>
+                                @else
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-600">{{ $module->shortLabel() }}</span>
+                                @endif
+                            </div>
+                            @if ($hasLedRev)
+                                <div class="mt-4 flex items-center justify-between text-xs font-bold text-rose-600 group-hover:text-rose-700">
+                                    <span>Perbaiki revisi LED →</span>
+                                    <span class="rounded-full bg-rose-100 px-2 py-0.5 font-extrabold text-rose-700">{{ $ledRev }} revisi</span>
+                                </div>
+                            @else
+                                <p class="mt-4 text-sm font-semibold text-[#1B2632] group-hover:text-[#A35139]">Kelola Dokumen LED →</p>
+                            @endif
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
+        {{-- Bagian 2: Kriteria Akreditasi - Tabel Kinerja LKPS --}}
+        <div class="mb-8">
+            <div class="mb-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="rounded-md bg-[#A35139] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">LKPS</span>
+                    <h3 class="text-sm font-bold text-[#141E28]">Tabel Kinerja LKPS</h3>
+                </div>
+                <span class="text-xs font-semibold text-slate-500">{{ $stats['lkpsUploaded'] ?? 0 }}/{{ $stats['lkpsTotal'] ?? 0 }} terisi</span>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                @foreach ($lkpsUnitModules as $module)
+                    @php
+                        $mStat = $moduleProgressById->get($module->id, []);
+                        $lkpsUp = (int) ($mStat['lkps_uploaded'] ?? 0);
+                        $lkpsTot = (int) ($mStat['lkps_total'] ?? 0);
+                        $lkpsRev = (int) ($mStat['lkps_revision'] ?? 0);
+                        $lkpsApp = (int) ($mStat['lkps_approved'] ?? 0);
+                        $lkpsPend = (int) ($mStat['lkps_pending_validation'] ?? 0);
+                        $lkpsPct = $lkpsTot > 0 ? (int) round(($lkpsUp / $lkpsTot) * 100) : 0;
+                        $hasLkpsRev = $lkpsRev > 0;
+                        $isAllLkpsApp = $lkpsApp === $lkpsTot && $lkpsTot > 0;
+                    @endphp
+                    <a href="{{ route('unit.submissions.module', ['module' => $module, 'tab' => 'lkps']) }}" class="ui-card group overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md {{ $hasLkpsRev ? 'ring-2 ring-rose-500/30 border-rose-200 bg-rose-50/15 hover:shadow-rose-500/10' : 'hover:border-[#B34728]/40' }}">
+                        <div class="border-b px-5 py-4 {{ $hasLkpsRev ? 'border-rose-100 bg-gradient-to-r from-rose-50 via-rose-50/60 to-white' : 'border-[#B8AE9C]/40 bg-gradient-to-r from-[#FBF9F4] to-white' }}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="rounded bg-[#A35139] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">LKPS</span>
+                                @if ($hasLkpsRev)
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse"></span>
+                                        {{ $lkpsRev }} Perlu Revisi
+                                    </span>
+                                @elseif ($isAllLkpsApp)
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                        ✓ Sesuai
+                                    </span>
+                                @endif
+                            </div>
+                            <h3 class="mt-2 line-clamp-2 text-base font-bold text-[#141E28] {{ $hasLkpsRev ? 'group-hover:text-rose-700' : 'group-hover:text-[#B34728]' }}">{{ $module->name }}</h3>
+                        </div>
+                        <div class="px-5 py-4">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <span class="font-semibold text-[#223142]">{{ $lkpsUp }}/{{ $lkpsTot }} tabel</span>
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-bold {{ $hasLkpsRev ? 'bg-rose-100 text-rose-800' : 'bg-[#F7F4EC] text-[#141E28]' }}">{{ $lkpsPct }}%</span>
+                            </div>
+                            <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#F7F4EC]">
+                                <div class="h-full rounded-full transition-all duration-500 {{ $hasLkpsRev ? 'bg-rose-500' : ($isAllLkpsApp ? 'bg-emerald-500' : 'bg-[#B34728]') }}" style="width: {{ $lkpsPct }}%"></div>
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                                @if ($lkpsPend > 0)
+                                    <span class="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">{{ $lkpsPend }} menunggu validasi</span>
+                                @else
+                                    <span class="rounded-full bg-[#F7F4EC] px-2.5 py-0.5 font-medium text-[#A35139]">{{ $module->shortLabel() }}</span>
+                                @endif
+                            </div>
+                            @if ($hasLkpsRev)
+                                <div class="mt-4 flex items-center justify-between text-xs font-bold text-rose-600 group-hover:text-rose-700">
+                                    <span>Perbaiki revisi LKPS →</span>
+                                    <span class="rounded-full bg-rose-100 px-2 py-0.5 font-extrabold text-rose-700">{{ $lkpsRev }} revisi</span>
+                                </div>
+                            @else
+                                <p class="mt-4 text-sm font-semibold text-[#B34728] group-hover:text-[#96371B]">Isi Tabel LKPS →</p>
+                            @endif
+                        </div>
+                    </a>
+                @endforeach
+            </div>
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
