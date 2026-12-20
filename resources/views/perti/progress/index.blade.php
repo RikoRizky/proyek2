@@ -77,8 +77,13 @@
             <p class="mt-4 text-xs font-medium text-slate-500">LED {{ $progress['led_uploaded'] ?? 0 }}/{{ $progress['led_total'] ?? 0 }} &middot; LKPS {{ $progress['lkps_uploaded'] ?? 0 }}/{{ $progress['lkps_total'] ?? 0 }}</p>
         </div>
 
-        <!-- Perlu Divalidasi -->
-        <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg {{ $hasPending ? 'ring-2 ring-amber-500/40 bg-amber-50/40' : '' }}">
+        <!-- Perlu Divalidasi (Klik untuk gulir ke Detail per kriteria) -->
+        <a
+            href="#detail-per-kriteria"
+            onclick="event.preventDefault(); document.getElementById('detail-per-kriteria')?.scrollIntoView({ behavior: 'smooth', block: 'start' });"
+            class="block ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-pointer {{ $hasPending ? 'ring-2 ring-amber-500/40 bg-amber-50/40' : '' }}"
+            title="Klik untuk melihat detail per kriteria di bawah"
+        >
             <div class="flex items-center justify-between">
                 <p class="text-xs font-bold uppercase tracking-wider {{ $hasPending ? 'text-amber-800 font-extrabold' : 'text-slate-500' }}">Perlu Divalidasi</p>
                 <span class="flex h-8 w-8 items-center justify-center rounded-xl {{ $hasPending ? 'bg-amber-100 text-amber-700 animate-pulse font-black' : 'bg-slate-100 text-slate-400' }}">
@@ -87,9 +92,9 @@
             </div>
             <p class="mt-3 text-3xl font-extrabold tracking-tight {{ $hasPending ? 'text-amber-900' : 'text-slate-900' }}">{{ $progress['pending_validation'] }}</p>
             <p class="mt-4 text-xs {{ $hasPending ? 'font-bold text-amber-800' : 'font-medium text-slate-500' }}">
-                {{ $hasPending ? 'LED / LKPS menunggu pemeriksaan' : 'Tidak ada antrean validasi' }}
+                {{ $hasPending ? 'LED / LKPS menunggu pemeriksaan ↓' : 'Tidak ada antrean validasi' }}
             </p>
-        </div>
+        </a>
 
         <!-- Belum Terpenuhi -->
         <div class="ui-card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
@@ -111,102 +116,228 @@
         <x-chart-card title="Ringkasan keseluruhan" subtitle="Persyaratan terpenuhi vs belum" canvas-id="pertiOverallDoughnut" height="280px" />
     </div>
 
-    <div class="ui-card overflow-hidden">
-        <div class="ui-section-header flex items-center justify-between">
-            <h2 class="text-lg font-bold text-slate-900">Detail per kriteria</h2>
-            <span class="text-xs font-semibold text-slate-500">{{ $prodi->name }}</span>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="ui-table">
-                <thead>
-                    <tr>
-                        <th>Kriteria</th>
-                        <th>Terpenuhi</th>
-                        <th>Progress</th>
-                        <th>Status Validasi</th>
-                        <th class="text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($modules as $module)
-                        @php
-                            $pendingVal = $module['pending_validation'] ?? 0;
-                            $revisionVal = $module['revision'] ?? 0;
-                            $approvedVal = $module['approved'] ?? 0;
-                            $uploadedVal = $module['uploaded'] ?? 0;
-                        @endphp
-                        <tr class="{{ $pendingVal > 0 ? 'bg-amber-50/30' : ($revisionVal > 0 ? 'bg-rose-50/20' : '') }}">
-                            <td>
-                                <div class="flex items-center gap-2">
-                                    <p class="font-semibold text-slate-900">{{ $module['short_label'] }}</p>
-                                    @if ($pendingVal > 0)
-                                        <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100/90 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                            {{ $pendingVal }} Perlu Validasi
-                                        </span>
-                                    @elseif ($revisionVal > 0)
-                                        <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100/90 px-2 py-0.5 text-[11px] font-extrabold text-rose-700">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
-                                            {{ $revisionVal }} Perlu Revisi
-                                        </span>
-                                    @endif
-                                </div>
-                                <p class="text-xs text-slate-500">{{ $module['name'] }}</p>
-                            </td>
-                            <td class="tabular-nums">
-                                <span class="font-semibold text-slate-800">{{ $module['uploaded'] }}/{{ $module['total'] }}</span>
-                                <span class="block text-xs text-slate-400">LED {{ $module['led_uploaded'] ?? 0 }}/{{ $module['led_total'] ?? 0 }}@if(($module['lkps_total'] ?? 0) > 0) &middot; LKPS {{ $module['lkps_uploaded'] ?? 0 }}/{{ $module['lkps_total'] ?? 0 }}@endif</span>
-                            </td>
-                            <td class="min-w-[10rem]">
-                                <div class="flex items-center gap-2">
-                                    <div class="h-2 flex-1 rounded-full bg-slate-100">
-                                        <div class="h-full rounded-full {{ $pendingVal > 0 ? 'bg-amber-500' : ($revisionVal > 0 ? 'bg-rose-500' : 'bg-emerald-500') }}" style="width: {{ $module['percent'] }}%"></div>
-                                    </div>
-                                    <span class="text-sm font-bold tabular-nums">{{ $module['percent'] }}%</span>
-                                </div>
-                            </td>
-                            <td>
-                                @if ($pendingVal > 0)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                        {{ $pendingVal }} pending
-                                    </span>
-                                @elseif ($revisionVal > 0)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-extrabold text-rose-700">
-                                        <svg class="h-3 w-3 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
-                                        {{ $revisionVal }} Perlu Revisi
-                                    </span>
-                                @elseif ($uploadedVal > 0 && $approvedVal === $uploadedVal)
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                                        ✓ Valid
-                                    </span>
-                                @elseif ($uploadedVal > 0)
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                                        {{ $uploadedVal }}/{{ $module['total'] }} Terunggah
-                                    </span>
-                                @else
-                                    <span class="text-xs text-slate-400">-</span>
-                                @endif
-                            </td>
-                            <td class="text-right">
-                                @if ($pendingVal > 0)
-                                    <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id']]) }}" class="text-xs font-extrabold text-amber-700 hover:text-amber-800 underline">
-                                        Validasi sekarang →
-                                    </a>
-                                @elseif ($revisionVal > 0)
-                                    <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id']]) }}" class="text-xs font-extrabold text-rose-600 hover:text-rose-700 underline">
-                                        Lihat Revisi →
-                                    </a>
-                                @else
-                                    <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id']]) }}" class="text-xs font-semibold text-[#B34728] hover:text-[#96371B]">
-                                        Lihat detail →
-                                    </a>
-                                @endif
-                            </td>
+    @php
+        $ledModules = collect($modules)->filter(fn ($m) => ($m['led_total'] ?? 0) > 0)->values();
+        $lkpsModules = collect($modules)->filter(fn ($m) => ($m['lkps_total'] ?? 0) > 0)->values();
+    @endphp
+
+    <div id="detail-per-kriteria" class="space-y-6 scroll-mt-6">
+        {{-- Bagian 1: Detail Kriteria Dokumen LED --}}
+        <div class="ui-card overflow-hidden" style="border-top: 3px solid #1B2632;">
+            <div class="ui-section-header flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="rounded-md bg-[#1B2632] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">LED</span>
+                    <h2 class="text-base font-bold text-slate-900 sm:text-lg">Detail per Kriteria — Dokumen LED</h2>
+                </div>
+                <span class="text-xs font-semibold text-slate-500">{{ $progress['led_uploaded'] ?? 0 }}/{{ $progress['led_total'] ?? 0 }} terunggah</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th>Kriteria LED</th>
+                            <th>Terpenuhi</th>
+                            <th>Progress</th>
+                            <th>Status Validasi</th>
+                            <th class="text-right">Aksi</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse ($ledModules as $module)
+                            @php
+                                $ledPending = $module['led_pending_validation'] ?? 0;
+                                $ledRev = $module['led_revision'] ?? 0;
+                                $ledApp = $module['led_approved'] ?? 0;
+                                $ledUp = $module['led_uploaded'] ?? 0;
+                                $ledTot = $module['led_total'] ?? 0;
+                                $ledPct = $ledTot > 0 ? (int) round(($ledUp / $ledTot) * 100) : 0;
+                            @endphp
+                            <tr class="{{ $ledPending > 0 ? 'bg-amber-50/30' : ($ledRev > 0 ? 'bg-rose-50/20' : '') }}">
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <p class="font-semibold text-slate-900">{{ $module['led_label'] ?? $module['short_label'] }}</p>
+                                        @if ($ledPending > 0)
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100/90 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                                {{ $ledPending }} Perlu Validasi
+                                            </span>
+                                        @elseif ($ledRev > 0)
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100/90 px-2 py-0.5 text-[11px] font-extrabold text-rose-700">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                                                {{ $ledRev }} Perlu Revisi
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="text-xs text-slate-500">{{ $module['name'] }}</p>
+                                </td>
+                                <td class="tabular-nums">
+                                    <span class="font-semibold text-slate-800">{{ $ledUp }}/{{ $ledTot }}</span>
+                                    <span class="block text-xs text-slate-400">Dokumen LED</span>
+                                </td>
+                                <td class="min-w-[10rem]">
+                                    <div class="flex items-center gap-2">
+                                        <div class="h-2 flex-1 rounded-full bg-slate-100">
+                                            <div class="h-full rounded-full {{ $ledPending > 0 ? 'bg-amber-500' : ($ledRev > 0 ? 'bg-rose-500' : 'bg-emerald-500') }}" style="width: {{ $ledPct }}%"></div>
+                                        </div>
+                                        <span class="text-sm font-bold tabular-nums">{{ $ledPct }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if ($ledPending > 0)
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                            {{ $ledPending }} pending
+                                        </span>
+                                    @elseif ($ledRev > 0)
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-extrabold text-rose-700">
+                                            <svg class="h-3 w-3 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+                                            {{ $ledRev }} Perlu Revisi
+                                        </span>
+                                    @elseif ($ledUp > 0 && $ledApp === $ledUp)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                            ✓ Valid
+                                        </span>
+                                    @elseif ($ledUp > 0)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                                            {{ $ledUp }}/{{ $ledTot }} Terunggah
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="text-right">
+                                    @if ($ledPending > 0)
+                                        <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id'], 'tab' => 'led']) }}" class="text-xs font-extrabold text-amber-700 hover:text-amber-800 underline">
+                                            Validasi LED →
+                                        </a>
+                                    @elseif ($ledRev > 0)
+                                        <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id'], 'tab' => 'led']) }}" class="text-xs font-extrabold text-rose-600 hover:text-rose-700 underline">
+                                            Lihat Revisi LED →
+                                        </a>
+                                    @else
+                                        <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id'], 'tab' => 'led']) }}" class="text-xs font-semibold text-[#B34728] hover:text-[#96371B]">
+                                            Lihat LED →
+                                        </a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-6 text-center text-xs text-slate-400">Tidak ada kriteria Dokumen LED.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Bagian 2: Detail Kriteria Tabel Kinerja LKPS --}}
+        <div class="ui-card overflow-hidden" style="border-top: 3px solid #A35139;">
+            <div class="ui-section-header flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="rounded-md bg-[#A35139] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">LKPS</span>
+                    <h2 class="text-base font-bold text-slate-900 sm:text-lg">Detail per Kriteria — Tabel Kinerja LKPS</h2>
+                </div>
+                <span class="text-xs font-semibold text-slate-500">{{ $progress['lkps_uploaded'] ?? 0 }}/{{ $progress['lkps_total'] ?? 0 }} terisi</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th>Kriteria LKPS</th>
+                            <th>Terisi</th>
+                            <th>Progress</th>
+                            <th>Status Validasi</th>
+                            <th class="text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($lkpsModules as $module)
+                            @php
+                                $lkpsPending = $module['lkps_pending_validation'] ?? 0;
+                                $lkpsRev = $module['lkps_revision'] ?? 0;
+                                $lkpsApp = $module['lkps_approved'] ?? 0;
+                                $lkpsUp = $module['lkps_uploaded'] ?? 0;
+                                $lkpsTot = $module['lkps_total'] ?? 0;
+                                $lkpsPct = $lkpsTot > 0 ? (int) round(($lkpsUp / $lkpsTot) * 100) : 0;
+                            @endphp
+                            <tr class="{{ $lkpsPending > 0 ? 'bg-amber-50/30' : ($lkpsRev > 0 ? 'bg-rose-50/20' : '') }}">
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <p class="font-semibold text-slate-900">{{ $module['name'] }}</p>
+                                        @if ($lkpsPending > 0)
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100/90 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                                {{ $lkpsPending }} Perlu Validasi
+                                            </span>
+                                        @elseif ($lkpsRev > 0)
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100/90 px-2 py-0.5 text-[11px] font-extrabold text-rose-700">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                                                {{ $lkpsRev }} Perlu Revisi
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="text-xs text-slate-500">Tabel Kinerja LKPS</p>
+                                </td>
+                                <td class="tabular-nums">
+                                    <span class="font-semibold text-slate-800">{{ $lkpsUp }}/{{ $lkpsTot }}</span>
+                                    <span class="block text-xs text-slate-400">Tabel LKPS</span>
+                                </td>
+                                <td class="min-w-[10rem]">
+                                    <div class="flex items-center gap-2">
+                                        <div class="h-2 flex-1 rounded-full bg-slate-100">
+                                            <div class="h-full rounded-full {{ $lkpsPending > 0 ? 'bg-amber-500' : ($lkpsRev > 0 ? 'bg-rose-500' : 'bg-emerald-500') }}" style="width: {{ $lkpsPct }}%"></div>
+                                        </div>
+                                        <span class="text-sm font-bold tabular-nums">{{ $lkpsPct }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if ($lkpsPending > 0)
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                            {{ $lkpsPending }} pending
+                                        </span>
+                                    @elseif ($lkpsRev > 0)
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-extrabold text-rose-700">
+                                            <svg class="h-3 w-3 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+                                            {{ $lkpsRev }} Perlu Revisi
+                                        </span>
+                                    @elseif ($lkpsUp > 0 && $lkpsApp === $lkpsUp)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                            ✓ Valid
+                                        </span>
+                                    @elseif ($lkpsUp > 0)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                                            {{ $lkpsUp }}/{{ $lkpsTot }} Terisi
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="text-right">
+                                    @if ($lkpsPending > 0)
+                                        <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id'], 'tab' => 'lkps']) }}" class="text-xs font-extrabold text-amber-700 hover:text-amber-800 underline">
+                                            Validasi LKPS →
+                                        </a>
+                                    @elseif ($lkpsRev > 0)
+                                        <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id'], 'tab' => 'lkps']) }}" class="text-xs font-extrabold text-rose-600 hover:text-rose-700 underline">
+                                            Lihat Revisi LKPS →
+                                        </a>
+                                    @else
+                                        <a href="{{ route('perti.prodis.modul', [$prodi->id, $module['module_id'], 'tab' => 'lkps']) }}" class="text-xs font-semibold text-[#B34728] hover:text-[#96371B]">
+                                            Lihat LKPS →
+                                        </a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-6 text-center text-xs text-slate-400">Tidak ada kriteria Tabel Kinerja LKPS.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

@@ -77,9 +77,13 @@ class UploadProgress
 
             $ledTotal = 0;
             $ledUploaded = 0;
+            $ledApproved = 0;
+            $ledRevision = 0;
             $ledPendingVal = 0;
             $lkpsTotal = 0;
             $lkpsUploaded = 0;
+            $lkpsApproved = 0;
+            $lkpsRevision = 0;
             $lkpsPendingVal = 0;
 
             foreach ($module->requirements as $requirement) {
@@ -114,8 +118,18 @@ class UploadProgress
 
                     if ($lkps->status === 'approved') {
                         $approved++;
+                        if ($isTableReq) {
+                            $lkpsApproved++;
+                        } else {
+                            $ledApproved++;
+                        }
                     } elseif ($lkps->status === 'revision') {
                         $revision++;
+                        if ($isTableReq) {
+                            $lkpsRevision++;
+                        } else {
+                            $ledRevision++;
+                        }
                     } else {
                         $pendingValidation++;
                         if ($isTableReq) {
@@ -134,8 +148,18 @@ class UploadProgress
 
                     if ($sub->status === SubmissionStatus::Approved) {
                         $approved++;
+                        if ($isTableReq) {
+                            $lkpsApproved++;
+                        } else {
+                            $ledApproved++;
+                        }
                     } elseif ($sub->status === SubmissionStatus::Revision) {
                         $revision++;
+                        if ($isTableReq) {
+                            $lkpsRevision++;
+                        } else {
+                            $ledRevision++;
+                        }
                     } else {
                         $pendingValidation++;
                         if ($isTableReq) {
@@ -151,17 +175,22 @@ class UploadProgress
             $approvedPercent = $total > 0 ? (int) round(($approved / $total) * 100) : 0;
 
             return [
-                'module_id'          => $module->id,
-                'name'               => $module->name,
-                'short_label'        => $module->shortLabel(),
-                'uploaded'           => $uploaded,
-                'approved'           => $approved,
-                'revision'           => $revision,
-                'pending_validation' => $pendingValidation,
+                'module_id'               => $module->id,
+                'name'                    => $module->name,
+                'led_label'               => $module->ledLabel(),
+                'short_label'             => $module->shortLabel(),
+                'uploaded'                => $uploaded,
+                'approved'                => $approved,
+                'revision'                => $revision,
+                'pending_validation'      => $pendingValidation,
                 'led_uploaded'            => $ledUploaded,
+                'led_approved'            => $ledApproved,
+                'led_revision'            => $ledRevision,
                 'led_total'               => $ledTotal,
                 'led_pending_validation'  => $ledPendingVal,
                 'lkps_uploaded'           => $lkpsUploaded,
+                'lkps_approved'           => $lkpsApproved,
+                'lkps_revision'           => $lkpsRevision,
                 'lkps_total'              => $lkpsTotal,
                 'lkps_pending_validation' => $lkpsPendingVal,
                 'total'              => $total,

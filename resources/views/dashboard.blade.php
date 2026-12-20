@@ -201,6 +201,11 @@
         </div>
 
         @if (($stats['pendingValidationCount'] ?? 0) > 0)
+            @php
+                $firstPendingUnit = collect($units ?? [])->first(fn ($u) => ($u['pending_validation'] ?? 0) > 0) ?? collect($units ?? [])->first();
+                $firstPendingProdiId = $firstPendingUnit ? ($firstPendingUnit['prodi_id'] ?? $firstPendingUnit['id'] ?? null) : null;
+                $reviewTargetUrl = $firstPendingProdiId ? route('perti.prodis.progress', $firstPendingProdiId) : '#prodi-table';
+            @endphp
             <div class="mb-6 flex flex-col gap-4 rounded-2xl border border-[#F59E0B]/40 bg-gradient-to-r from-[#B34728] via-[#C6562E] to-[#D97706] p-5 text-white shadow-md shadow-[#B34728]/20 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-4">
                     <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-md">
@@ -210,10 +215,10 @@
                     </div>
                     <div>
                         <h2 class="text-base font-bold sm:text-lg">{{ $stats['pendingValidationCount'] }} Pengajuan Menunggu Validasi Anda</h2>
-                        <p class="mt-0.5 text-xs text-white/90 sm:text-sm">Program studi telah mengunggah Dokumen LED atau mengisi Tabel LKPS baru. Pilih prodi di bawah untuk memeriksa.</p>
+                        <p class="mt-0.5 text-xs text-white/90 sm:text-sm">Program studi telah mengunggah Dokumen LED atau mengisi Tabel LKPS baru. Klik tombol di samping untuk memeriksa semua kriteria.</p>
                     </div>
                 </div>
-                <a href="#prodi-table" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#B34728] shadow-sm transition hover:bg-[#F7F4EC]">
+                <a href="{{ $reviewTargetUrl }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#B34728] shadow-sm transition hover:bg-[#F7F4EC]">
                     Periksa Pengajuan →
                 </a>
             </div>

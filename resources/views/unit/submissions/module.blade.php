@@ -25,47 +25,42 @@
             class="flex flex-wrap items-end justify-between gap-4"
         >
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#B34728]">Unit Kerja · Program Studi</p>
+                <div class="inline-flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-[0.18em] text-[#B34728]">Unit Kerja · Program Studi</span>
+                    <span class="rounded-md bg-[#1B2632] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        {{ $initialTab === 'lkps' ? 'Tabel LKPS' : 'Dokumen LED' }}
+                    </span>
+                </div>
                 <h1
-                    class="mt-1 text-2xl font-bold tracking-tight text-[#141E28]"
+                    class="mt-1.5 text-2xl font-extrabold tracking-tight text-[#141E28]"
                     data-module-title
                     data-led-title="{{ $module->ledLabel() }}"
                     data-lkps-title="{{ $module->name }}"
                     x-text="activeTab === 'lkps' ? $el.dataset.lkpsTitle : $el.dataset.ledTitle"
                 >{{ $initialTab === 'lkps' ? $module->name : $module->ledLabel() }}</h1>
                 @if ($module->description)
-                    <p class="mt-1 max-w-3xl text-sm text-[#223142]/75">{{ $module->description }}</p>
+                    <p class="mt-1 max-w-3xl text-sm text-[#223142]/80">{{ $module->description }}</p>
                 @endif
             </div>
-            <div class="rounded-2xl border border-[#B8AE9C]/60 bg-[#FBF9F4] px-4 py-2.5 text-right shadow-xs">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-[#B34728]">Progress Tab Aktif</p>
-                <p class="mt-0.5 text-2xl font-extrabold tabular-nums text-[#141E28]">{{ $uploadedCount }}/{{ $totalCount }} <span class="text-xs font-semibold text-[#223142]/70">({{ $progressPercent }}%)</span></p>
+            <div class="min-w-[190px] rounded-xl border border-slate-200 bg-white px-4 py-3 text-right shadow-sm" style="border-top: 3px solid #A35139;">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    {{ $initialTab === 'lkps' ? 'Progress Tabel LKPS' : 'Progress Dokumen LED' }}
+                </p>
+                <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#141E28]">{{ $uploadedCount }}/{{ $totalCount }} <span class="text-xs font-semibold text-slate-500">({{ $progressPercent }}%)</span></p>
+                <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div class="h-full rounded-full transition-all duration-300" style="width: {{ $progressPercent }}%; background-color: #A35139;"></div>
+                </div>
             </div>
         </div>
     </x-slot>
 
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#223142]/80 hover:text-[#B34728] transition">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#A35139]/40 hover:text-[#A35139] transition">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
             Kembali ke Ringkasan
         </a>
-
-        @if ($hasDoc && $hasTable)
-            <div class="inline-flex items-center gap-1 rounded-xl border border-[#B8AE9C]/60 bg-white p-1 shadow-xs">
-                <a href="{{ route('unit.submissions.module', ['module' => $module, 'tab' => 'led']) }}"
-                   class="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition {{ $initialTab !== 'lkps' ? 'bg-[#141E28] text-white shadow-xs' : 'text-[#223142] hover:bg-[#F7F4EC]' }}">
-                    <span>Dokumen LED</span>
-                    <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $initialTab !== 'lkps' ? 'bg-white/15 text-white' : 'bg-[#F7F4EC] text-[#141E28]' }}">{{ $docUploadedCount }}/{{ $docReqs->count() }}</span>
-                </a>
-                <a href="{{ route('unit.submissions.module', ['module' => $module, 'tab' => 'lkps']) }}"
-                   class="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition {{ $initialTab === 'lkps' ? 'bg-[#141E28] text-white shadow-xs' : 'text-[#223142] hover:bg-[#F7F4EC]' }}">
-                    <span>Tabel LKPS</span>
-                    <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $initialTab === 'lkps' ? 'bg-white/15 text-white' : 'bg-[#F7F4EC] text-[#141E28]' }}">{{ $tableUploadedCount }}/{{ $tableReqs->count() }}</span>
-                </a>
-            </div>
-        @endif
     </div>
 
     @if (session('upload_partial_failure'))

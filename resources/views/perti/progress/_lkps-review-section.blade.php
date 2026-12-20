@@ -124,14 +124,29 @@
 
                     {{-- Tombol Validasi Tunggal di Kanan (identik dengan Dokumen LED PPEPP) --}}
                     @if ($hasData)
+                        @php
+                            $lkpsBtnClass = $isApproved
+                                ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                : ($isRevision
+                                    ? 'border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                    : 'bg-[#B34728] text-white hover:bg-[#96371B]');
+                        @endphp
                         <div class="flex items-center gap-2 self-start lg:self-center shrink-0">
                             <button
                                 type="button"
                                 onclick="openPertiValidateTableModal('{{ $tableCode }}', '{{ addslashes($req->title) }}', '{{ $lkps->status }}', '{{ addslashes($lkps->validation_notes ?? '') }}')"
-                                class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition {{ $isApproved ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'bg-violet-600 text-white hover:bg-violet-700' }}"
+                                class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition {{ $lkpsBtnClass }}"
                             >
-                                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
-                                <span>{{ $isApproved ? 'Ubah Validasi' : 'Validasi Tabel' }}</span>
+                                @if ($isRevision)
+                                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
+                                    <span>Status: Revisi · Ubah</span>
+                                @elseif ($isApproved)
+                                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                                    <span>Ubah Validasi</span>
+                                @else
+                                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                                    <span>Validasi Tabel</span>
+                                @endif
                             </button>
                         </div>
                     @endif

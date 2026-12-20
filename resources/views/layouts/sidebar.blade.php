@@ -232,9 +232,9 @@
                     @php
                         $isThisProdi = ($activeProdiId !== null && (string)$activeProdiId === (string)$pertiProdi->id);
                     @endphp
-                    <div x-data="{ prodiOpen: {{ $isThisProdi ? 'true' : 'false' }} }">
+                    <div x-data="{ prodiOpen: (function(){ const k='sb_perti_prodi_{{ $pertiProdi->id }}'; const init={{ $isThisProdi ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
                         <button type="button"
-                                @click="prodiOpen = !prodiOpen"
+                                @click="prodiOpen = !prodiOpen; try{localStorage.setItem('sb_perti_prodi_{{ $pertiProdi->id }}', prodiOpen ? '1' : '0');}catch(e){}"
                                 class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition
                                     {{ $isThisProdi ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -252,16 +252,16 @@
                                 Overview semua kriteria
                             </a>
 
-                            <div x-data="{ ledOpen: {{ $isThisProdi && $pertiLedMenuActive ? 'true' : 'false' }} }">
-                                <button type="button" @click="ledOpen = !ledOpen" :aria-expanded="ledOpen.toString()"
+                            <div x-data="{ ledOpen: (function(){ const k='sb_perti_led_{{ $pertiProdi->id }}'; const init={{ $isThisProdi && $pertiLedMenuActive ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                                <button type="button" @click="ledOpen = !ledOpen; try{localStorage.setItem('sb_perti_led_{{ $pertiProdi->id }}', ledOpen ? '1' : '0');}catch(e){}" :aria-expanded="ledOpen.toString()"
                                         class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold transition {{ $isThisProdi && $pertiLedMenuActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                                     <span class="flex-1 text-left">LED</span>
                                     <svg class="h-3.5 w-3.5 transition-transform" :class="ledOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
                                 </button>
 
                                 <div x-show="ledOpen" x-cloak class="ml-2 space-y-0.5 border-l border-white/10 pl-2">
-                                    <div x-data="{ chapterOpen: {{ $isThisProdi && $pertiIntroModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }} }">
-                                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                                    <div x-data="{ chapterOpen: (function(){ const k='sb_perti_bab1_{{ $pertiProdi->id }}'; const init={{ $isThisProdi && $pertiIntroModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                                        <button type="button" @click="chapterOpen = !chapterOpen; try{localStorage.setItem('sb_perti_bab1_{{ $pertiProdi->id }}', chapterOpen ? '1' : '0');}catch(e){}" :aria-expanded="chapterOpen.toString()"
                                                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
                                             <span class="flex-1">BAB I <span class="font-medium text-slate-400">· Pendahuluan</span></span>
                                             <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
@@ -289,8 +289,8 @@
                                         </div>
                                     </div>
 
-                                    <div x-data="{ chapterOpen: {{ $isThisProdi && $pertiReportModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }} }">
-                                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                                    <div x-data="{ chapterOpen: (function(){ const k='sb_perti_bab2_{{ $pertiProdi->id }}'; const init={{ $isThisProdi && $pertiReportModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                                        <button type="button" @click="chapterOpen = !chapterOpen; try{localStorage.setItem('sb_perti_bab2_{{ $pertiProdi->id }}', chapterOpen ? '1' : '0');}catch(e){}" :aria-expanded="chapterOpen.toString()"
                                                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
                                             <span class="flex-1">BAB II <span class="font-medium text-slate-400">· Laporan Evaluasi Diri</span></span>
                                             <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
@@ -316,8 +316,8 @@
                                                 @endif
                                             @endforeach
 
-                                            <div x-data="{ criteriaOpen: {{ $isThisProdi && $pertiCriterionModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }} }">
-                                                <button type="button" @click="criteriaOpen = !criteriaOpen" :aria-expanded="criteriaOpen.toString()"
+                                            <div x-data="{ criteriaOpen: (function(){ const k='sb_perti_kriteria_{{ $pertiProdi->id }}'; const init={{ $isThisProdi && $pertiCriterionModules->contains(fn ($module) => (string) $module->id === (string) $currentPertiModuleId) && $pertiLedMenuActive ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                                                <button type="button" @click="criteriaOpen = !criteriaOpen; try{localStorage.setItem('sb_perti_kriteria_{{ $pertiProdi->id }}', criteriaOpen ? '1' : '0');}catch(e){}" :aria-expanded="criteriaOpen.toString()"
                                                         class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white">
                                                     <span class="flex-1">C. Kriteria</span>
                                                     <svg class="h-3.5 w-3.5 transition-transform" :class="criteriaOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
@@ -369,8 +369,8 @@
                                 </div>
                             </div>
 
-                            <div x-data="{ lkpsOpen: {{ $isThisProdi && $pertiLkpsMenuActive ? 'true' : 'false' }} }">
-                                <button type="button" @click="lkpsOpen = !lkpsOpen" :aria-expanded="lkpsOpen.toString()"
+                            <div x-data="{ lkpsOpen: (function(){ const k='sb_perti_lkps_{{ $pertiProdi->id }}'; const init={{ $isThisProdi && $pertiLkpsMenuActive ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                                <button type="button" @click="lkpsOpen = !lkpsOpen; try{localStorage.setItem('sb_perti_lkps_{{ $pertiProdi->id }}', lkpsOpen ? '1' : '0');}catch(e){}" :aria-expanded="lkpsOpen.toString()"
                                         class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold transition {{ $isThisProdi && $pertiLkpsMenuActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                                     <span class="flex-1 text-left">LKPS</span>
                                     <svg class="h-3.5 w-3.5 transition-transform" :class="lkpsOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
@@ -427,9 +427,9 @@
                 Arsip &amp; Dokumen Tambahan
             </a>
 
-            <div x-data="{ ledOpen: {{ $ledMenuActive ? 'true' : 'false' }} }">
+            <div x-data="{ ledOpen: (function(){ const k='sb_unit_led'; const init={{ $ledMenuActive ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
                 <button type="button"
-                        @click="ledOpen = !ledOpen"
+                        @click="ledOpen = !ledOpen; try{localStorage.setItem('sb_unit_led', ledOpen ? '1' : '0');}catch(e){}"
                         :aria-expanded="ledOpen.toString()"
                         class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $ledMenuActive ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75v-2.25M7.5 7.5h9M7.5 10.5h5.25M7.5 4.5v9"/></svg>
@@ -438,8 +438,8 @@
                 </button>
 
                 <div x-show="ledOpen" x-cloak class="mt-1 space-y-1 pl-2">
-                    <div x-data="{ chapterOpen: {{ $introModules->contains(fn ($module) => $currentLedModule?->is($module)) ? 'true' : 'false' }} }">
-                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                    <div x-data="{ chapterOpen: (function(){ const k='sb_unit_bab1'; const init={{ $introModules->contains(fn ($module) => $currentLedModule?->is($module)) ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                        <button type="button" @click="chapterOpen = !chapterOpen; try{localStorage.setItem('sb_unit_bab1', chapterOpen ? '1' : '0');}catch(e){}" :aria-expanded="chapterOpen.toString()"
                                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
                             <span class="flex-1">BAB I <span class="font-medium text-slate-400">· Pendahuluan</span></span>
                             <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
@@ -470,8 +470,8 @@
                         </div>
                     </div>
 
-                    <div x-data="{ chapterOpen: {{ $reportModules->contains(fn ($module) => $currentLedModule?->is($module)) ? 'true' : 'false' }} }">
-                        <button type="button" @click="chapterOpen = !chapterOpen" :aria-expanded="chapterOpen.toString()"
+                    <div x-data="{ chapterOpen: (function(){ const k='sb_unit_bab2'; const init={{ $reportModules->contains(fn ($module) => $currentLedModule?->is($module)) ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                        <button type="button" @click="chapterOpen = !chapterOpen; try{localStorage.setItem('sb_unit_bab2', chapterOpen ? '1' : '0');}catch(e){}" :aria-expanded="chapterOpen.toString()"
                                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-300 transition hover:bg-white/5 hover:text-white">
                             <span class="flex-1">BAB II <span class="font-medium text-slate-400">· Laporan Evaluasi Diri</span></span>
                             <svg class="h-3.5 w-3.5 transition-transform" :class="chapterOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
@@ -500,8 +500,8 @@
                                 @endif
                             @endforeach
 
-                            <div x-data="{ criteriaOpen: {{ $criterionModules->contains(fn ($module) => $currentLedModule?->is($module) && request()->query('tab') !== 'lkps') ? 'true' : 'false' }} }">
-                                <button type="button" @click="criteriaOpen = !criteriaOpen" :aria-expanded="criteriaOpen.toString()"
+                            <div x-data="{ criteriaOpen: (function(){ const k='sb_unit_kriteria'; const init={{ $criterionModules->contains(fn ($module) => $currentLedModule?->is($module) && request()->query('tab') !== 'lkps') ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
+                                <button type="button" @click="criteriaOpen = !criteriaOpen; try{localStorage.setItem('sb_unit_kriteria', criteriaOpen ? '1' : '0');}catch(e){}" :aria-expanded="criteriaOpen.toString()"
                                         class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white">
                                     <span class="flex-1">C. Kriteria</span>
                                     <svg class="h-3.5 w-3.5 transition-transform" :class="criteriaOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
@@ -560,9 +560,9 @@
                 </div>
             </div>
 
-            <div x-data="{ lkpsOpen: {{ $lkpsMenuActive ? 'true' : 'false' }} }">
+            <div x-data="{ lkpsOpen: (function(){ const k='sb_unit_lkps'; const init={{ $lkpsMenuActive ? 'true' : 'false' }}; if(init){ try{localStorage.setItem(k,'1');}catch(e){} return true; } try{return localStorage.getItem(k)==='1';}catch(e){return false;} })() }">
                 <button type="button"
-                        @click="lkpsOpen = !lkpsOpen"
+                        @click="lkpsOpen = !lkpsOpen; try{localStorage.setItem('sb_unit_lkps', lkpsOpen ? '1' : '0');}catch(e){}"
                         class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $lkpsMenuActive ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <svg class="h-5 w-5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0116.5 7.605"/></svg>
                     <span class="flex-1 text-left">LKPS</span>
