@@ -2,9 +2,10 @@
     @php
         $modules = $progress['modules'];
         $moduleLabels = collect($modules)->pluck('short_label')->values()->all();
-        $modulePercents = collect($modules)->pluck('percent')->values()->all();
-        $moduleUploaded = collect($modules)->pluck('uploaded')->values()->all();
-        $moduleTotals = collect($modules)->pluck('total')->values()->all();
+        $moduleLedPercents = collect($modules)->map(fn ($m) => ($m['led_total'] ?? 0) > 0 ? round((($m['led_uploaded'] ?? 0) / $m['led_total']) * 100) : 0)->values()->all();
+        $moduleLkpsPercents = collect($modules)->map(fn ($m) => ($m['lkps_total'] ?? 0) > 0 ? round((($m['lkps_uploaded'] ?? 0) / $m['lkps_total']) * 100) : 0)->values()->all();
+        $moduleLedCounts = collect($modules)->map(fn ($m) => ($m['led_uploaded'] ?? 0) . '/' . ($m['led_total'] ?? 0) . ' Dokumen LED')->values()->all();
+        $moduleLkpsCounts = collect($modules)->map(fn ($m) => ($m['lkps_total'] ?? 0) > 0 ? (($m['lkps_uploaded'] ?? 0) . '/' . $m['lkps_total'] . ' Tabel LKPS') : 'Tidak ada tabel LKPS')->values()->all();
     @endphp
 
     <x-slot name="header">
@@ -112,8 +113,8 @@
     </div>
 
     <div class="mb-8 grid gap-6 lg:grid-cols-2">
-        <x-chart-card title="Progress per kriteria" subtitle="Persentase kelengkapan Dokumen LED & Tabel LKPS {{ $prodi->name }}" canvas-id="pertiModulesBar" />
-        <x-chart-card title="Ringkasan keseluruhan" subtitle="Persyaratan terpenuhi vs belum" canvas-id="pertiOverallDoughnut" height="280px" />
+        <x-chart-card title="Progress LED vs LKPS per kriteria" subtitle="Perbandingan kelengkapan Dokumen LED dan Tabel LKPS {{ $prodi->name }}" canvas-id="pertiModulesBar" />
+        <x-chart-card title="Ringkasan keseluruhan" subtitle="LED terunggah, LKPS terisi, dan persyaratan belum terpenuhi" canvas-id="pertiOverallDoughnut" height="280px" />
     </div>
 
     @php
@@ -345,30 +346,39 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const labels = @json($moduleLabels);
-            const percents = @json($modulePercents);
-            const uploaded = @json($moduleUploaded);
-            const totals = @json($moduleTotals);
+            const ledPercents = @json($moduleLedPercents);
+            const lkpsPercents = @json($moduleLkpsPercents);
+            const ledCounts = @json($moduleLedCounts);
+            const lkpsCounts = @json($moduleLkpsCounts);
             const overall = @json($progress);
 
             new Chart(document.getElementById('pertiModulesBar'), {
                 type: 'bar',
                 data: {
                     labels,
-                    datasets: [{
-                        label: 'Progress (%)',
-                        data: percents,
-                        backgroundColor: percents.map(p => p >= 100 ? '#10b981' : p > 0 ? '#223142' : '#D5CCBC'),
-                        borderRadius: 8,
-                    }],
+                    datasets: [
+                        {
+                            label: 'Dokumen LED (%)',
+                            data: ledPercents,
+                            backgroundColor: '#1B2632',
+                            borderRadius: 6,
+                        },
+                        {
+                            label: 'Tabel LKPS (%)',
+                            data: lkpsPercents,
+                            backgroundColor: '#A35139',
+                            borderRadius: 6,
+                        },
+                    ],
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false },
+                        legend: { position: 'bottom' },
                         tooltip: {
                             callbacks: {
-                                afterLabel: (ctx) => uploaded[ctx.dataIndex] + '/' + totals[ctx.dataIndex] + ' persyaratan terpenuhi',
+                                afterLabel: (ctx) => ctx.datasetIndex === 0 ? ledCounts[ctx.dataIndex] : lkpsCounts[ctx.dataIndex],
                             },
                         },
                     },
@@ -381,10 +391,14 @@
             new Chart(document.getElementById('pertiOverallDoughnut'), {
                 type: 'doughnut',
                 data: {
-                    labels: ['Terunggah', 'Belum'],
+                    labels: ['LED Terunggah', 'LKPS Terisi', 'Belum Terpenuhi'],
                     datasets: [{
-                        data: [overall.uploaded, overall.total - overall.uploaded],
-                        backgroundColor: ['#10b981', '#EBE5D8'],
+                        data: [
+                            overall.led_uploaded || 0,
+                            overall.lkps_uploaded || 0,
+                            Math.max(0, (overall.total || 0) - (overall.uploaded || 0))
+                        ],
+                        backgroundColor: ['#1B2632', '#A35139', '#EBE5D8'],
                         borderWidth: 0,
                     }],
                 },

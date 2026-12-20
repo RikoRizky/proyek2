@@ -117,7 +117,7 @@
         </a>
     </div>
 
-    <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-5 text-sm">
+    <nav id="siladata-sidebar-nav" class="flex-1 space-y-6 overflow-y-auto px-3 py-5 text-sm">
         
         {{-- SECTION: UTAMA --}}
         <div class="space-y-1">
@@ -617,4 +617,37 @@
         </div>
     </div>
 </aside>
+<script>
+    (function () {
+        const key = 'siladata_sidebar_scroll';
+        const restore = () => {
+            const nav = document.getElementById('siladata-sidebar-nav');
+            if (!nav) return;
+            try {
+                const saved = parseInt(sessionStorage.getItem(key) || '0', 10);
+                if (saved > 0) nav.scrollTop = saved;
+            } catch (e) {}
+        };
+        document.addEventListener('DOMContentLoaded', () => {
+            const nav = document.getElementById('siladata-sidebar-nav');
+            if (!nav) return;
+            restore();
+            requestAnimationFrame(() => {
+                restore();
+                setTimeout(restore, 60);
+            });
+            nav.addEventListener('scroll', () => {
+                try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (e) {}
+            }, { passive: true });
+            nav.querySelectorAll('a').forEach((link) => {
+                link.addEventListener('click', () => {
+                    try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (e) {}
+                });
+            });
+            window.addEventListener('pagehide', () => {
+                try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (e) {}
+            });
+        });
+    })();
+</script>
 

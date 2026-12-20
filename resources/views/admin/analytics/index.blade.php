@@ -3,7 +3,14 @@
     $summary = $progress['summary'];
     $pertiGrouped = collect($units)->groupBy('university_name');
     $pertiLabels = $pertiGrouped->keys()->all();
-    $pertiPercents = $pertiGrouped->map(fn ($group) => round($group->avg('percent'), 1))->values()->all();
+    $pertiLedPercents = $pertiGrouped->map(function ($group) {
+        $tot = $group->sum('led_total');
+        return $tot > 0 ? round(($group->sum('led_uploaded') / $tot) * 100, 1) : 0;
+    })->values()->all();
+    $pertiLkpsPercents = $pertiGrouped->map(function ($group) {
+        $tot = $group->sum('lkps_total');
+        return $tot > 0 ? round(($group->sum('lkps_uploaded') / $tot) * 100, 1) : 0;
+    })->values()->all();
 @endphp
 
 <x-app-layout>
@@ -75,7 +82,7 @@
     </div>
 
     <div class="mb-8 grid gap-6 lg:grid-cols-2">
-        <x-chart-card title="Perbandingan progress perguruan tinggi" subtitle="Diurutkan berdasarkan rata-rata kelengkapan perguruan tinggi" canvas-id="adminUnitsBar" />
+        <x-chart-card title="Perbandingan progress LED vs LKPS perguruan tinggi" subtitle="Rata-rata kelengkapan Dokumen LED dan Tabel LKPS per perguruan tinggi" canvas-id="adminUnitsBar" />
         <x-chart-card title="Status kelengkapan" subtitle="Lengkap vs berjalan vs belum mulai" canvas-id="adminStatusPie" height="280px" />
     </div>
 
@@ -141,25 +148,34 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const labels = @json($pertiLabels);
-            const percents = @json($pertiPercents);
+            const ledPercents = @json($pertiLedPercents);
+            const lkpsPercents = @json($pertiLkpsPercents);
             const summary = @json($summary);
 
             new Chart(document.getElementById('adminUnitsBar'), {
                 type: 'bar',
                 data: {
                     labels,
-                    datasets: [{
-                        label: 'Progress (%)',
-                        data: percents,
-                        backgroundColor: 'rgba(139,92,246,0.85)',
-                        borderRadius: 8,
-                    }],
+                    datasets: [
+                        {
+                            label: 'Dokumen LED (%)',
+                            data: ledPercents,
+                            backgroundColor: '#1B2632',
+                            borderRadius: 6,
+                        },
+                        {
+                            label: 'Tabel LKPS (%)',
+                            data: lkpsPercents,
+                            backgroundColor: '#A35139',
+                            borderRadius: 6,
+                        },
+                    ],
                 },
                 options: {
                     indexAxis: labels.length > 4 ? 'y' : 'x',
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
+                    plugins: { legend: { position: 'bottom' } },
                     scales: {
                         x: { beginAtZero: true, max: labels.length > 4 ? 100 : undefined, ticks: labels.length > 4 ? { callback: v => v + '%' } : {} },
                         y: { beginAtZero: true, max: labels.length > 4 ? undefined : 100, ticks: labels.length > 4 ? {} : { callback: v => v + '%' } },
@@ -173,7 +189,7 @@
                     labels: ['Lengkap', 'Berjalan', 'Belum mulai'],
                     datasets: [{
                         data: [summary.complete_count, summary.in_progress_count, summary.empty_count],
-                        backgroundColor: ['#10b981', '#8b5cf6', '#cbd5e1'],
+                        backgroundColor: ['#10b981', '#A35139', '#D5CCBC'],
                         borderWidth: 0,
                     }],
                 },

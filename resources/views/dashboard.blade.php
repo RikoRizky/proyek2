@@ -17,7 +17,14 @@
             $summary = $progress['summary'];
             $pertiGrouped = collect($progress['units'])->groupBy('university_name');
             $pertiLabels = $pertiGrouped->keys()->all();
-            $pertiPercents = $pertiGrouped->map(fn ($group) => round($group->avg('percent'), 1))->values()->all();
+            $pertiLedPercents = $pertiGrouped->map(function ($group) {
+                $tot = $group->sum('led_total');
+                return $tot > 0 ? round(($group->sum('led_uploaded') / $tot) * 100, 1) : 0;
+            })->values()->all();
+            $pertiLkpsPercents = $pertiGrouped->map(function ($group) {
+                $tot = $group->sum('lkps_total');
+                return $tot > 0 ? round(($group->sum('lkps_uploaded') / $tot) * 100, 1) : 0;
+            })->values()->all();
         @endphp
 
         {{-- Welcome Banner Admin --}}
@@ -150,17 +157,25 @@
                     type: 'bar',
                     data: {
                         labels: @json($pertiLabels),
-                        datasets: [{
-                            label: 'Progress (%)',
-                            data: @json($pertiPercents),
-                            backgroundColor: '#B34728',
-                            borderRadius: 8,
-                        }],
+                        datasets: [
+                            {
+                                label: 'Dokumen LED (%)',
+                                data: @json($pertiLedPercents),
+                                backgroundColor: '#1B2632',
+                                borderRadius: 6,
+                            },
+                            {
+                                label: 'Tabel LKPS (%)',
+                                data: @json($pertiLkpsPercents),
+                                backgroundColor: '#A35139',
+                                borderRadius: 6,
+                            },
+                        ],
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
+                        plugins: { legend: { position: 'bottom' } },
                         scales: {
                             y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } },
                         },
@@ -173,8 +188,10 @@
             $summary = $progress['summary'];
             $units = $progress['units'];
             $unitLabels = collect($units)->pluck('name')->values()->all();
-            $unitPercents = collect($units)->pluck('percent')->values()->all();
-            $unitUploaded = collect($units)->pluck('uploaded')->values()->all();
+            $unitLedPercents = collect($units)->map(fn ($u) => ($u['led_total'] ?? 0) > 0 ? round((($u['led_uploaded'] ?? 0) / $u['led_total']) * 100, 1) : 0)->values()->all();
+            $unitLkpsPercents = collect($units)->map(fn ($u) => ($u['lkps_total'] ?? 0) > 0 ? round((($u['lkps_uploaded'] ?? 0) / $u['lkps_total']) * 100, 1) : 0)->values()->all();
+            $unitLedCounts = collect($units)->map(fn ($u) => ($u['led_uploaded'] ?? 0) . '/' . ($u['led_total'] ?? 0) . ' Dokumen LED')->values()->all();
+            $unitLkpsCounts = collect($units)->map(fn ($u) => ($u['lkps_uploaded'] ?? 0) . '/' . ($u['lkps_total'] ?? 0) . ' Tabel LKPS')->values()->all();
         @endphp
 
         {{-- Welcome Banner Perti --}}
@@ -401,31 +418,41 @@
         <script>
             document.addEventListener('DOMContentLoaded', () => {
                 const labels = @json($unitLabels);
-                const percents = @json($unitPercents);
-                const uploaded = @json($unitUploaded);
+                const ledPercents = @json($unitLedPercents);
+                const lkpsPercents = @json($unitLkpsPercents);
+                const ledCounts = @json($unitLedCounts);
+                const lkpsCounts = @json($unitLkpsCounts);
                 const summary = @json($summary);
 
                 new Chart(document.getElementById('dashPertiBar'), {
                     type: 'bar',
                     data: {
                         labels,
-                        datasets: [{
-                            label: 'Progress (%)',
-                            data: percents,
-                            backgroundColor: percents.map(p => p >= 100 ? '#10b981' : p > 0 ? '#223142' : '#D5CCBC'),
-                            borderRadius: 8,
-                        }],
+                        datasets: [
+                            {
+                                label: 'Dokumen LED (%)',
+                                data: ledPercents,
+                                backgroundColor: '#1B2632',
+                                borderRadius: 6,
+                            },
+                            {
+                                label: 'Tabel LKPS (%)',
+                                data: lkpsPercents,
+                                backgroundColor: '#A35139',
+                                borderRadius: 6,
+                            },
+                        ],
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: { display: false },
+                            legend: { position: 'bottom' },
                             tooltip: {
                                 callbacks: {
                                     afterLabel: (ctx) => {
                                         const i = ctx.dataIndex;
-                                        return uploaded[i] + ' persyaratan terpenuhi (LED & LKPS)';
+                                        return ctx.datasetIndex === 0 ? ledCounts[i] : lkpsCounts[i];
                                     },
                                 },
                             },
@@ -460,8 +487,14 @@
         @php
             $uploadedTotal = $stats['uploadedCount'] ?? ($stats['totalRequirements'] - $stats['notUploadedCount']);
             $moduleProgressById = collect($progress['modules'] ?? [])->keyBy('module_id');
-            $moduleLabels = collect($progress['modules'] ?? [])->pluck('short_label')->values()->all();
-            $modulePercents = collect($progress['modules'] ?? [])->pluck('percent')->values()->all();
+            $ledChartModules = collect($progress['modules'] ?? [])->filter(fn ($m) => ($m['led_total'] ?? 0) > 0)->values();
+            $lkpsChartModules = collect($progress['modules'] ?? [])->filter(fn ($m) => ($m['lkps_total'] ?? 0) > 0)->values();
+            $unitLedLabels = $ledChartModules->pluck('short_label')->values()->all();
+            $unitLedPercents = $ledChartModules->map(fn ($m) => ($m['led_total'] ?? 0) > 0 ? round((($m['led_uploaded'] ?? 0) / $m['led_total']) * 100) : 0)->values()->all();
+            $unitLedCounts = $ledChartModules->map(fn ($m) => ($m['led_uploaded'] ?? 0) . '/' . ($m['led_total'] ?? 0) . ' Dokumen LED')->values()->all();
+            $unitLkpsLabels = $lkpsChartModules->pluck('short_label')->values()->all();
+            $unitLkpsPercents = $lkpsChartModules->map(fn ($m) => ($m['lkps_total'] ?? 0) > 0 ? round((($m['lkps_uploaded'] ?? 0) / $m['lkps_total']) * 100) : 0)->values()->all();
+            $unitLkpsCounts = $lkpsChartModules->map(fn ($m) => ($m['lkps_uploaded'] ?? 0) . '/' . ($m['lkps_total'] ?? 0) . ' Tabel LKPS')->values()->all();
         @endphp
 
         {{-- Welcome Banner Prodi --}}
@@ -564,8 +597,9 @@
             </div>
         </div>
 
-        <div class="mb-8">
-            <x-chart-card title="Progress per kriteria" subtitle="Kelengkapan Dokumen LED (PPEPP) & Tabel Kinerja LKPS tiap kriteria" canvas-id="dashUnitBar" height="260px" />
+        <div class="mb-8 grid gap-6 lg:grid-cols-2">
+            <x-chart-card title="Progress Dokumen LED per kriteria" subtitle="Persentase kelengkapan Dokumen Evaluasi Diri (LED)" canvas-id="dashUnitLedBar" height="260px" />
+            <x-chart-card title="Progress Tabel LKPS per kriteria" subtitle="Persentase pengisian Tabel Kinerja LKPS" canvas-id="dashUnitLkpsBar" height="260px" />
         </div>
 
         @php
@@ -724,21 +758,59 @@
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
         <script>
             document.addEventListener('DOMContentLoaded', () => {
-                new Chart(document.getElementById('dashUnitBar'), {
+                const ledCounts = @json($unitLedCounts);
+                const lkpsCounts = @json($unitLkpsCounts);
+
+                new Chart(document.getElementById('dashUnitLedBar'), {
                     type: 'bar',
                     data: {
-                        labels: @json($moduleLabels),
+                        labels: @json($unitLedLabels),
                         datasets: [{
-                            label: 'Progress (%)',
-                            data: @json($modulePercents),
-                            backgroundColor: '#B34728',
-                            borderRadius: 8,
+                            label: 'Dokumen LED (%)',
+                            data: @json($unitLedPercents),
+                            backgroundColor: '#1B2632',
+                            borderRadius: 6,
                         }],
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    afterLabel: (ctx) => ledCounts[ctx.dataIndex] || '',
+                                },
+                            },
+                        },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } },
+                        },
+                    },
+                });
+
+                new Chart(document.getElementById('dashUnitLkpsBar'), {
+                    type: 'bar',
+                    data: {
+                        labels: @json($unitLkpsLabels),
+                        datasets: [{
+                            label: 'Tabel LKPS (%)',
+                            data: @json($unitLkpsPercents),
+                            backgroundColor: '#A35139',
+                            borderRadius: 6,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    afterLabel: (ctx) => lkpsCounts[ctx.dataIndex] || '',
+                                },
+                            },
+                        },
                         scales: {
                             y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } },
                         },
