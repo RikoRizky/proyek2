@@ -479,7 +479,7 @@
                 <div class="mt-12 border-t border-[#223142] pt-8">
                     <div class="flex flex-col items-center justify-between gap-3 text-center md:flex-row">
                         <p class="text-sm text-[#D5CCBC]">
-                            © {{ date('Y') }} SILADATA. Seluruh hak cipta dilindungi.
+                            © {{ date('Y') }} SILADATA. Hak Cipta D4TI ULBI.
                         </p>
                         <p class="text-xs text-[#D5CCBC]/70">
                             Sistem Layanan Dokumen Akreditasi · LAM Infokom
