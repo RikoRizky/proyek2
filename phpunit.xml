@@ -16,6 +16,9 @@
         <include>
             <directory>app</directory>
         </include>
+        <exclude>
+            <file>app/Console/Commands/RunSiladataBenchmark.php</file>
+        </exclude>
     </source>
     <php>
         <ini name="memory_limit" value="512M"/>

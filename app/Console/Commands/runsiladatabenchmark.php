@@ -28,6 +28,8 @@ use Illuminate\Support\Str;
  * Run with Mock Resend SMTP active on 127.0.0.1:2525:
  *   php artisan siladata:benchmark --quick      (smoke test, ~2-3 min)
  *   php artisan siladata:benchmark              (full paper dataset, ~10-15 min)
+ *
+ * @codeCoverageIgnore
  */
 class RunSiladataBenchmark extends Command
 {
