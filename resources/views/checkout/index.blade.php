@@ -66,7 +66,7 @@
                         </div>
                     @endif
 
-                    <form action="{{ route('checkout.process') }}" method="POST" class="mt-8 space-y-6">
+                    <form action="{{ route('checkout.process') }}" method="POST" class="mt-8 space-y-6" onsubmit="const btn=this.querySelector('button[type=submit]');if(btn){if(btn.dataset.submitted==='1')return false;btn.dataset.submitted='1';btn.disabled=true;btn.classList.add('opacity-70','cursor-wait');btn.textContent='Memproses...';}">
                         @csrf
                         <input type="hidden" name="package" value="{{ $package }}">
 

@@ -63,7 +63,7 @@
                     </div>
 
                     <div class="mt-8">
-                        <form action="{{ route('upgrade.process') }}" method="POST">
+                        <form action="{{ route('upgrade.process') }}" method="POST" onsubmit="const btn=this.querySelector('button[type=submit]');if(btn){if(btn.dataset.submitted==='1')return false;btn.dataset.submitted='1';btn.disabled=true;btn.classList.add('opacity-70','cursor-wait');btn.textContent='Memproses...';}">
                             @csrf
                             <input type="hidden" name="package" value="{{ $package['name'] }}">
                             

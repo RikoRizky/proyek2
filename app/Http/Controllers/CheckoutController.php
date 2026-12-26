@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 
 class CheckoutController extends Controller implements HasMiddleware
 {
@@ -48,6 +48,33 @@ class CheckoutController extends Controller implements HasMiddleware
 
         if (!array_key_exists($package, $prices)) {
             return redirect()->route('harga')->with('error', 'Paket tidak valid.');
+        }
+
+        // Cegah bayar 2x: jika email sudah punya transaksi lunas yang belum diaktivasi
+        $unregisteredSuccess = \App\Models\Transaction::where('customer_email', $request->customer_email)
+            ->whereNull('user_id')
+            ->where('status', 'success')
+            ->where('is_registered', false)
+            ->latest()
+            ->first();
+
+        if ($unregisteredSuccess) {
+            return redirect()
+                ->route('register-perti.form', $unregisteredSuccess->registration_token)
+                ->with('status', 'Pembayaran Anda untuk email ini sudah lunas. Silakan selesaikan aktivasi akun.');
+        }
+
+        // Cegah spam klik / sinyal lambat: pakai ulang transaksi pending yang masih berlaku (2 jam)
+        $existingPending = \App\Models\Transaction::where('customer_email', $request->customer_email)
+            ->where('package_name', $package)
+            ->where('user_id', \Illuminate\Support\Facades\Auth::id())
+            ->where('status', 'pending')
+            ->where('created_at', '>=', now()->subHours(2))
+            ->latest()
+            ->first();
+
+        if ($existingPending) {
+            return redirect()->route('checkout.payment', $existingPending->order_id);
         }
 
         $orderId = 'TRX-' . time() . '-' . uniqid();
@@ -140,28 +167,41 @@ class CheckoutController extends Controller implements HasMiddleware
                 $trxStatus = $status->transaction_status;
                 
                 if ($trxStatus == 'settlement' || ($trxStatus == 'capture' && $status->fraud_status != 'challenge')) {
-                    $transaction->update(['status' => 'success']);
-                    
-                    try {
-                        \Illuminate\Support\Facades\Mail::to($transaction->customer_email)->send(new \App\Mail\PaymentSuccessMail($transaction));
-                    } catch (\Exception $e) {
-                        \Illuminate\Support\Facades\Log::error('Failed to send payment success email: ' . $e->getMessage());
-                    }
+                    $becameSuccess = DB::transaction(function () use ($transaction) {
+                        $locked = \App\Models\Transaction::whereKey($transaction->id)->lockForUpdate()->first();
+                        if (! $locked || $locked->status === 'success') {
+                            return false;
+                        }
 
-                    // Jika perpanjangan akun
-                    if ($transaction->user_id) {
-                        $user = \App\Models\User::find($transaction->user_id);
-                        if ($user) {
-                            $currentValidUntil = $user->package_valid_until;
-                            $newValidUntil = now()->addYears($transaction->duration_years ?? 1);
-                            if ($currentValidUntil && $currentValidUntil->isFuture()) {
-                                $newValidUntil = $currentValidUntil->addYears($transaction->duration_years ?? 1);
+                        $locked->update(['status' => 'success']);
+
+                        // Jika perpanjangan akun
+                        if ($locked->user_id) {
+                            $user = \App\Models\User::whereKey($locked->user_id)->lockForUpdate()->first();
+                            if ($user) {
+                                $currentValidUntil = $user->package_valid_until;
+                                $newValidUntil = now()->addYears($locked->duration_years ?? 1);
+                                if ($currentValidUntil && $currentValidUntil->isFuture()) {
+                                    $newValidUntil = $currentValidUntil->addYears($locked->duration_years ?? 1);
+                                }
+                                $user->update([
+                                    'active_package' => $locked->package_name,
+                                    'package_valid_until' => $newValidUntil,
+                                ]);
+                                $locked->update(['is_registered' => true]);
                             }
-                            $user->update([
-                                'active_package' => $transaction->package_name,
-                                'package_valid_until' => $newValidUntil,
-                            ]);
-                            $transaction->update(['is_registered' => true]);
+                        }
+
+                        return true;
+                    });
+
+                    $transaction->refresh();
+
+                    if ($becameSuccess) {
+                        try {
+                            \Illuminate\Support\Facades\Mail::to($transaction->customer_email)->send(new \App\Mail\PaymentSuccessMail($transaction));
+                        } catch (\Exception $e) {
+                            \Illuminate\Support\Facades\Log::error('Failed to send payment success email: ' . $e->getMessage());
                         }
                     }
                 } elseif ($trxStatus == 'deny' || $trxStatus == 'cancel' || $trxStatus == 'expire') {
@@ -254,6 +294,19 @@ class CheckoutController extends Controller implements HasMiddleware
         }
 
         $amount = $baseAmount * $years;
+
+        // Cegah spam klik / sinyal lambat: pakai ulang transaksi upgrade pending yang masih berlaku (2 jam)
+        $existingPending = \App\Models\Transaction::where('user_id', $user->id)
+            ->where('package_name', $packageName)
+            ->where('duration_years', $years)
+            ->where('status', 'pending')
+            ->where('created_at', '>=', now()->subHours(2))
+            ->latest()
+            ->first();
+
+        if ($existingPending) {
+            return redirect()->route('checkout.payment', $existingPending->order_id);
+        }
 
         // Create transaction in database explicitly linked to logged in user
         $transaction = \App\Models\Transaction::create([

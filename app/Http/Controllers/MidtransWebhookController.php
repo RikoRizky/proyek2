@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MidtransWebhookController extends Controller
 {
     public function handle(Request $request)
     {
-        \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
+        $serverKey = env('MIDTRANS_SERVER_KEY');
+        \Midtrans\Config::$serverKey = $serverKey;
         \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
 
         try {
@@ -21,6 +23,13 @@ class MidtransWebhookController extends Controller
             $order_id = $notification->order_id;
             $fraud = $notification->fraud_status;
 
+            if (isset($notification->signature_key, $notification->status_code, $notification->gross_amount)) {
+                $expectedSignature = hash('sha512', $order_id . $notification->status_code . $notification->gross_amount . $serverKey);
+                if (! hash_equals($expectedSignature, (string) $notification->signature_key)) {
+                    return response()->json(['message' => 'Invalid signature'], 403);
+                }
+            }
+
             $trx = \App\Models\Transaction::where('order_id', $order_id)->first();
             if (!$trx) {
                 return response()->json(['message' => 'Transaction not found'], 404);
@@ -31,27 +40,11 @@ class MidtransWebhookController extends Controller
                     if ($fraud == 'challenge') {
                         $trx->update(['status' => 'pending']);
                     } else {
-                        if ($trx->status !== 'success') {
-                            $trx->update(['status' => 'success']);
-                            $this->processSubscription($trx);
-                            try {
-                                \Illuminate\Support\Facades\Mail::to($trx->customer_email)->send(new \App\Mail\PaymentSuccessMail($trx));
-                            } catch (\Exception $e) {
-                                \Illuminate\Support\Facades\Log::error('Failed to send payment success email via webhook: ' . $e->getMessage());
-                            }
-                        }
+                        $this->markTransactionSuccess($trx);
                     }
                 }
             } else if ($transaction == 'settlement') {
-                if ($trx->status !== 'success') {
-                    $trx->update(['status' => 'success']);
-                    $this->processSubscription($trx);
-                    try {
-                        \Illuminate\Support\Facades\Mail::to($trx->customer_email)->send(new \App\Mail\PaymentSuccessMail($trx));
-                    } catch (\Exception $e) {
-                        \Illuminate\Support\Facades\Log::error('Failed to send payment success email via webhook: ' . $e->getMessage());
-                    }
-                }
+                $this->markTransactionSuccess($trx);
             } else if ($transaction == 'pending') {
                 $trx->update(['status' => 'pending']);
             } else if ($transaction == 'deny') {
@@ -65,6 +58,30 @@ class MidtransWebhookController extends Controller
             return response()->json(['message' => 'OK']);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    private function markTransactionSuccess(\App\Models\Transaction $trx): void
+    {
+        $becameSuccess = DB::transaction(function () use ($trx) {
+            $locked = \App\Models\Transaction::whereKey($trx->id)->lockForUpdate()->first();
+            if (! $locked || $locked->status === 'success') {
+                return false;
+            }
+
+            $locked->update(['status' => 'success']);
+            $this->processSubscription($locked);
+
+            return true;
+        });
+
+        if ($becameSuccess) {
+            $trx->refresh();
+            try {
+                \Illuminate\Support\Facades\Mail::to($trx->customer_email)->send(new \App\Mail\PaymentSuccessMail($trx));
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Failed to send payment success email via webhook: ' . $e->getMessage());
+            }
         }
     }
 

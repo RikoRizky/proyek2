@@ -1010,4 +1010,119 @@ class FinalCoveragePolishTest extends TestCase
             ])
             ->assertRedirect();
     }
+
+    public function test_progressive_login_lockout_and_payment_double_charge_protection(): void
+    {
+        // 1. Progressive login lockout: 5 failures -> 5m (300s), then after 5m -> 15m (900s), then login resets strikes
+        $user = User::factory()->create(['email' => 'prog-lock@example.com']);
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'wrong'])
+                ->assertSessionHasErrors('email');
+        }
+        $this->post('/login', ['email' => $user->email, 'password' => 'wrong'])
+            ->assertSessionHasErrors('email');
+        $this->assertGreaterThan(60, \Illuminate\Support\Facades\RateLimiter::availableIn('login-email:' . $user->email));
+
+        // Travel 6 minutes so first 5-minute window expires, then fail 5 more times -> escalates to 15 minutes
+        $this->travel(6)->minutes();
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'wrong'])
+                ->assertSessionHasErrors('email');
+        }
+        $this->assertGreaterThan(300, \Illuminate\Support\Facades\RateLimiter::availableIn('login-email:' . $user->email));
+
+        // Travel 16 minutes and login with valid password -> resets strikes & limiters
+        $this->travel(16)->minutes();
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('dashboard', absolute: false));
+        $this->assertFalse(\Illuminate\Support\Facades\Cache::has('login-strikes:' . $user->email));
+        auth()->logout();
+
+        // 2. Checkout anti-double-charge: double submit reuses pending order_id
+        app()->instance('midtrans.snap_token_resolver', fn () => 'snap-reuse');
+        $this->post(route('checkout.process'), [
+            'package' => 'Pro',
+            'customer_name' => 'Kampus A',
+            'customer_email' => 'kampus-a@example.com',
+        ])->assertRedirect();
+
+        $firstOrder = \App\Models\Transaction::where('customer_email', 'kampus-a@example.com')->first();
+        $this->assertNotNull($firstOrder);
+
+        $this->post(route('checkout.process'), [
+            'package' => 'Pro',
+            'customer_name' => 'Kampus A',
+            'customer_email' => 'kampus-a@example.com',
+        ])->assertRedirect(route('checkout.payment', $firstOrder->order_id));
+
+        $this->assertSame(1, \App\Models\Transaction::where('customer_email', 'kampus-a@example.com')->count());
+
+        // 3. Already-paid unregistered email redirects straight to Perti registration
+        $firstOrder->update(['status' => 'success', 'is_registered' => false]);
+        $this->post(route('checkout.process'), [
+            'package' => 'Pro',
+            'customer_name' => 'Kampus A',
+            'customer_email' => 'kampus-a@example.com',
+        ])->assertRedirect(route('register-perti.form', $firstOrder->registration_token));
+
+        // 4. Upgrade anti-double-charge: double submit reuses pending upgrade order_id
+        $perti = User::factory()->create(['role' => UserRole::Perti, 'active_package' => 'Starter']);
+        $this->actingAs($perti)
+            ->post(route('upgrade.process'), ['package' => 'Pro', 'years' => 2])
+            ->assertRedirect();
+        $upgradeOrder = \App\Models\Transaction::where('user_id', $perti->id)->latest()->first();
+
+        $this->actingAs($perti)
+            ->post(route('upgrade.process'), ['package' => 'Pro', 'years' => 2])
+            ->assertRedirect(route('checkout.payment', $upgradeOrder->order_id));
+
+        $this->assertSame(1, \App\Models\Transaction::where('user_id', $perti->id)->where('status', 'pending')->count());
+
+        // 5. Webhook signature_key validation: invalid -> 403, valid -> 200
+        app()->instance('midtrans.notification', (object) [
+            'transaction_status' => 'settlement',
+            'payment_type' => 'bank_transfer',
+            'order_id' => $upgradeOrder->order_id,
+            'fraud_status' => null,
+            'status_code' => '200',
+            'gross_amount' => '7000000.00',
+            'signature_key' => 'invalid-sig',
+        ]);
+        $this->postJson('/midtrans/webhook')->assertStatus(403);
+
+        $validSig = hash('sha512', $upgradeOrder->order_id . '200' . '7000000.00' . env('MIDTRANS_SERVER_KEY'));
+        app()->instance('midtrans.notification', (object) [
+            'transaction_status' => 'settlement',
+            'payment_type' => 'bank_transfer',
+            'order_id' => $upgradeOrder->order_id,
+            'fraud_status' => null,
+            'status_code' => '200',
+            'gross_amount' => '7000000.00',
+            'signature_key' => $validSig,
+        ]);
+        Mail::fake();
+        $this->postJson('/midtrans/webhook')->assertOk();
+        $this->assertSame('success', $upgradeOrder->fresh()->status);
+
+        // 6. Webhook idempotent replay (already success -> markTransactionSuccess returns false)
+        $this->postJson('/midtrans/webhook')->assertOk();
+
+        // 7. CheckoutController::finish() concurrent webhook race condition (status becomes success during status_resolver call)
+        $raceOrder = \App\Models\Transaction::create([
+            'order_id' => 'TRX-RACE-' . uniqid(),
+            'customer_name' => 'Race Test',
+            'customer_email' => 'race@example.com',
+            'package_name' => 'Pro',
+            'amount' => 3500000,
+            'duration_years' => 1,
+            'status' => 'pending',
+            'registration_token' => 'tok-race-' . uniqid(),
+        ]);
+        app()->instance('midtrans.status_resolver', function () use ($raceOrder) {
+            $raceOrder->update(['status' => 'success']);
+
+            return (object) ['transaction_status' => 'settlement', 'fraud_status' => 'accept'];
+        });
+        $this->get(route('checkout.finish', ['order_id' => $raceOrder->order_id]))->assertOk();
+    }
 }
