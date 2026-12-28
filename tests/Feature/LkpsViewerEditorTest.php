@@ -70,7 +70,7 @@ class LkpsViewerEditorTest extends TestCase
         $response->assertSee('Simpan & Ajukan Data Tabel');
         $response->assertSee('Format Standar');
         $response->assertSee('Gabung Kolom');
-        $response->assertSee('+ Baris Total');
+        $response->assertSee('+ Baris Jumlah');
         $response->assertSee('function lkpsTableEditor', false);
         $response->assertSee('TABLE_SCHEMAS', false);
     }

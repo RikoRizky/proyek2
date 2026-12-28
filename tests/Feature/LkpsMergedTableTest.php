@@ -333,4 +333,47 @@ class LkpsMergedTableTest extends TestCase
 
         @unlink($tempPath);
     }
+
+    public function test_excel_import_excludes_yellow_cell_styles_by_default_and_includes_when_requested(): void
+    {
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('2.A.2');
+        $sheet->fromArray([
+            ['Tabel 2.A.2 Keragaman Asal Mahasiswa'],
+            ['Asal Mahasiswa', 'Jumlah Mahasiswa Baru', '', '', ''],
+            ['', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            ['Kota/Kab sama dengan PS', '45', '52', '58', 'https://drive.google.com/a'],
+        ], null, 'A1');
+        $sheet->mergeCells('A1:E1');
+        $sheet->mergeCells('A2:A3');
+        $sheet->mergeCells('B2:E2');
+        $sheet->getStyle('B4:E4')->getFill()
+            ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFFFFF00');
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'lkps_styles_') . '.xlsx';
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer->save($tempPath);
+
+        $uploadedDefault = new UploadedFile($tempPath, '2a2.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+        $this->actingAs($this->user)->post(route('unit.lkps.import', '2.A.2'), [
+            'excel_file' => $uploadedDefault,
+        ])->assertRedirect();
+
+        $submissionDefault = LkpsSubmission::where('user_id', $this->user->id)->where('table_code', '2.A.2')->firstOrFail();
+        $this->assertSame([], $submissionDefault->summary_data['cell_styles'] ?? null);
+        $this->assertSame([], $submissionDefault->summary_data['header_styles'] ?? null);
+
+        $uploadedWithStyles = new UploadedFile($tempPath, '2a2_styled.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+        $this->actingAs($this->user)->post(route('unit.lkps.import', '2.A.2'), [
+            'excel_file' => $uploadedWithStyles,
+            'include_styles' => '1',
+        ])->assertRedirect();
+
+        $submissionStyled = LkpsSubmission::where('user_id', $this->user->id)->where('table_code', '2.A.2')->firstOrFail();
+        $this->assertNotEmpty($submissionStyled->summary_data['cell_styles'] ?? []);
+
+        @unlink($tempPath);
+    }
 }

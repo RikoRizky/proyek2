@@ -1293,10 +1293,13 @@ class FinalCoveragePolishTest extends TestCase
         $this->actingAs($prodi)
             ->get(route('unit.lkps.viewer', '1.A.4'))
             ->assertOk()
-            ->assertSee('Reset Template')
-            ->assertSee('resetToDefaultTemplate()', false)
+            ->assertSee('Format Standar')
+            ->assertSee('resetToDefaultColumns()', false)
             ->assertSee('persistHistoryStack()', false)
-            ->assertSee('lkps-before-import', false);
+            ->assertSee('lkps-before-import', false)
+            ->assertSee('+ Baris Persentase')
+            ->assertSee('Atur Hitung')
+            ->assertSee('autoDetectCalcConfig()', false);
     }
 
     public function test_lkps_excel_service_parses_custom_2a1_reguler_v2_without_zero_padded_notes(): void
@@ -1468,5 +1471,85 @@ class FinalCoveragePolishTest extends TestCase
         $this->assertCount(2, $p2b3['table_rows']);
         $this->assertArrayHasKey('cells', $p2b3['table_rows'][0]);
         $this->assertStringContainsString('MK01=Algoritma', (string) ($p2b3['summary_data']['note'] ?? ''));
+
+        // Test 2.B.5 starting in Column B with Jumlah row (like DUMMY workbook)
+        $sp2b5 = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh2b5 = $sp2b5->getActiveSheet();
+        $sh2b5->setTitle('2.B.5');
+        $sh2b5->fromArray([
+            ['', 'Tabel 2.B.5. Kesesuaian Bidang Kerja Lulusan'],
+            [],
+            ['', 'Tahun Lulus', 'Jumlah Lulusan', 'Jumlah Lulusan yang Terlacak', 'Profesi Kerja Bidang Infokom', 'Profesi Kerja Bidang NON Infokom', 'Lingkup Tempat Kerja', '', ''],
+            ['', '', '', '', '', '', 'Multinasional/Internasional', 'Nasional', 'Wirausaha'],
+            ['', 'TS-2', 98, 91, 78, 13, 12, 69, 10],
+            ['', 'TS-1', 106, 99, 86, 13, 15, 72, 12],
+            ['', 'TS', 114, 108, 95, 13, 18, 76, 14],
+            ['', 'Jumlah', 318, 298, 259, 39, 45, 217, 36],
+        ]);
+        foreach (['B3:B4', 'C3:C4', 'D3:D4', 'E3:E4', 'F3:F4', 'G3:I3'] as $rng) {
+            $sh2b5->mergeCells($rng);
+        }
+        $tmp2b5 = tempnam(sys_get_temp_dir(), 'flex2b5colb') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($sp2b5))->save($tmp2b5);
+        $up2b5 = new UploadedFile($tmp2b5, 'dummy_2b5.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $p2b5 = $service->parseSheet($up2b5, '2.B.5');
+        @unlink($tmp2b5);
+
+        $this->assertCount(8, $p2b5['dynamic_headers']);
+        $this->assertSame('Tahun Lulus', $p2b5['dynamic_headers'][0]);
+        $this->assertCount(3, $p2b5['table_rows']);
+        $this->assertTrue($p2b5['summary_data']['has_total']);
+        $this->assertSame(0, $p2b5['summary_data']['total_label_col']);
+        $this->assertSame([1, 2, 3, 4, 5, 6, 7], $p2b5['summary_data']['sum_cols']);
+
+        // Test 2.C with B5:E5 data-row merge after numeric row 4, plus Jumlah & Persentase
+        $sp2c = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh2c = $sp2c->getActiveSheet();
+        $sh2c->setTitle('2.C');
+        $sh2c->fromArray([
+            ['Tabel 2.C Fleksibilitas Dalam Proses Pembelajaran'],
+            [],
+            ['Tahun Akademik', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            ['Jumlah Mahasiswa Aktif', 422, 464, 514, 'https://drive.google.com/aktif'],
+            ['Bentuk Pembelajaran', 'Jumlah mahasiswa untuk setiap bentuk pembelajaran'],
+            ['Micro-credensial', 25, 34, 42, 'https://drive.google.com/micro'],
+            ['Jumlah', 25, 34, 42, ''],
+            ['Persentase', 30.8, 35.8, 39.1, ''],
+        ]);
+        $sh2c->mergeCells('B5:E5');
+        $tmp2c = tempnam(sys_get_temp_dir(), 'flex2c') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($sp2c))->save($tmp2c);
+        $up2c = new UploadedFile($tmp2c, 'dummy_2c.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $p2c = $service->parseSheet($up2c, '2.C');
+        @unlink($tmp2c);
+
+        $this->assertSame(['Tahun Akademik', 'TS-2', 'TS-1', 'TS', 'Link Bukti'], $p2c['dynamic_headers']);
+        $this->assertNull($p2c['summary_data']['header_structure']);
+        $this->assertTrue($p2c['summary_data']['has_total']);
+        $this->assertCount(3, $p2c['table_rows']);
+
+        // Test 3.A.1 moves Keterangan & bullet notes into summary_data['note'], NOT table_rows
+        $sp3a1 = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh3a1 = $sp3a1->getActiveSheet();
+        $sh3a1->setTitle('3.A.1');
+        $sh3a1->fromArray([
+            ['Tabel 3.A.1 Sarana dan Prasarana Penelitian'],
+            ['Nama Prasarana', 'Daya Tampung', 'Luas Ruang (m²)', 'Milik sendiri (M)/Sewa (W)', 'Berlisensi (L)/Public Domain (P)/Tidak Berlisensi (T)', 'Perangkat', '...', 'Link Bukti'],
+            ['Lab Data Science & AI', 35, 84, 'M', 'P', '35 PC', '', 'https://bukti'],
+            ['Keterangan:'],
+            ['● Prasarana diisi nama laboratorium'],
+            ['● Perangkat yang dimiliki diisi perangkat keras, perangkat lunak, bandwidth, device, tool dan lain-lain.'],
+        ]);
+        $tmp3a1 = tempnam(sys_get_temp_dir(), 'flex3a1') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($sp3a1))->save($tmp3a1);
+        $up3a1 = new UploadedFile($tmp3a1, '3a1.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $p3a1 = $service->parseSheet($up3a1, '3.A.1');
+        @unlink($tmp3a1);
+
+        $this->assertCount(1, $p3a1['table_rows']);
+        $this->assertStringContainsString('Prasarana diisi nama laboratorium', (string) ($p3a1['summary_data']['note'] ?? ''));
     }
 }

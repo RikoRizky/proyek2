@@ -84,7 +84,8 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['No', 'Nama DTPR', 'SKS Pengajaran (PS Sendiri)', 'SKS Pengajaran (PS Lain PT Sendiri)', 'SKS Pengajaran (PT Lain)', 'SKS Penelitian', 'SKS Pengabdian (PkM)', 'SKS Manajemen (PT Sendiri)', 'SKS Manajemen (PT Lain)', 'Total SKS'],
-                'has_total' => false,
+                'has_total' => true,
+                'has_average' => true,
                 'total_label_col' => 1,
                 'sum_cols' => [2, 3, 4, 5, 6, 7, 8, 9],
                 'note' => '1) SKS pengajaran sama dengan sks mata kuliah yang diajarkan. 2) SKS penelitian dan pengabdian kepada masyarakat dihitung sesuai dengan peraturan yang berlaku di PT. 3) SKS manajemen dihitung sesuai jabatan.',
@@ -116,7 +117,7 @@ class LkpsExcelService
                     ['cells' => ['3.', 'Administrasi', '0', '0', '0', '0', '0', '0', '0', '0', '']],
                     ['cells' => ['4.', 'Lainnya', '0', '0', '0', '0', '0', '0', '0', '0', '']],
                 ],
-                'has_total' => false,
+                'has_total' => true,
                 'total_label_col' => 1,
                 'sum_cols' => [2, 3, 4, 5, 6, 7, 8, 9],
                 'note' => '*) Pustakawan adalah staf perpustakaan yang memiliki ijazah atau sertifikat kompetensi pada bidang ilmu perpustakaan.',
@@ -191,7 +192,7 @@ class LkpsExcelService
                     ['cells' => ['TS-1', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']],
                     ['cells' => ['TS', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']],
                 ],
-                'has_total' => false,
+                'has_total' => true,
                 'total_label_col' => 0,
                 'sum_cols' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
                 'note' => "1. Mahasiswa (baru/aktif) transfer adalah mahasiswa pindahan/alih jenjang dari PS dalam institusi sendiri atau institusi lain.\n2. RPL (Rekognisi Pembelajaran Lampau) yang dimaksud adalah RPL tipe A-1 berupa rekognisi dari pendidikan formal.",
@@ -218,7 +219,7 @@ class LkpsExcelService
                     ['cells' => ['TS-1', '', '', '', '', '', '', '']],
                     ['cells' => ['TS', '', '', '', '', '', '', '']],
                 ],
-                'has_total' => false,
+                'has_total' => true,
                 'total_label_col' => 0,
                 'sum_cols' => [1, 2, 3, 4, 5, 6, 7],
                 'merges_excel' => ['A3:A4', 'B3:B4', 'C3:C4', 'D3:D4', 'E3:E4', 'F3:H3'],
@@ -248,7 +249,7 @@ class LkpsExcelService
                     ['cells' => ['6', 'Kepemimpinan', '', '', '', '', '']],
                     ['cells' => ['7', 'Etos Kerja', '', '', '', '', '']],
                 ],
-                'has_total' => false,
+                'has_total' => true,
                 'total_label_col' => 1,
                 'sum_cols' => [2, 3, 4, 5],
                 'merges_excel' => ['A2:A3', 'B2:B3', 'C2:F2', 'G2:G3'],
@@ -259,23 +260,32 @@ class LkpsExcelService
                         ['label' => 'No', 'rowspan' => 2, 'colIdx' => 0, 'width' => '50px'],
                         ['label' => 'Nama DTPR (Ketua)', 'rowspan' => 2, 'colIdx' => 1, 'width' => '200px'],
                         ['label' => 'Judul Penelitian', 'rowspan' => 2, 'colIdx' => 2, 'width' => '260px'],
-                        ['label' => 'Jumlah Mhs Terlibat', 'rowspan' => 2, 'colIdx' => 3, 'width' => '140px'],
-                        ['label' => 'Jenis Hibah', 'rowspan' => 2, 'colIdx' => 4, 'width' => '150px'],
-                        ['label' => 'Sumber (L/N/I)', 'rowspan' => 2, 'colIdx' => 5, 'width' => '120px'],
-                        ['label' => 'Durasi (Tahun)', 'rowspan' => 2, 'colIdx' => 6, 'width' => '110px'],
-                        ['label' => 'Pendanaan (Rp Juta)', 'colspan' => 3, 'colIdx' => 7],
+                        ['label' => 'Jumlah Mahasiswa yang Terlibat', 'rowspan' => 2, 'colIdx' => 3, 'width' => '150px'],
+                        ['label' => 'Jenis Hibah Penelitian', 'rowspan' => 2, 'colIdx' => 4, 'width' => '160px'],
+                        ['label' => 'Sumber', 'colspan' => 1, 'rowspan' => 1, 'colIdx' => 5, 'width' => '100px'],
+                        ['label' => 'Durasi (tahun)', 'rowspan' => 2, 'colIdx' => 6, 'width' => '110px'],
+                        ['label' => 'Pendanaan (Rp juta)', 'colspan' => 3, 'colIdx' => 7],
                         ['label' => 'Link Bukti', 'rowspan' => 2, 'colIdx' => 10, 'width' => '200px'],
                     ],
                     [
+                        ['label' => 'L/N/I', 'colIdx' => 5, 'width' => '100px'],
                         ['label' => 'TS-2', 'colIdx' => 7, 'width' => '100px'],
                         ['label' => 'TS-1', 'colIdx' => 8, 'width' => '100px'],
                         ['label' => 'TS', 'colIdx' => 9, 'width' => '100px'],
                     ],
                 ],
-                'leaf_headers' => ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Mhs Terlibat', 'Jenis Hibah', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-                'has_total' => false,
-                'total_label_col' => 2,
-                'sum_cols' => [3, 6, 7, 8, 9],
+                'leaf_headers' => ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Mhs Terlibat', 'Jenis Hibah Penelitian', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+                'default_rows' => [
+                    ['cells' => ['1', '', '', '', '', '', '', '', '', '', '']],
+                    ['cells' => ['2', '', '', '', '', '', '', '', '', '', '']],
+                    ['cells' => ['3', '', '', '', '', '', '', '', '', '', '']],
+                    ['cells' => ['4', '', '', '', '', '', '', '', '', '', '']],
+                ],
+                'has_total' => true,
+                'total_label' => 'Jumlah Dana',
+                'total_label_col' => 6,
+                'sum_cols' => [7, 8, 9],
+                'note' => 'L: Lokal/Wilayah, N: Nasional, I : Internasional',
                 'merges_excel' => ['A3:A4', 'B3:B4', 'C3:C4', 'D3:D4', 'E3:E4', 'G3:G4', 'H3:J3', 'K3:K4'],
             ],
             '4.A.2' => [
@@ -284,23 +294,32 @@ class LkpsExcelService
                         ['label' => 'No', 'rowspan' => 2, 'colIdx' => 0, 'width' => '50px'],
                         ['label' => 'Nama DTPR (Ketua PkM)', 'rowspan' => 2, 'colIdx' => 1, 'width' => '200px'],
                         ['label' => 'Judul PkM', 'rowspan' => 2, 'colIdx' => 2, 'width' => '260px'],
-                        ['label' => 'Jumlah Mhs Terlibat', 'rowspan' => 2, 'colIdx' => 3, 'width' => '140px'],
-                        ['label' => 'Jenis Hibah', 'rowspan' => 2, 'colIdx' => 4, 'width' => '150px'],
-                        ['label' => 'Sumber (L/N/I)', 'rowspan' => 2, 'colIdx' => 5, 'width' => '120px'],
-                        ['label' => 'Durasi (Tahun)', 'rowspan' => 2, 'colIdx' => 6, 'width' => '110px'],
+                        ['label' => 'Jumlah Mahasiswa yang Terlibat', 'rowspan' => 2, 'colIdx' => 3, 'width' => '150px'],
+                        ['label' => 'Jenis Hibah PkM', 'rowspan' => 2, 'colIdx' => 4, 'width' => '160px'],
+                        ['label' => 'Sumber Dana', 'colspan' => 1, 'rowspan' => 1, 'colIdx' => 5, 'width' => '100px'],
+                        ['label' => 'Durasi (tahun)', 'rowspan' => 2, 'colIdx' => 6, 'width' => '110px'],
                         ['label' => 'Pendanaan (Rp Juta)', 'colspan' => 3, 'colIdx' => 7],
                         ['label' => 'Link Bukti', 'rowspan' => 2, 'colIdx' => 10, 'width' => '200px'],
                     ],
                     [
+                        ['label' => 'L/N/I', 'colIdx' => 5, 'width' => '100px'],
                         ['label' => 'TS-2', 'colIdx' => 7, 'width' => '100px'],
                         ['label' => 'TS-1', 'colIdx' => 8, 'width' => '100px'],
                         ['label' => 'TS', 'colIdx' => 9, 'width' => '100px'],
                     ],
                 ],
-                'leaf_headers' => ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Mhs Terlibat', 'Jenis Hibah', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-                'has_total' => false,
-                'total_label_col' => 2,
-                'sum_cols' => [3, 6, 7, 8, 9],
+                'leaf_headers' => ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Mhs Terlibat', 'Jenis Hibah PkM', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+                'default_rows' => [
+                    ['cells' => ['1', '', '', '', '', '', '', '', '', '', '']],
+                    ['cells' => ['2', '', '', '', '', '', '', '', '', '', '']],
+                    ['cells' => ['3', '', '', '', '', '', '', '', '', '', '']],
+                    ['cells' => ['4', '', '', '', '', '', '', '', '', '', '']],
+                ],
+                'has_total' => true,
+                'total_label' => 'Jumlah Dana',
+                'total_label_col' => 6,
+                'sum_cols' => [7, 8, 9],
+                'note' => 'L: Lokal/Wilayah, N: Nasional, I : Internasional',
                 'merges_excel' => ['A3:A4', 'B3:B4', 'C3:C4', 'D3:D4', 'E3:E4', 'G3:G4', 'H3:J3', 'K3:K4'],
             ],
             '3.C.1' => [
@@ -321,9 +340,10 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['No', 'Judul Kerjasama', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-                'has_total' => false,
+                'has_total' => true,
+                'total_label' => 'Jumlah Dana',
                 'total_label_col' => 1,
-                'sum_cols' => [4, 5, 6, 7],
+                'sum_cols' => [5, 6, 7],
                 'merges_excel' => ['A2:A3', 'B2:B3', 'C2:C3', 'D2:D3', 'E2:E3', 'F2:H2', 'I2:I3'],
             ],
             '4.C.1' => [
@@ -344,9 +364,10 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['No', 'Judul Kerjasama PkM', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-                'has_total' => false,
+                'has_total' => true,
+                'total_label' => 'Jumlah Dana',
                 'total_label_col' => 1,
-                'sum_cols' => [4, 5, 6, 7],
+                'sum_cols' => [5, 6, 7],
                 'merges_excel' => ['A2:A3', 'B2:B3', 'C2:C3', 'E2:E3', 'F2:H2', 'I2:I3'],
             ],
             '3.C.2' => [
@@ -366,6 +387,10 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['No', 'Nama DTPR', 'Judul Publikasi', 'Jenis Publikasi', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+                'has_total' => true,
+                'total_label' => 'Jumlah Publikasi',
+                'total_label_col' => 1,
+                'sum_cols' => [4, 5, 6],
                 'note' => '1. IB: Internasional Bereputasi, I: Internasional tidak Bereputasi. 2. S1: Jurnal Sinta 1, S2: Jurnal Sinta 2, S3: Jurnal Sinta 3, S4: Jurnal Sinta 4, T: Tidak Terakreditasi.',
                 'merges_excel' => ['A2:A3', 'B2:B3', 'C2:C3', 'D2:D3', 'E2:G2', 'H2:H3'],
             ],
@@ -386,6 +411,10 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['No', 'Nama DTPR (Ketua)', 'Judul', 'Diseminasi', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+                'has_total' => true,
+                'total_label' => 'Jumlah Diseminasi Hasil PkM',
+                'total_label_col' => 1,
+                'sum_cols' => [4, 5, 6],
                 'merges_excel' => ['A2:A3', 'B2:B3', 'C2:C3', 'D2:D3', 'H2:H3'],
             ],
             '3.C.3' => [
@@ -405,6 +434,10 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['No', 'Judul', 'Jenis HKI', 'Nama DTPR', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+                'has_total' => true,
+                'total_label' => 'Jumlah HKI',
+                'total_label_col' => 1,
+                'sum_cols' => [4, 5, 6],
                 'merges_excel' => ['A2:A3', 'B2:B3', 'C2:C3', 'D2:D3', 'E2:G2', 'H2:H3'],
             ],
             '4.C.3' => [
@@ -424,6 +457,10 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['No', 'Judul PkM', 'Jenis HKI', 'Nama DTPR', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+                'has_total' => true,
+                'total_label' => 'Jumlah HKI',
+                'total_label_col' => 1,
+                'sum_cols' => [4, 5, 6],
                 'merges_excel' => ['A2:A3', 'B2:B3', 'C2:C3', 'D2:D3', 'E2:G2', 'H2:H3'],
             ],
             '2.A.2' => [
@@ -440,7 +477,7 @@ class LkpsExcelService
                     ],
                 ],
                 'leaf_headers' => ['Asal Mahasiswa', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
-                'has_total' => false,
+                'has_total' => true,
                 'total_label_col' => 0,
                 'sum_cols' => [1, 2, 3],
                 'default_rows' => [
@@ -466,7 +503,9 @@ class LkpsExcelService
             ],
             '2.B.4' => [
                 'leaf_headers' => ['Tahun Lulus', 'Jumlah Lulusan', 'Jumlah Terlacak', 'Rata-rata Waktu Tunggu (Bulan)'],
-                'has_total' => false,
+                'has_total' => true,
+                'total_label_col' => 0,
+                'sum_cols' => [1, 2, 3],
                 'default_rows' => [
                     ['cells' => ['TS-2', '0', '0', '0']],
                     ['cells' => ['TS-1', '0', '0', '0']],
@@ -474,15 +513,21 @@ class LkpsExcelService
                 ],
             ],
             '2.C' => [
-                'leaf_headers' => ['Tahun Akademik / Bentuk Pembelajaran', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
-                'has_total' => false,
+                'leaf_headers' => ['Tahun Akademik', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+                'has_total' => true,
+                'total_label_col' => 0,
+                'sum_cols' => [1, 2, 3],
                 'default_rows' => [
                     ['cells' => ['Jumlah Mahasiswa Aktif', '', '', '', '']],
+                    ['cells' => ['Bentuk Pembelajaran', 'Jumlah mahasiswa untuk setiap bentuk pembelajaran', '', '', '']],
                     ['cells' => ['Micro-credensial', '', '', '', '']],
                     ['cells' => ['RPL tipe A-2', '', '', '', '']],
                     ['cells' => ['Pembelajaran di PS lain', '', '', '', '']],
                     ['cells' => ['Pembelajaran di PT lain', '', '', '', '']],
                     ['cells' => ['CBL/ PBL', '', '', '', '']],
+                ],
+                'default_row_merges' => [
+                    ['colIdx' => 1, 'endCol' => 4, 'startRow' => 1, 'endRow' => 1, 'rowspan' => 1, 'colspan' => 4, 'value' => 'Jumlah mahasiswa untuk setiap bentuk pembelajaran'],
                 ],
             ],
             '2.D' => [
@@ -499,13 +544,19 @@ class LkpsExcelService
                         ['label' => 'TS', 'colIdx' => 4, 'width' => '90px'],
                     ],
                 ],
-                'leaf_headers' => ['Sumber Rekognisi', 'Jenis Pengakuan (Rekognisi)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
-                'has_total' => false,
+                'leaf_headers' => ['Sumber Rekognisi', 'Jenis Pengakuan Lulusan (Rekognisi)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+                'has_total' => true,
+                'has_percentage' => true,
+                'total_label' => 'Jumlah Rekognisi',
+                'pct_base_row' => 4,
+                'total_label_col' => 0,
+                'sum_cols' => [2, 3, 4],
                 'default_rows' => [
                     ['cells' => ['Masyarakat', '', '', '', '', '']],
                     ['cells' => ['Dunia Usaha', '', '', '', '', '']],
                     ['cells' => ['Dunia Industri', '', '', '', '', '']],
                     ['cells' => ['Dunia Kerja', '', '', '', '', '']],
+                    ['cells' => ['Jumlah Lulusan', '', '', '', '', '']],
                 ],
             ],
             '3.A.1' => [
@@ -585,7 +636,7 @@ class LkpsExcelService
     /**
      * Parse uploaded Excel file for a specific sheet.
      */
-    public function parseSheet(UploadedFile $file, string $tableCode): array
+    public function parseSheet(UploadedFile $file, string $tableCode, bool $includeStyles = true): array
     {
         $reader = IOFactory::createReaderForFile($file->getRealPath());
         $reader->setReadDataOnly(false); // Enable merge cells detection
@@ -655,6 +706,11 @@ class LkpsExcelService
 
         $spreadsheet->disconnectWorksheets();
         unset($sheet, $spreadsheet);
+
+        if (!$includeStyles && isset($result['summary_data']) && is_array($result['summary_data'])) {
+            $result['summary_data']['header_styles'] = [];
+            $result['summary_data']['cell_styles'] = [];
+        }
 
         return $result;
     }
@@ -1326,14 +1382,32 @@ class LkpsExcelService
      */
     private function parseTable2B5(array $data, ?Worksheet $sheet = null): array
     {
+        if ($sheet !== null && !empty($sheet->getMergeCells())) {
+            $flex = $this->parseWorksheetFlexibly($data, '2.B.5', $sheet);
+            if (!empty($flex['dynamic_headers']) && !empty($flex['table_rows'])) {
+                return $flex;
+            }
+        }
+
         $schema = self::getTableSchema('2.B.5');
         $rows = [];
+        $hasTotal = false;
+        $hasAverage = false;
 
         for ($r = 5; $r <= count($data); $r++) {
             $row = $data[$r] ?? [];
+            $kind = $this->detectRowKind($row);
+            if ($kind === 'summary_total') {
+                $hasTotal = true;
+                continue;
+            }
+            if ($kind === 'summary_avg') {
+                $hasAverage = true;
+                continue;
+            }
             $ts = trim((string)($row['A'] ?? ''));
 
-            if ($ts === '' || str_contains(strtolower($ts), 'jumlah')) {
+            if ($ts === '') {
                 continue;
             }
 
@@ -1361,7 +1435,8 @@ class LkpsExcelService
             'summary_data' => [
                 'total_rows' => count($rows),
                 'header_structure' => $schema['header_rows'],
-                'has_total' => $schema['has_total'],
+                'has_total' => $hasTotal || (bool) ($schema['has_total'] ?? false),
+                'has_average' => $hasAverage,
                 'total_label_col' => $schema['total_label_col'],
                 'sum_cols' => $schema['sum_cols'],
             ],
@@ -1421,10 +1496,34 @@ class LkpsExcelService
     private function parseTable3A1(array $data): array
     {
         $rows = [];
+        $noteLines = [];
+        $inNotes = false;
         for ($r = 3; $r <= count($data); $r++) {
             $row = $data[$r] ?? [];
+            $nonEmpty = array_filter($row, fn ($v) => $v !== null && trim((string) $v) !== '');
+            if (empty($nonEmpty)) {
+                continue;
+            }
+            if ($inNotes) {
+                $noteLines[] = trim(implode(' ', array_values(array_unique(array_map(fn ($v) => trim((string) $v), $nonEmpty)))));
+                continue;
+            }
+            $kind = $this->detectRowKind($row);
+            if ($kind === 'note_start') {
+                $inNotes = true;
+                $firstText = trim((string) ($row['A'] ?? ''));
+                if (preg_match('/^(?:keterangan|catatan)\s*:?\s*(.*)$/i', $firstText, $m)) {
+                    if (trim($m[1]) !== '') {
+                        $noteLines[] = trim($m[1]);
+                    }
+                } elseif ($firstText !== '') {
+                    $noteLines[] = $firstText;
+                }
+                continue;
+            }
+
             $prasarana = trim((string)($row['A'] ?? ''));
-            if ($prasarana === '' || str_starts_with($prasarana, 'Keterangan')) {
+            if ($prasarana === '') {
                 continue;
             }
 
@@ -1450,10 +1549,15 @@ class LkpsExcelService
             ];
         }
 
+        $summary = ['total_sarpras' => count($rows)];
+        if (!empty($noteLines)) {
+            $summary['note'] = implode("\n", $noteLines);
+        }
+
         return [
             'dynamic_headers' => ['Nama Prasarana', 'Daya Tampung', 'Luas Ruang (m²)', 'Kepemilikan (M/W)', 'Lisensi (L/P/T)', 'Perangkat', 'Link Bukti'],
             'table_rows' => $rows,
-            'summary_data' => ['total_sarpras' => count($rows)],
+            'summary_data' => $summary,
         ];
     }
 
@@ -1680,10 +1784,34 @@ class LkpsExcelService
     private function parseTable52(array $data): array
     {
         $rows = [];
+        $noteLines = [];
+        $inNotes = false;
         for ($r = 3; $r <= count($data); $r++) {
             $row = $data[$r] ?? [];
+            $nonEmpty = array_filter($row, fn ($v) => $v !== null && trim((string) $v) !== '');
+            if (empty($nonEmpty)) {
+                continue;
+            }
+            if ($inNotes) {
+                $noteLines[] = trim(implode(' ', array_values(array_unique(array_map(fn ($v) => trim((string) $v), $nonEmpty)))));
+                continue;
+            }
+            $kind = $this->detectRowKind($row);
+            if ($kind === 'note_start') {
+                $inNotes = true;
+                $firstText = trim((string) ($row['A'] ?? ''));
+                if (preg_match('/^(?:keterangan|catatan)\s*:?\s*(.*)$/i', $firstText, $m)) {
+                    if (trim($m[1]) !== '') {
+                        $noteLines[] = trim($m[1]);
+                    }
+                } elseif ($firstText !== '') {
+                    $noteLines[] = $firstText;
+                }
+                continue;
+            }
+
             $prasarana = trim((string)($row['A'] ?? ''));
-            if ($prasarana === '' || str_starts_with($prasarana, 'Keterangan')) {
+            if ($prasarana === '') {
                 continue;
             }
 
@@ -1771,13 +1899,25 @@ class LkpsExcelService
         }
 
         // 2. Deteksi baris akhir header berdasarkan merge cell vertikal/horizontal pada worksheet
+        // (abaikan merge di baris data setelah muncul baris angka, seperti B5:E5 pada Tabel 2.C)
+        $firstNumericRow = PHP_INT_MAX;
+        for ($r = $headerStartRow + 1; $r <= min($headerStartRow + 4, $totalRowsInData); $r++) {
+            foreach ($data[$r] ?? [] as $val) {
+                $vStr = trim((string) $val);
+                if ($vStr !== '' && is_numeric($vStr)) {
+                    $firstNumericRow = $r;
+                    break 2;
+                }
+            }
+        }
+
         $headerEndRow = $headerStartRow;
         $mergeList = $sheet ? $sheet->getMergeCells() : [];
         foreach ($mergeList as $range) {
             if (preg_match('/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/', $range, $m)) {
                 $r1 = (int) $m[2];
                 $r2 = (int) $m[4];
-                if ($r1 >= $headerStartRow && $r1 <= $headerStartRow + 2 && $r2 > $headerEndRow && $r2 <= $headerStartRow + 3) {
+                if ($r1 >= $headerStartRow && $r1 <= $headerStartRow + 2 && $r2 > $headerEndRow && $r2 <= $headerStartRow + 3 && $r2 < $firstNumericRow) {
                     $headerEndRow = $r2;
                 }
             }
@@ -1799,12 +1939,16 @@ class LkpsExcelService
             }
         }
 
-        // 3. Tentukan jumlah kolom aktif dari seluruh baris header
+        // 3. Tentukan jangkauan kolom aktif (minColIdx .. maxColIdx) dari seluruh baris header
+        $minColIdx = PHP_INT_MAX;
         $maxColIdx = 0;
         for ($r = $headerStartRow; $r <= $headerEndRow; $r++) {
             foreach ($data[$r] ?? [] as $colLetter => $val) {
                 if ($val !== null && trim((string) $val) !== '') {
                     $idx = Coordinate::columnIndexFromString($colLetter);
+                    if ($idx < $minColIdx) {
+                        $minColIdx = $idx;
+                    }
                     if ($idx > $maxColIdx) {
                         $maxColIdx = $idx;
                     }
@@ -1817,7 +1961,11 @@ class LkpsExcelService
                 $r1 = (int) $m[2];
                 $r2 = (int) $m[4];
                 if ($r1 >= $headerStartRow && $r2 <= $headerEndRow) {
+                    $c1 = Coordinate::columnIndexFromString($m[1]);
                     $c2 = Coordinate::columnIndexFromString($m[3]);
+                    if ($c1 < $minColIdx) {
+                        $minColIdx = $c1;
+                    }
                     if ($c2 > $maxColIdx) {
                         $maxColIdx = $c2;
                     }
@@ -1825,7 +1973,7 @@ class LkpsExcelService
             }
         }
 
-        if ($maxColIdx === 0) {
+        if ($maxColIdx === 0 || $minColIdx > $maxColIdx) {
             return [
                 'dynamic_headers' => $schema['leaf_headers'] ?? [],
                 'table_rows' => [],
@@ -1833,10 +1981,12 @@ class LkpsExcelService
             ];
         }
 
+        $colOffset = $minColIdx - 1;
+
         // 4. Bangun peta nilai header per (row, colIdx) dengan memperhitungkan sel tergabung
         $headerGrid = [];
         for ($r = $headerStartRow; $r <= $headerEndRow; $r++) {
-            for ($c = 1; $c <= $maxColIdx; $c++) {
+            for ($c = $minColIdx; $c <= $maxColIdx; $c++) {
                 $colLetter = Coordinate::stringFromColumnIndex($c);
                 $headerGrid[$r][$c] = trim((string) ($data[$r][$colLetter] ?? ''));
             }
@@ -1850,11 +2000,11 @@ class LkpsExcelService
                 $r1 = (int) $m[2];
                 $c2 = Coordinate::columnIndexFromString($m[3]);
                 $r2 = (int) $m[4];
-                if ($r1 >= $headerStartRow && $r2 <= $headerEndRow) {
+                if ($r1 >= $headerStartRow && $r2 <= $headerEndRow && $c1 >= $minColIdx) {
                     $masterVal = $headerGrid[$r1][$c1] ?? '';
                     for ($rr = $r1; $rr <= $r2; $rr++) {
                         for ($cc = $c1; $cc <= $c2; $cc++) {
-                            if ($headerGrid[$rr][$cc] === '') {
+                            if (($headerGrid[$rr][$cc] ?? '') === '') {
                                 $headerGrid[$rr][$cc] = $masterVal;
                             }
                         }
@@ -1883,7 +2033,7 @@ class LkpsExcelService
         // 5. Bangun dynamic_headers (leaf) & header_structure (2-tier atau 3-tier bertingkat)
         $colLetters = [];
         $leafHeaders = [];
-        for ($c = 1; $c <= $maxColIdx; $c++) {
+        for ($c = $minColIdx; $c <= $maxColIdx; $c++) {
             $colLetters[] = Coordinate::stringFromColumnIndex($c);
             $leaf = '';
             for ($r = $headerEndRow; $r >= $headerStartRow; $r--) {
@@ -1898,38 +2048,40 @@ class LkpsExcelService
         $headerStructure = null;
         $numHeaderRows = $headerEndRow - $headerStartRow + 1;
         if ($numHeaderRows >= 3) {
-            // TRUE 3-TIER HEADER STRUCTURE (seperti Tabel 2.A.1 LAM INFOKOM: Tier 0 -> Tier 1 -> Tier 2)
             $tier0 = [];
             $tier1 = [];
             $tier2 = [];
-            $c = 1;
+            $c = $minColIdx;
             while ($c <= $maxColIdx) {
+                $relIdx = $c - $minColIdx;
                 if (isset($topMerges[$c])) {
                     $mInfo = $topMerges[$c];
                     $rSpan = min($numHeaderRows, max(1, $mInfo['rowspan']));
                     $tier0[] = [
                         'label' => $mInfo['label'],
-                        'colIdx' => $c - 1,
+                        'colIdx' => $relIdx,
                         'colspan' => $mInfo['colspan'],
                         'rowspan' => $rSpan,
                     ];
                     if ($rSpan < $numHeaderRows) {
                         $cc = $mInfo['startCol'];
                         while ($cc <= $mInfo['endCol']) {
+                            $relCc = $cc - $minColIdx;
                             if (isset($midMerges[$cc])) {
                                 $mm = $midMerges[$cc];
                                 $mSpan = min($numHeaderRows - $rSpan, max(1, $mm['rowspan']));
                                 $tier1[] = [
                                     'label' => $mm['label'],
-                                    'colIdx' => $cc - 1,
+                                    'colIdx' => $relCc,
                                     'colspan' => $mm['colspan'],
                                     'rowspan' => $mSpan,
                                 ];
                                 if ($rSpan + $mSpan < $numHeaderRows) {
                                     for ($ccc = $mm['startCol']; $ccc <= $mm['endCol']; $ccc++) {
+                                        $relCcc = $ccc - $minColIdx;
                                         $tier2[] = [
-                                            'label' => $leafHeaders[$ccc - 1],
-                                            'colIdx' => $ccc - 1,
+                                            'label' => $leafHeaders[$relCcc],
+                                            'colIdx' => $relCcc,
                                         ];
                                     }
                                 }
@@ -1939,21 +2091,21 @@ class LkpsExcelService
                                 $botVal = $headerGrid[$headerEndRow][$cc] ?? '';
                                 if ($midVal === $botVal || $botVal === '') {
                                     $tier1[] = [
-                                        'label' => $leafHeaders[$cc - 1],
-                                        'colIdx' => $cc - 1,
+                                        'label' => $leafHeaders[$relCc],
+                                        'colIdx' => $relCc,
                                         'colspan' => 1,
                                         'rowspan' => $numHeaderRows - $rSpan,
                                     ];
                                 } else {
                                     $tier1[] = [
                                         'label' => $midVal,
-                                        'colIdx' => $cc - 1,
+                                        'colIdx' => $relCc,
                                         'colspan' => 1,
                                         'rowspan' => 1,
                                     ];
                                     $tier2[] = [
-                                        'label' => $leafHeaders[$cc - 1],
-                                        'colIdx' => $cc - 1,
+                                        'label' => $leafHeaders[$relCc],
+                                        'colIdx' => $relCc,
                                     ];
                                 }
                                 $cc++;
@@ -1963,8 +2115,8 @@ class LkpsExcelService
                     $c = $mInfo['endCol'] + 1;
                 } else {
                     $tier0[] = [
-                        'label' => $leafHeaders[$c - 1],
-                        'colIdx' => $c - 1,
+                        'label' => $leafHeaders[$relIdx],
+                        'colIdx' => $relIdx,
                         'colspan' => 1,
                         'rowspan' => $numHeaderRows,
                     ];
@@ -1979,29 +2131,31 @@ class LkpsExcelService
         } elseif ($headerEndRow > $headerStartRow) {
             $tier0 = [];
             $tier1 = [];
-            $c = 1;
+            $c = $minColIdx;
             while ($c <= $maxColIdx) {
+                $relIdx = $c - $minColIdx;
                 if (isset($topMerges[$c])) {
                     $mInfo = $topMerges[$c];
                     $spansFullHeight = ($mInfo['rowspan'] >= ($headerEndRow - $headerStartRow + 1));
                     if ($spansFullHeight && $mInfo['colspan'] === 1) {
                         $tier0[] = [
                             'label' => $mInfo['label'],
-                            'colIdx' => $c - 1,
+                            'colIdx' => $relIdx,
                             'colspan' => 1,
                             'rowspan' => 2,
                         ];
                     } else {
                         $tier0[] = [
                             'label' => $mInfo['label'],
-                            'colIdx' => $c - 1,
+                            'colIdx' => $relIdx,
                             'colspan' => $mInfo['colspan'],
                             'rowspan' => 1,
                         ];
                         for ($cc = $mInfo['startCol']; $cc <= $mInfo['endCol']; $cc++) {
+                            $relCc = $cc - $minColIdx;
                             $tier1[] = [
-                                'label' => $leafHeaders[$cc - 1],
-                                'colIdx' => $cc - 1,
+                                'label' => $leafHeaders[$relCc],
+                                'colIdx' => $relCc,
                             ];
                         }
                     }
@@ -2011,21 +2165,21 @@ class LkpsExcelService
                     $bottomVal = $headerGrid[$headerEndRow][$c] ?? '';
                     if ($topVal === $bottomVal || $bottomVal === '') {
                         $tier0[] = [
-                            'label' => $leafHeaders[$c - 1],
-                            'colIdx' => $c - 1,
+                            'label' => $leafHeaders[$relIdx],
+                            'colIdx' => $relIdx,
                             'colspan' => 1,
                             'rowspan' => 2,
                         ];
                     } else {
                         $tier0[] = [
                             'label' => $topVal,
-                            'colIdx' => $c - 1,
+                            'colIdx' => $relIdx,
                             'colspan' => 1,
                             'rowspan' => 1,
                         ];
                         $tier1[] = [
-                            'label' => $leafHeaders[$c - 1],
-                            'colIdx' => $c - 1,
+                            'label' => $leafHeaders[$relIdx],
+                            'colIdx' => $relIdx,
                         ];
                     }
                     $c++;
@@ -2044,10 +2198,10 @@ class LkpsExcelService
                 $r1 = (int) $m[2];
                 $c2 = Coordinate::columnIndexFromString($m[3]);
                 $r2 = (int) $m[4];
-                if ($r1 > $headerEndRow && $c1 <= $maxColIdx && ($c2 > $c1 || $r2 > $r1)) {
+                if ($r1 > $headerEndRow && $c1 >= $minColIdx && $c1 <= $maxColIdx && ($c2 > $c1 || $r2 > $r1)) {
                     $dataRowMerges[] = [
-                        'c1' => $c1 - 1,
-                        'c2' => min($maxColIdx, $c2) - 1,
+                        'c1' => $c1 - $minColIdx,
+                        'c2' => min($maxColIdx, $c2) - $minColIdx,
                         'r1' => $r1,
                         'r2' => $r2,
                     ];
@@ -2060,6 +2214,7 @@ class LkpsExcelService
         $detectedTotal = false;
         $detectedAverage = false;
         $totalLabelCol = 0;
+        $totalLabelText = null;
         $noteLines = [];
         $inNotes = false;
 
@@ -2092,9 +2247,11 @@ class LkpsExcelService
             if ($kind === 'summary_total') {
                 $detectedTotal = true;
                 foreach ($colLetters as $cIdx => $colLetter) {
-                    $cellTxt = strtolower(trim((string) ($row[$colLetter] ?? '')));
+                    $rawTxt = trim((string) ($row[$colLetter] ?? ''));
+                    $cellTxt = strtolower($rawTxt);
                     if ($cellTxt !== '' && (str_contains($cellTxt, 'jumlah') || str_starts_with($cellTxt, 'total'))) {
                         $totalLabelCol = $cIdx;
+                        $totalLabelText = $rawTxt;
                         break;
                     }
                 }
@@ -2102,6 +2259,9 @@ class LkpsExcelService
             }
             if ($kind === 'summary_avg') {
                 $detectedAverage = true;
+                continue;
+            }
+            if ($detectedTotal && str_starts_with(strtolower(trim((string) ($row[$colLetters[0]] ?? ''))), 'persentase')) {
                 continue;
             }
 
@@ -2160,7 +2320,7 @@ class LkpsExcelService
                     $excelHeaderRow = $headerStartRow + $tIdx;
                     foreach ($tCols as $hCol) {
                         $cIdx = (int) ($hCol['colIdx'] ?? 0);
-                        $colLetter = Coordinate::stringFromColumnIndex($cIdx + 1);
+                        $colLetter = Coordinate::stringFromColumnIndex($cIdx + 1 + $colOffset);
                         $st = $this->extractCellColorStyle($sheet, $colLetter . $excelHeaderRow);
                         if ($st !== null) {
                             $headerStyles["{$tIdx}_{$cIdx}"] = $st;
@@ -2211,6 +2371,7 @@ class LkpsExcelService
             'has_total' => $detectedTotal,
             'has_average' => $detectedAverage,
             'total_label_col' => $totalLabelCol,
+            'total_label' => $totalLabelText ?: ($schema['total_label'] ?? 'Jumlah'),
             'sum_cols' => $sumCols,
         ];
         if (!empty($noteLines)) {
@@ -2398,13 +2559,33 @@ class LkpsExcelService
 
     private function detectRowKind(array $row): string
     {
-        $firstTwo = strtolower(trim((string) ($row['A'] ?? '') . ' ' . (string) ($row['B'] ?? '')));
-        $firstCol = strtolower(trim((string) ($row['A'] ?? '')));
+        $nonEmptyTexts = [];
+        foreach ($row as $val) {
+            $txt = strtolower(trim((string) $val));
+            if ($txt !== '') {
+                $nonEmptyTexts[] = $txt;
+                if (count($nonEmptyTexts) >= 2) {
+                    break;
+                }
+            }
+        }
+        $firstCol = $nonEmptyTexts[0] ?? '';
+        $firstTwo = implode(' ', $nonEmptyTexts);
 
-        if (str_starts_with($firstCol, 'keterangan') || str_starts_with($firstCol, 'kode mk:') || str_starts_with($firstCol, 'catatan:')) {
+        if (
+            str_starts_with($firstCol, 'keterangan')
+            || str_starts_with($firstCol, 'kode mk:')
+            || str_starts_with($firstCol, 'catatan:')
+            || str_starts_with($firstCol, '●')
+            || str_starts_with($firstCol, '•')
+            || str_starts_with($firstCol, '*)')
+            || str_starts_with($firstCol, '**)')
+            || str_starts_with($firstCol, 'l: lokal')
+        ) {
             return 'note_start';
         }
-        if (str_contains($firstTwo, 'jumlah') || preg_match('/^total\b/', $firstCol) || str_starts_with(strtolower(trim((string) ($row['B'] ?? ''))), 'total')) {
+        $totalPattern = '/^(jumlah(\s*\*|\s+(dana|rekognisi|publikasi|hki|mitra\s+kerjasama|judul\s+pkm|diseminasi.*|jenis\s+hibah.*|penelitian|pkm|kerjasama))?|total(\s*\*|\s+sks.*)?)$/i';
+        if (preg_match($totalPattern, $firstCol) || (isset($nonEmptyTexts[1]) && preg_match($totalPattern, $nonEmptyTexts[1]))) {
             return 'summary_total';
         }
         if (str_contains($firstTwo, 'rata-rata') || str_contains($firstTwo, 'rata rata')) {
@@ -2556,7 +2737,8 @@ class LkpsExcelService
 
         if ($hasTotal && !empty($sumCols) && count($rows) > 0) {
             $totalColLetter = Coordinate::stringFromColumnIndex($totalLabelCol + 1);
-            $sheet->setCellValue($totalColLetter . $rowNum, 'Total');
+            $exportTotalLabel = $summaryData['total_label'] ?? ($schema['total_label'] ?? 'Jumlah');
+            $sheet->setCellValue($totalColLetter . $rowNum, $exportTotalLabel);
             $sheet->getStyle($totalColLetter . $rowNum)->getFont()->setBold(true);
 
             foreach ($sumCols as $cIdx) {

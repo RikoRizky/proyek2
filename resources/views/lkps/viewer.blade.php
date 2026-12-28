@@ -9,8 +9,12 @@
                     {{ $routePrefix === 'unit' ? 'Pratinjau & Editor Data Tabel' : 'Pratinjau Data Lengkap' }}
                 </span>
             </div>
+            @php
+                $rawTitle = $requirement?->title ?? $submission?->table_name ?? ('Tabel ' . $tableCode);
+                $displayTitle = str_contains($rawTitle, $tableCode) ? $rawTitle : ('Tabel ' . $tableCode . ': ' . $rawTitle);
+            @endphp
             <h1 class="mt-0.5 truncate text-base font-bold text-slate-900 sm:text-lg">
-                {{ $tableCode }}: {{ $requirement?->title ?? $submission?->table_name ?? ('Tabel ' . $tableCode) }}
+                {{ $displayTitle }}
             </h1>
             <p class="mt-0.5 truncate text-xs text-slate-500">
                 {{ $prodi?->name ?? 'Program Studi' }} · {{ $requirement?->module?->name ?? 'Instrumen LAM INFOKOM' }}
@@ -26,7 +30,13 @@
         $note = $summary['note'] ?? ($schema['note'] ?? null);
         $hasTotal = $summary['has_total'] ?? ($schema['has_total'] ?? false);
         $hasAverage = $summary['has_average'] ?? ($schema['has_average'] ?? false);
+        $hasPercentage = $summary['has_percentage'] ?? ($schema['has_percentage'] ?? (($tableCode === '2.C' || $tableCode === '2.D') && $hasTotal));
+        $calcRows = isset($summary['calc_rows']) && is_array($summary['calc_rows']) ? array_map('intval', $summary['calc_rows']) : [];
+        $pctBaseRow = isset($summary['pct_base_row']) && $summary['pct_base_row'] !== '' ? (int) $summary['pct_base_row'] : ($schema['pct_base_row'] ?? ($tableCode === '2.C' ? 0 : null));
         $totalLabelCol = $summary['total_label_col'] ?? ($schema['total_label_col'] ?? 1);
+        $totalLabelText = $summary['total_label'] ?? ($schema['total_label'] ?? 'Jumlah');
+        $averageLabelText = $summary['average_label'] ?? 'Rata-rata';
+        $percentageLabelText = $summary['percentage_label'] ?? 'Persentase';
         $sumCols = $summary['sum_cols'] ?? ($schema['sum_cols'] ?? []);
 
         $rows = $submission?->table_rows ?? [];
@@ -84,13 +94,19 @@
         $rowCount = count($rows);
         $rowsJson = json_encode($rows);
         $headersJson = json_encode($headers);
-        $rowMerges = $summary['row_merges'] ?? [];
+        $rowMerges = $summary['row_merges'] ?? ($submission ? [] : ($schema['default_row_merges'] ?? []));
         $summaryWithStructure = array_merge($summary, [
             'header_structure' => $headerStructure,
             'row_merges' => $rowMerges,
             'has_total' => $hasTotal,
             'has_average' => $hasAverage,
+            'has_percentage' => $hasPercentage,
+            'calc_rows' => $calcRows,
+            'pct_base_row' => $pctBaseRow,
             'total_label_col' => $totalLabelCol,
+            'total_label' => $totalLabelText,
+            'average_label' => $averageLabelText,
+            'percentage_label' => $percentageLabelText,
             'sum_cols' => $sumCols,
             'note' => $note,
         ]);
@@ -396,13 +412,18 @@
                                 </thead>
                             @else
                                 {{-- 4. TABEL STANDAR / 1 TIER --}}
-                                <thead class="bg-slate-50 text-slate-700 font-bold sticky top-0 z-10 border-b border-slate-200 shadow-xs">
+                                <thead class="bg-slate-100 text-slate-800 font-bold sticky top-0 z-10 border-b-2 border-slate-300 shadow-xs">
                                     <tr>
                                         @if (!in_array(strtolower($headers[0] ?? ''), ['no', 'no.']))
-                                            <th class="py-3 px-3.5 w-12 text-center bg-slate-100/90 text-slate-500">No</th>
+                                            <th class="py-2 px-3 w-12 text-center bg-slate-200/90 text-slate-600 border-b-2 border-r border-slate-300">No</th>
                                         @endif
-                                        @foreach ($headers as $h)
-                                            <th class="py-3 px-4 font-bold text-slate-800 border-r border-slate-200/60 last:border-r-0 min-w-[170px]">{{ $h }}</th>
+                                        @foreach ($headers as $cIdx => $h)
+                                            @php
+                                                $hCustom = $summary['header_styles']["0_{$cIdx}"] ?? null;
+                                                $hInline = ($hCustom && !empty($hCustom['bg'])) ? ('background-color: ' . $hCustom['bg'] . ';' . (!empty($hCustom['color']) ? ' color: ' . $hCustom['color'] . ';' : '')) : '';
+                                            @endphp
+                                            <th style="{{ $hInline }}"
+                                                class="py-2 px-2.5 text-center font-bold text-slate-800 border-b-2 border-r border-slate-300 last:border-r-0 min-w-[140px]">{{ $h }}</th>
                                         @endforeach
                                     </tr>
                                 </thead>
@@ -410,6 +431,9 @@
 
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 @foreach ($rows as $idx => $r)
+                                    @if ($tableCode === '2.D' && $pctBaseRow === $idx)
+                                        @continue
+                                    @endif
                                     <tr class="hover:bg-violet-50/30 transition"
                                         x-show="searchQuery === '' || JSON.stringify({{ json_encode($r) }}).toLowerCase().includes(searchQuery.toLowerCase())">
 
@@ -492,7 +516,7 @@
                                                     @endphp
                                                     <td @if($activeRowMerge) rowspan="{{ $activeRowMerge['rowspan'] ?? 1 }}" colspan="{{ $activeRowMerge['colspan'] ?? 1 }}" @endif
                                                         style="{{ $pInline }}"
-                                                        class="py-2.5 px-3 border-r border-slate-100 {{ $isTotalRow ? 'font-bold bg-slate-50 text-slate-900' : 'text-slate-700' }} {{ $cIdx === 0 && $hasNoInHeaders ? 'text-center font-bold text-slate-400 bg-slate-50/40' : '' }} {{ $activeRowMerge ? 'bg-violet-50/30 align-middle font-medium' : '' }} {{ ($activeRowMerge['colspan'] ?? 1) > 1 ? 'text-center' : '' }}">
+                                                        class="py-2 px-2.5 border-b border-r border-slate-200 {{ $isTotalRow ? 'font-bold bg-slate-100/70 text-slate-900' : 'text-slate-800' }} {{ $cIdx === 0 && $hasNoInHeaders ? 'text-center font-bold text-slate-500 bg-slate-50/40' : '' }} {{ $activeRowMerge ? 'bg-indigo-50/30 align-middle font-medium' : '' }} {{ ($activeRowMerge['colspan'] ?? 1) > 1 ? 'text-center font-semibold' : '' }}">
                                                         {{ $displayCell }}
                                                     </td>
                                                 @endif
@@ -502,27 +526,132 @@
                                 @endforeach
                             </tbody>
 
-                            {{-- Footer Table (Total & Rata-rata) --}}
-                            @if (($hasTotal || $hasAverage) && !empty($sumCols))
-                                <tfoot class="border-t-2 border-slate-200 bg-slate-50/90 font-semibold text-slate-800">
+                            {{-- Footer Table (Total, Rata-rata & Persentase) --}}
+                            @if ($hasTotal || $hasAverage || $hasPercentage)
+                                @php
+                                    $previewCalcIndices = !empty($calcRows)
+                                        ? array_values(array_filter($calcRows, fn ($i) => isset($rows[$i])))
+                                        : array_values(array_filter(array_keys($rows), function ($i) use ($tableCode, $rows) {
+                                            if ($tableCode === '2.C' && $i === 0) return false;
+                                            if ($tableCode === '2.D' && strtolower(trim((string) ($rows[$i]['cells'][0] ?? ''))) === 'jumlah lulusan') return false;
+                                            return true;
+                                        }));
+                                    $previewHasNo = in_array(strtolower($headers[0] ?? ''), ['no', 'no.']);
+                                    $distinctHibahCount = 0;
+                                    $nonEmptyJudulCount = 0;
+                                    if ($tableCode === '3.A.2' || $tableCode === '4.A.2') {
+                                        $hibahSet = [];
+                                        foreach ($rows as $rItem) {
+                                            if (!is_array($rItem) || !empty($rItem['is_total'])) continue;
+                                            $rCells = $rItem['cells'] ?? array_values($rItem);
+                                            $vHibah = trim((string) ($rCells[4] ?? ''));
+                                            if ($vHibah !== '' && $vHibah !== '-' && $vHibah !== '…' && $vHibah !== '...') {
+                                                $hibahSet[mb_strtolower($vHibah)] = true;
+                                            }
+                                            $vJudul = trim((string) ($rCells[2] ?? ''));
+                                            if ($vJudul !== '' && $vJudul !== '-' && $vJudul !== '…' && $vJudul !== '...') {
+                                                $nonEmptyJudulCount++;
+                                            }
+                                        }
+                                        $distinctHibahCount = count($hibahSet);
+                                    }
+                                @endphp
+                                <tfoot class="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-700">
                                     @if ($hasTotal)
                                         <tr>
-                                            @if (!in_array(strtolower($headers[0] ?? ''), ['no', 'no.']))
-                                                <td class="py-2.5 px-3 text-center">∑</td>
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">∑</td>
                                             @endif
                                             @foreach ($headers as $cIdx => $h)
-                                                <td class="py-2.5 px-3 text-center border-r border-slate-200">
+                                                <td class="py-2 px-2.5 text-center border-r border-slate-200">
                                                     @if ($cIdx === $totalLabelCol)
-                                                        <span class="font-black text-slate-900 text-xs uppercase tracking-wider">Total</span>
+                                                        <span class="font-black text-slate-900 text-xs">{{ $totalLabelText }}</span>
                                                     @elseif (in_array($cIdx, $sumCols))
                                                         @php
                                                             $colSum = 0;
-                                                            foreach ($rows as $item) {
-                                                                $val = (float)($item['cells'][$cIdx] ?? ($item[$h] ?? 0));
-                                                                $colSum += $val;
+                                                            foreach ($previewCalcIndices as $rIdx) {
+                                                                $item = $rows[$rIdx];
+                                                                $colSum += (float)($item['cells'][$cIdx] ?? ($item[$h] ?? 0));
                                                             }
                                                         @endphp
-                                                        <span class="font-bold text-violet-700 text-xs">{{ $colSum }}</span>
+                                                        <span class="font-bold text-emerald-800 text-xs font-mono">{{ $colSum }}</span>
+                                                    @else
+                                                        <span class="text-slate-300">-</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endif
+                                    @if ($tableCode === '2.D' && $pctBaseRow !== null && isset($rows[$pctBaseRow]))
+                                        @php $gradRow = $rows[$pctBaseRow]; @endphp
+                                        <tr class="bg-slate-50 border-t border-slate-200">
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">#</td>
+                                            @endif
+                                            @foreach ($headers as $cIdx => $h)
+                                                <td class="py-2 px-2.5 text-center border-r border-slate-200">
+                                                    @if ($cIdx === $totalLabelCol)
+                                                        <span class="font-black text-slate-900 text-xs">{{ $gradRow['cells'][0] ?? 'Jumlah Lulusan' }}</span>
+                                                    @elseif (in_array($cIdx, $sumCols))
+                                                        <span class="font-bold text-slate-800 text-xs font-mono">{{ $gradRow['cells'][$cIdx] ?? ($gradRow[$h] ?? '-') }}</span>
+                                                    @else
+                                                        <span class="text-slate-300">-</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endif
+                                    @if (($tableCode === '3.A.2' || $tableCode === '4.A.2') && $hasTotal)
+                                        <tr class="bg-slate-50 border-t border-slate-200">
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">#</td>
+                                            @endif
+                                            <td colspan="4" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Jenis Hibah</td>
+                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $distinctHibahCount }}</td>
+                                            <td colspan="{{ max(1, count($headers) - 5) }}" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                        </tr>
+                                        <tr class="bg-slate-50 border-t border-slate-200">
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">#</td>
+                                            @endif
+                                            <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">{{ $tableCode === '3.A.2' ? 'Jumlah Penelitian' : 'Jumlah PkM' }}</td>
+                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $nonEmptyJudulCount }}</td>
+                                            <td colspan="{{ max(1, count($headers) - 3) }}" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                        </tr>
+                                    @endif
+                                    @if ($hasPercentage)
+                                        <tr class="bg-sky-50/80 border-t border-slate-200">
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-sky-700 border-r border-slate-300 bg-sky-100">%</td>
+                                            @endif
+                                            @php
+                                                $previewGrandSum = 0;
+                                                foreach ($sumCols as $sCol) {
+                                                    foreach ($previewCalcIndices as $rIdx) {
+                                                        $item = $rows[$rIdx];
+                                                        $previewGrandSum += (float)($item['cells'][$sCol] ?? ($item[$headers[$sCol] ?? ''] ?? 0));
+                                                    }
+                                                }
+                                            @endphp
+                                            @foreach ($headers as $cIdx => $h)
+                                                <td class="py-2 px-2.5 text-center border-r border-slate-200">
+                                                    @if ($cIdx === $totalLabelCol)
+                                                        <span class="font-black text-slate-900 text-xs">{{ $percentageLabelText }}</span>
+                                                    @elseif (in_array($cIdx, $sumCols))
+                                                        @php
+                                                            $colSum = 0;
+                                                            foreach ($previewCalcIndices as $rIdx) {
+                                                                $item = $rows[$rIdx];
+                                                                $colSum += (float)($item['cells'][$cIdx] ?? ($item[$h] ?? 0));
+                                                            }
+                                                            if ($pctBaseRow !== null && isset($rows[$pctBaseRow])) {
+                                                                $baseVal = (float)($rows[$pctBaseRow]['cells'][$cIdx] ?? ($rows[$pctBaseRow][$h] ?? 0));
+                                                                $pct = $baseVal > 0 ? number_format(($colSum / $baseVal) * 100, 1) . '%' : '0.0%';
+                                                            } else {
+                                                                $pct = $previewGrandSum > 0 ? number_format(($colSum / $previewGrandSum) * 100, 1) . '%' : '0.0%';
+                                                            }
+                                                        @endphp
+                                                        <span class="font-bold text-sky-800 text-xs font-mono">{{ $pct }}</span>
                                                     @else
                                                         <span class="text-slate-300">-</span>
                                                     @endif
@@ -531,19 +660,20 @@
                                         </tr>
                                     @endif
                                     @if ($hasAverage)
-                                        <tr class="bg-amber-50/70 border-t border-slate-200">
-                                            @if (!in_array(strtolower($headers[0] ?? ''), ['no', 'no.']))
-                                                <td class="py-2.5 px-3 text-center text-amber-700">x̄</td>
+                                        <tr class="bg-amber-50/80 border-t border-slate-200">
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-amber-700 border-r border-slate-300 bg-amber-100">x̄</td>
                                             @endif
                                             @foreach ($headers as $cIdx => $h)
-                                                <td class="py-2.5 px-3 text-center border-r border-slate-200">
+                                                <td class="py-2 px-2.5 text-center border-r border-slate-200">
                                                     @if ($cIdx === $totalLabelCol)
-                                                        <span class="font-black text-slate-900 text-xs uppercase tracking-wider">Rata-rata</span>
+                                                        <span class="font-black text-slate-900 text-xs">{{ $averageLabelText }}</span>
                                                     @elseif (in_array($cIdx, $sumCols))
                                                         @php
                                                             $colSum = 0;
                                                             $colCount = 0;
-                                                            foreach ($rows as $item) {
+                                                            foreach ($previewCalcIndices as $rIdx) {
+                                                                $item = $rows[$rIdx];
                                                                 $rawCell = trim((string)($item['cells'][$cIdx] ?? ($item[$h] ?? '')));
                                                                 if ($rawCell !== '' && is_numeric($rawCell)) {
                                                                     $colSum += (float)$rawCell;
@@ -552,7 +682,7 @@
                                                             }
                                                             $colAvg = $colCount > 0 ? round($colSum / $colCount, 2) : 0;
                                                         @endphp
-                                                        <span class="font-bold text-amber-700 text-xs">{{ $colAvg }}</span>
+                                                        <span class="font-bold text-amber-800 text-xs font-mono">{{ $colAvg }}</span>
                                                     @else
                                                         <span class="text-slate-300">-</span>
                                                     @endif
@@ -718,9 +848,9 @@
                         <button type="button" @click="pushHistoryNow(); toggleTotalRow()"
                             :class="hasTotal ? 'bg-violet-100 text-violet-800 border-violet-300 font-bold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-semibold'"
                             class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition"
-                            title="Aktifkan atau matikan baris Total / Penjumlahan di bawah tabel">
+                            title="Aktifkan atau matikan baris Jumlah / Penjumlahan di bawah tabel">
                             <span class="font-bold leading-none" :class="hasTotal ? 'text-violet-700' : 'text-slate-400'">∑</span>
-                            <span x-text="hasTotal ? 'Total: Aktif' : '+ Baris Total'">+ Baris Total</span>
+                            <span x-text="hasTotal ? 'Jumlah: Aktif' : '+ Baris Jumlah'">+ Baris Jumlah</span>
                         </button>
 
                         <button type="button" @click="pushHistoryNow(); toggleAverageRow()"
@@ -731,13 +861,24 @@
                             <span x-text="hasAverage ? 'Rata-rata: Aktif' : '+ Baris Rata-rata'">+ Baris Rata-rata</span>
                         </button>
 
+                        <button type="button" @click="pushHistoryNow(); togglePercentageRow()"
+                            :class="hasPercentage ? 'bg-sky-100 text-sky-800 border-sky-300 font-bold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-semibold'"
+                            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition"
+                            title="Aktifkan atau matikan baris Persentase di bawah tabel">
+                            <span class="font-bold leading-none" :class="hasPercentage ? 'text-sky-700' : 'text-slate-400'">%</span>
+                            <span x-text="hasPercentage ? 'Persentase: Aktif' : '+ Baris Persentase'">+ Baris Persentase</span>
+                        </button>
+
+                        <button type="button" @click="showSummaryConfigModal = true"
+                            class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                            title="Atur otomatis atau kustom kolom & baris mana yang dihitung Total, Rata-rata, dan Persentase">
+                            <span>⚙</span>
+                            <span>Atur Hitung</span>
+                        </button>
+
                         <button type="button" @click="pushHistoryNow(); resetToDefaultColumns()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" title="Pulihkan nama kolom ke format template resmi LAM INFOKOM">
                             <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                             <span>Format Standar</span>
-                        </button>
-                        <button type="button" @click="resetToDefaultTemplate()" class="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition" title="Reset seluruh kolom dan isi tabel kembali ke template awal">
-                            <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>
-                            <span>Reset Template</span>
                         </button>
 
                         <button type="button" @click="pushHistoryNow(); removeEmptyRows()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition" title="Hapus baris yang seluruhnya kosong">
@@ -1267,7 +1408,7 @@
                                 {{-- Spreadsheet Grid Data Cells --}}
                                 <tbody class="bg-white select-none">
                                     <template x-for="(row, rIdx) in rows" :key="rIdx">
-                                        <tr class="transition group" :class="row.is_total ? 'bg-slate-100/70 font-bold' : ''">
+                                        <tr x-show="!(tableCode === '2.D' && pctBaseRow !== null && Number(pctBaseRow) === rIdx)" class="transition group" :class="row.is_total ? 'bg-slate-100/70 font-bold' : ''">
                                             {{-- Sticky Row Number Column (Excel Style: klik untuk pilih baris) --}}
                                             <td @click="selectRow(rIdx)"
                                                 @contextmenu="openContextMenu($event, rIdx, 0)"
@@ -1345,14 +1486,54 @@
                                 </tbody>
                             @endif
 
-                            {{-- Footer Live Sum / Total & Average Rows (HANYA MUNCUL JIKA USER MENGAKTIFKAN) --}}
-                            <tfoot class="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-700" x-show="hasTotal || hasAverage">
+                            {{-- Footer Live Sum / Total, Average & Percentage Rows --}}
+                            <tfoot class="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-700" x-show="hasTotal || hasAverage || hasPercentage">
                                 <tr x-show="hasTotal">
                                     <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">∑</td>
                                     <template x-for="(col, cIdx) in headers" :key="'foot-total-' + cIdx">
                                         <td class="py-2 px-2.5 text-center border-r border-slate-200">
-                                            <span x-show="cIdx === totalLabelCol" class="font-black text-slate-900 text-xs uppercase tracking-wider">Total</span>
+                                            <span x-show="cIdx === totalLabelCol" class="font-black text-slate-900 text-xs" x-text="totalLabel || 'Jumlah'"></span>
                                             <span x-show="sumCols.includes(cIdx)" class="font-bold text-emerald-800 text-xs font-mono" x-text="calcColumnSum(cIdx)"></span>
+                                            <span x-show="cIdx !== totalLabelCol && !sumCols.includes(cIdx)" class="text-slate-300">-</span>
+                                        </td>
+                                    </template>
+                                    <td class="w-10"></td>
+                                </tr>
+                                <tr x-show="tableCode === '2.D' && pctBaseRow !== null && rows[Number(pctBaseRow)]" class="bg-slate-50 border-t border-slate-200">
+                                    <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">#</td>
+                                    <template x-for="(col, cIdx) in headers" :key="'foot-grad-' + cIdx">
+                                        <td class="p-0 text-center border-r border-slate-200">
+                                            <span x-show="cIdx === totalLabelCol" class="block py-2 px-2.5 font-black text-slate-900 text-xs" x-text="(rows[Number(pctBaseRow)] && rows[Number(pctBaseRow)].cells && rows[Number(pctBaseRow)].cells[0]) ? rows[Number(pctBaseRow)].cells[0] : 'Jumlah Lulusan'"></span>
+                                            <input x-show="sumCols.includes(cIdx)" type="text"
+                                                :value="(rows[Number(pctBaseRow)] && rows[Number(pctBaseRow)].cells) ? (rows[Number(pctBaseRow)].cells[cIdx] ?? '') : ''"
+                                                @input="if (rows[Number(pctBaseRow)]) setCellVal(rows[Number(pctBaseRow)], cIdx, $event.target.value)"
+                                                placeholder="0"
+                                                class="w-full py-2 px-2.5 text-center text-xs font-bold text-slate-900 bg-yellow-50/70 border-0 focus:ring-1 focus:ring-violet-500 font-mono">
+                                            <span x-show="cIdx !== totalLabelCol && !sumCols.includes(cIdx)" class="text-slate-300">-</span>
+                                        </td>
+                                    </template>
+                                    <td class="w-10"></td>
+                                </tr>
+                                <tr x-show="(tableCode === '3.A.2' || tableCode === '4.A.2') && hasTotal" class="bg-slate-50 border-t border-slate-200">
+                                    <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">#</td>
+                                    <td colspan="4" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Jenis Hibah</td>
+                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countDistinctNonEmpty(4)"></td>
+                                    <td :colspan="Math.max(1, headers.length - 5)" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                    <td class="w-10"></td>
+                                </tr>
+                                <tr x-show="(tableCode === '3.A.2' || tableCode === '4.A.2') && hasTotal" class="bg-slate-50 border-t border-slate-200">
+                                    <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">#</td>
+                                    <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200" x-text="tableCode === '3.A.2' ? 'Jumlah Penelitian' : 'Jumlah PkM'"></td>
+                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countNonEmptyRows(2)"></td>
+                                    <td :colspan="Math.max(1, headers.length - 3)" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                    <td class="w-10"></td>
+                                </tr>
+                                <tr x-show="hasPercentage" class="bg-sky-50/80 border-t border-slate-200">
+                                    <td class="py-2 px-2 text-center font-mono font-bold text-sky-700 border-r border-slate-300 bg-sky-100 sticky left-0 z-10">%</td>
+                                    <template x-for="(col, cIdx) in headers" :key="'foot-pct-' + cIdx">
+                                        <td class="py-2 px-2.5 text-center border-r border-slate-200">
+                                            <span x-show="cIdx === totalLabelCol" class="font-black text-slate-900 text-xs" x-text="percentageLabel || 'Persentase'"></span>
+                                            <span x-show="sumCols.includes(cIdx)" class="font-bold text-sky-800 text-xs font-mono" x-text="calcColumnPct(cIdx)"></span>
                                             <span x-show="cIdx !== totalLabelCol && !sumCols.includes(cIdx)" class="text-slate-300">-</span>
                                         </td>
                                     </template>
@@ -1362,7 +1543,7 @@
                                     <td class="py-2 px-2 text-center font-mono font-bold text-amber-700 border-r border-slate-300 bg-amber-100 sticky left-0 z-10">x̄</td>
                                     <template x-for="(col, cIdx) in headers" :key="'foot-avg-' + cIdx">
                                         <td class="py-2 px-2.5 text-center border-r border-slate-200">
-                                            <span x-show="cIdx === totalLabelCol" class="font-black text-slate-900 text-xs uppercase tracking-wider">Rata-rata</span>
+                                            <span x-show="cIdx === totalLabelCol" class="font-black text-slate-900 text-xs" x-text="averageLabel || 'Rata-rata'"></span>
                                             <span x-show="sumCols.includes(cIdx)" class="font-bold text-amber-800 text-xs font-mono" x-text="calcColumnAvg(cIdx)"></span>
                                             <span x-show="cIdx !== totalLabelCol && !sumCols.includes(cIdx)" class="text-slate-300">-</span>
                                         </td>
@@ -1373,6 +1554,95 @@
                         </table>
                     </div>
 
+                {{-- Modal Pengaturan Hitung Total, Rata-rata & Persentase (Otomatis / Kustom Kolom & Baris) --}}
+                <div x-show="showSummaryConfigModal" x-cloak
+                    class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex min-h-screen items-center justify-center p-4">
+                    <div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <div class="border-b border-slate-200 bg-slate-900 px-5 py-4 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Pengaturan Hitung Total, Rata-rata &amp; Persentase</h3>
+                                <p class="text-xs text-slate-300 mt-0.5">Pilih mode otomatis atau tentukan sendiri kolom &amp; baris mana yang dihitung.</p>
+                            </div>
+                            <button type="button" @click="showSummaryConfigModal = false" class="text-slate-400 hover:text-white font-bold text-lg p-1">✕</button>
+                        </div>
+
+                        <div class="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                                <span class="font-semibold text-slate-700">Deteksi kolom angka &amp; baris secara otomatis:</span>
+                                <button type="button" @click="pushHistoryNow(); autoDetectCalcConfig()"
+                                    class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition">
+                                    Deteksi Otomatis
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Label Baris Jumlah</label>
+                                    <input type="text" x-model="totalLabel" placeholder="Jumlah / Jumlah Rekognisi / ..."
+                                        class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:border-violet-500 focus:ring-violet-500">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Label Baris Rata-rata</label>
+                                    <input type="text" x-model="averageLabel" placeholder="Rata-rata"
+                                        class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:border-amber-500 focus:ring-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Label Baris Persentase</label>
+                                    <input type="text" x-model="percentageLabel" placeholder="Persentase"
+                                        class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:border-sky-500 focus:ring-sky-500">
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="font-bold text-slate-800 mb-2">1. Kolom yang Dihitung (Jumlah / Rata-rata / Persentase)</div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    <template x-for="(col, cIdx) in headers" :key="'cfg-col-' + cIdx">
+                                        <label class="flex items-center gap-2 rounded-lg border px-2.5 py-2 cursor-pointer transition"
+                                            :class="sumCols.includes(cIdx) ? 'border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold' : 'border-slate-200 bg-white text-slate-600'">
+                                            <input type="checkbox" :checked="sumCols.includes(cIdx)" @change="pushHistoryNow(); toggleCalcCol(cIdx)" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                            <span class="truncate" x-text="(cIdx + 1) + '. ' + (col || ('Kolom ' + (cIdx + 1)))"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-bold text-slate-800">2. Baris yang Ikut Dihitung</span>
+                                    <button type="button" @click="pushHistoryNow(); calcRows = []" class="text-[11px] font-bold text-violet-700 hover:underline">
+                                        Pakai Semua Baris (Otomatis)
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-2.5 bg-slate-50/50">
+                                    <template x-for="(r, rIdx) in rows" :key="'cfg-row-' + rIdx">
+                                        <label class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 cursor-pointer transition"
+                                            :class="getTargetRowIndices().includes(rIdx) ? 'border-violet-300 bg-violet-50 text-violet-900 font-semibold' : 'border-slate-200 bg-white text-slate-500'">
+                                            <input type="checkbox" :checked="getTargetRowIndices().includes(rIdx)" @change="pushHistoryNow(); toggleCalcRow(rIdx)" class="rounded text-violet-600 focus:ring-violet-500">
+                                            <span class="truncate" x-text="'Baris ' + (rIdx + 1) + ': ' + ((r.cells && r.cells[0]) ? r.cells[0] : '-')"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block font-bold text-slate-800 mb-1.5">3. Baris Pembagi untuk Persentase (Opsional)</label>
+                                <select x-model="pctBaseRow" @change="pushHistoryNow()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-sky-500 focus:ring-sky-500">
+                                    <option :value="null">Otomatis (Proporsi terhadap Total Keseluruhan)</option>
+                                    <template x-for="(r, rIdx) in rows" :key="'cfg-base-' + rIdx">
+                                        <option :value="rIdx" x-text="'Baris ' + (rIdx + 1) + ': ' + ((r.cells && r.cells[0]) ? r.cells[0] : '-')"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-200 bg-slate-50 px-5 py-3 flex justify-end">
+                            <button type="button" @click="showSummaryConfigModal = false" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition">
+                                Selesai
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                     {{-- Bar Catatan Kaki Tabel (Terpisah di Bawah Grid, tidak mengganggu scroll) --}}
                     <div x-data="{ openNote: {{ !empty($note) ? 'true' : 'false' }} }" class="shrink-0 bg-amber-50 border-t border-amber-200 px-4 py-2 text-xs">
                         <div class="flex items-center justify-between">
@@ -1381,7 +1651,7 @@
                                 <span>Catatan Kaki Tabel LKPS (Opsional)</span>
                                 <span class="text-[10px] text-amber-700 font-medium" x-text="openNote ? '(Sembunyikan)' : '(Buka untuk mengedit)'"></span>
                             </button>
-                            <span class="text-[11px] text-amber-700 hidden sm:inline">Tercetak di bawah tabel saat diexport ke Excel &amp; PDF</span>
+                            <span class="text-[11px] text-amber-700 hidden sm:inline">Tercetak di bawah tabel saat diexport ke Excel</span>
                         </div>
                         <div x-show="openNote" class="mt-1.5">
                             <textarea rows="2" x-model="note" placeholder="Contoh: *) Data yang ditulis dalam tabel ini termasuk Unit Penjaminan Mutu..."

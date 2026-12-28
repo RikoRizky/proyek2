@@ -46,6 +46,15 @@
                     <p id="selected-excel-name" class="mt-2 text-xs font-bold text-violet-600 hidden"></p>
                 </div>
 
+                <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer hover:bg-slate-100/70 transition">
+                    <input type="checkbox" name="include_styles" value="1"
+                        class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                    <span class="text-xs text-slate-700 leading-snug">
+                        <span class="font-semibold text-slate-800 block">Sertakan warna sel dari file Excel</span>
+                        <span class="text-[11px] text-slate-500">Biarkan tidak dicentang agar tampilan tabel tetap bersih dan seragam (tanpa warna kuning template).</span>
+                    </span>
+                </label>
+
                 <div class="rounded-xl bg-amber-50 border border-amber-200/80 p-3 text-[11px] text-amber-900 flex items-start gap-2">
                     <svg class="h-4 w-4 shrink-0 text-amber-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
@@ -218,7 +227,8 @@
         },
         '1.A.4': {
             leafHeaders: ['No', 'Nama DTPR', 'SKS Pengajaran (PS Sendiri)', 'SKS Pengajaran (PS Lain PT Sendiri)', 'SKS Pengajaran (PT Lain)', 'SKS Penelitian', 'SKS Pengabdian (PkM)', 'SKS Manajemen (PT Sendiri)', 'SKS Manajemen (PT Lain)', 'Total SKS'],
-            hasTotal: false,
+            hasTotal: true,
+            hasAverage: true,
             totalLabelCol: 1,
             sumCols: [2, 3, 4, 5, 6, 7, 8, 9],
             note: '1) SKS pengajaran sama dengan sks mata kuliah yang diajarkan. 2) SKS penelitian dan pengabdian kepada masyarakat dihitung sesuai dengan peraturan yang berlaku di PT. 3) SKS manajemen dihitung sesuai jabatan.'
@@ -249,7 +259,7 @@
                 { cells: ['3.', 'Administrasi', '0', '0', '0', '0', '0', '0', '0', '0', ''] },
                 { cells: ['4.', 'Lainnya', '0', '0', '0', '0', '0', '0', '0', '0', ''] }
             ],
-            hasTotal: false,
+            hasTotal: true,
             totalLabelCol: 1,
             sumCols: [2, 3, 4, 5, 6, 7, 8, 9],
             note: '*) Pustakawan adalah staf perpustakaan yang memiliki ijazah atau sertifikat kompetensi pada bidang ilmu perpustakaan.'
@@ -316,7 +326,7 @@
                 { cells: ['TS-1', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''] },
                 { cells: ['TS', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''] }
             ],
-            hasTotal: false,
+            hasTotal: true,
             totalLabelCol: 0,
             sumCols: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
             note: "1. Mahasiswa (baru/aktif) transfer adalah mahasiswa pindahan/alih jenjang dari PS dalam institusi sendiri atau institusi lain.\n2. RPL (Rekognisi Pembelajaran Lampau) yang dimaksud adalah RPL tipe A-1 berupa rekognisi dari pendidikan formal."
@@ -343,7 +353,7 @@
                 { cells: ['TS-1', '', '', '', '', '', '', ''] },
                 { cells: ['TS', '', '', '', '', '', '', ''] }
             ],
-            hasTotal: false,
+            hasTotal: true,
             totalLabelCol: 0,
             sumCols: [1, 2, 3, 4, 5, 6, 7]
         },
@@ -372,7 +382,7 @@
                 { cells: ['6', 'Kepemimpinan', '', '', '', '', ''] },
                 { cells: ['7', 'Etos Kerja', '', '', '', '', ''] }
             ],
-            hasTotal: false,
+            hasTotal: true,
             totalLabelCol: 1,
             sumCols: [2, 3, 4, 5]
         },
@@ -382,23 +392,32 @@
                     { label: 'No', rowspan: 2, colIdx: 0, width: '50px' },
                     { label: 'Nama DTPR (Ketua)', rowspan: 2, colIdx: 1, width: '200px' },
                     { label: 'Judul Penelitian', rowspan: 2, colIdx: 2, width: '260px' },
-                    { label: 'Jumlah Mhs Terlibat', rowspan: 2, colIdx: 3, width: '140px' },
-                    { label: 'Jenis Hibah', rowspan: 2, colIdx: 4, width: '150px' },
-                    { label: 'Sumber (L/N/I)', rowspan: 2, colIdx: 5, width: '120px' },
-                    { label: 'Durasi (Tahun)', rowspan: 2, colIdx: 6, width: '110px' },
-                    { label: 'Pendanaan (Rp Juta)', colspan: 3, colIdx: 7 },
+                    { label: 'Jumlah Mahasiswa yang Terlibat', rowspan: 2, colIdx: 3, width: '150px' },
+                    { label: 'Jenis Hibah Penelitian', rowspan: 2, colIdx: 4, width: '160px' },
+                    { label: 'Sumber', colspan: 1, rowspan: 1, colIdx: 5, width: '100px' },
+                    { label: 'Durasi (tahun)', rowspan: 2, colIdx: 6, width: '110px' },
+                    { label: 'Pendanaan (Rp juta)', colspan: 3, colIdx: 7 },
                     { label: 'Link Bukti', rowspan: 2, colIdx: 10, width: '200px' }
                 ],
                 [
+                    { label: 'L/N/I', colIdx: 5, width: '100px' },
                     { label: 'TS-2', colIdx: 7, width: '100px' },
                     { label: 'TS-1', colIdx: 8, width: '100px' },
                     { label: 'TS', colIdx: 9, width: '100px' }
                 ]
             ],
-            leafHeaders: ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Mhs Terlibat', 'Jenis Hibah', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-            hasTotal: false,
-            totalLabelCol: 2,
-            sumCols: [3, 6, 7, 8, 9]
+            leafHeaders: ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Mhs Terlibat', 'Jenis Hibah Penelitian', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+            defaultRows: [
+                { cells: ['1', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['2', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['3', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['4', '', '', '', '', '', '', '', '', '', ''] }
+            ],
+            hasTotal: true,
+            totalLabel: 'Jumlah Dana',
+            totalLabelCol: 6,
+            sumCols: [7, 8, 9],
+            note: 'L: Lokal/Wilayah, N: Nasional, I : Internasional'
         },
         '4.A.2': {
             headerRows: [
@@ -406,23 +425,32 @@
                     { label: 'No', rowspan: 2, colIdx: 0, width: '50px' },
                     { label: 'Nama DTPR (Ketua PkM)', rowspan: 2, colIdx: 1, width: '200px' },
                     { label: 'Judul PkM', rowspan: 2, colIdx: 2, width: '260px' },
-                    { label: 'Jumlah Mhs Terlibat', rowspan: 2, colIdx: 3, width: '140px' },
-                    { label: 'Jenis Hibah', rowspan: 2, colIdx: 4, width: '150px' },
-                    { label: 'Sumber (L/N/I)', rowspan: 2, colIdx: 5, width: '120px' },
-                    { label: 'Durasi (Tahun)', rowspan: 2, colIdx: 6, width: '110px' },
+                    { label: 'Jumlah Mahasiswa yang Terlibat', rowspan: 2, colIdx: 3, width: '150px' },
+                    { label: 'Jenis Hibah PkM', rowspan: 2, colIdx: 4, width: '160px' },
+                    { label: 'Sumber Dana', colspan: 1, rowspan: 1, colIdx: 5, width: '100px' },
+                    { label: 'Durasi (tahun)', rowspan: 2, colIdx: 6, width: '110px' },
                     { label: 'Pendanaan (Rp Juta)', colspan: 3, colIdx: 7 },
                     { label: 'Link Bukti', rowspan: 2, colIdx: 10, width: '200px' }
                 ],
                 [
+                    { label: 'L/N/I', colIdx: 5, width: '100px' },
                     { label: 'TS-2', colIdx: 7, width: '100px' },
                     { label: 'TS-1', colIdx: 8, width: '100px' },
                     { label: 'TS', colIdx: 9, width: '100px' }
                 ]
             ],
-            leafHeaders: ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Mhs Terlibat', 'Jenis Hibah', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-            hasTotal: false,
-            totalLabelCol: 2,
-            sumCols: [3, 6, 7, 8, 9]
+            leafHeaders: ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Mhs Terlibat', 'Jenis Hibah PkM', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+            defaultRows: [
+                { cells: ['1', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['2', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['3', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['4', '', '', '', '', '', '', '', '', '', ''] }
+            ],
+            hasTotal: true,
+            totalLabel: 'Jumlah Dana',
+            totalLabelCol: 6,
+            sumCols: [7, 8, 9],
+            note: 'L: Lokal/Wilayah, N: Nasional, I : Internasional'
         },
         '3.C.1': {
             headerRows: [
@@ -442,9 +470,9 @@
                 ]
             ],
             leafHeaders: ['No', 'Judul Kerjasama', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-            hasTotal: false,
+            hasTotal: true,
             totalLabelCol: 1,
-            sumCols: [4, 5, 6, 7]
+            sumCols: [5, 6, 7]
         },
         '4.C.1': {
             headerRows: [
@@ -464,9 +492,9 @@
                 ]
             ],
             leafHeaders: ['No', 'Judul Kerjasama PkM', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-            hasTotal: false,
+            hasTotal: true,
             totalLabelCol: 1,
-            sumCols: [4, 5, 6, 7]
+            sumCols: [5, 6, 7]
         },
         '2.A.2': {
             headerRows: [
@@ -482,7 +510,7 @@
                 ]
             ],
             leafHeaders: ['Asal Mahasiswa', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
-            hasTotal: false,
+            hasTotal: true,
             totalLabelCol: 0,
             sumCols: [1, 2, 3],
             defaultRows: [
@@ -506,7 +534,9 @@
         },
         '2.B.4': {
             leafHeaders: ['Tahun Lulus', 'Jumlah Lulusan', 'Jumlah Terlacak', 'Rata-rata Waktu Tunggu (Bulan)'],
-            hasTotal: false,
+            hasTotal: true,
+            totalLabelCol: 0,
+            sumCols: [1, 2, 3],
             defaultRows: [
                 { cells: ['TS-2', '0', '0', '0'] },
                 { cells: ['TS-1', '0', '0', '0'] },
@@ -514,15 +544,21 @@
             ]
         },
         '2.C': {
-            leafHeaders: ['Tahun Akademik / Bentuk Pembelajaran', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
-            hasTotal: false,
+            leafHeaders: ['Tahun Akademik', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            hasTotal: true,
+            totalLabelCol: 0,
+            sumCols: [1, 2, 3],
             defaultRows: [
                 { cells: ['Jumlah Mahasiswa Aktif', '', '', '', ''] },
+                { cells: ['Bentuk Pembelajaran', 'Jumlah mahasiswa untuk setiap bentuk pembelajaran', '', '', ''] },
                 { cells: ['Micro-credensial', '', '', '', ''] },
                 { cells: ['RPL tipe A-2', '', '', '', ''] },
                 { cells: ['Pembelajaran di PS lain', '', '', '', ''] },
-                { cells: ['Magang/Praktik Kerja', '', '', '', ''] },
-                { cells: ['Lainnya', '', '', '', ''] }
+                { cells: ['Pembelajaran di PT lain', '', '', '', ''] },
+                { cells: ['CBL/ PBL', '', '', '', ''] }
+            ],
+            defaultRowMerges: [
+                { colIdx: 1, endCol: 4, startRow: 1, endRow: 1, rowspan: 1, colspan: 4, value: 'Jumlah mahasiswa untuk setiap bentuk pembelajaran' }
             ]
         },
         '2.D': {
@@ -539,13 +575,19 @@
                     { label: 'TS', colIdx: 4, width: '90px' }
                 ]
             ],
-            leafHeaders: ['Sumber Rekognisi', 'Jenis Pengakuan (Rekognisi)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
-            hasTotal: false,
+            leafHeaders: ['Sumber Rekognisi', 'Jenis Pengakuan Lulusan (Rekognisi)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            hasTotal: true,
+            hasPercentage: true,
+            totalLabel: 'Jumlah Rekognisi',
+            pctBaseRow: 4,
+            totalLabelCol: 0,
+            sumCols: [2, 3, 4],
             defaultRows: [
                 { cells: ['Masyarakat', '', '', '', '', ''] },
                 { cells: ['Dunia Usaha', '', '', '', '', ''] },
                 { cells: ['Dunia Industri', '', '', '', '', ''] },
-                { cells: ['Dunia Kerja', '', '', '', '', ''] }
+                { cells: ['Dunia Kerja', '', '', '', '', ''] },
+                { cells: ['Jumlah Lulusan', '', '', '', '', ''] }
             ]
         },
         '3.A.1': {
@@ -814,6 +856,13 @@
             columnGroups: initialGroups,
             hasTotal: (initialSummary && initialSummary.has_total === true) ? true : false,
             hasAverage: (initialSummary && initialSummary.has_average === true) ? true : false,
+            hasPercentage: (initialSummary && initialSummary.has_percentage === true) ? true : ((tableCode === '2.C' || tableCode === '2.D') && Boolean(initialSummary && initialSummary.has_total === true)),
+            totalLabel: (initialSummary && initialSummary.total_label) ? String(initialSummary.total_label) : (schema && schema.totalLabel ? schema.totalLabel : 'Jumlah'),
+            averageLabel: (initialSummary && initialSummary.average_label) ? String(initialSummary.average_label) : 'Rata-rata',
+            percentageLabel: (initialSummary && initialSummary.percentage_label) ? String(initialSummary.percentage_label) : 'Persentase',
+            calcRows: (initialSummary && Array.isArray(initialSummary.calc_rows)) ? initialSummary.calc_rows.map(Number) : [],
+            pctBaseRow: (initialSummary && initialSummary.pct_base_row !== undefined && initialSummary.pct_base_row !== null && initialSummary.pct_base_row !== '') ? Number(initialSummary.pct_base_row) : (tableCode === '2.C' ? 0 : (tableCode === '2.D' ? 4 : null)),
+            showSummaryConfigModal: false,
             totalLabelCol: initialSummary && initialSummary.total_label_col !== undefined ? initialSummary.total_label_col : (schema && schema.totalLabelCol !== undefined ? schema.totalLabelCol : 1),
             sumCols: initialSummary && initialSummary.sum_cols ? initialSummary.sum_cols : (schema && schema.sumCols ? schema.sumCols : []),
             note: initialSummary && initialSummary.note ? initialSummary.note : (schema && schema.note ? schema.note : ''),
@@ -914,6 +963,13 @@
                 this.$watch('rowMerges', () => this.onDataMutated());
                 this.$watch('hasTotal', () => this.onDataMutated());
                 this.$watch('hasAverage', () => this.onDataMutated());
+                this.$watch('hasPercentage', () => this.onDataMutated());
+                this.$watch('totalLabel', () => this.onDataMutated());
+                this.$watch('averageLabel', () => this.onDataMutated());
+                this.$watch('percentageLabel', () => this.onDataMutated());
+                this.$watch('calcRows', () => this.onDataMutated());
+                this.$watch('pctBaseRow', () => this.onDataMutated());
+                this.$watch('hasAverage', () => this.onDataMutated());
                 this.$watch('sumCols', () => this.onDataMutated());
                 this.$watch('note', () => this.onDataMutated());
 
@@ -957,6 +1013,12 @@
                     cellStyles: JSON.parse(JSON.stringify(this.cellStyles || {})),
                     hasTotal: Boolean(this.hasTotal),
                     hasAverage: Boolean(this.hasAverage),
+                    hasPercentage: Boolean(this.hasPercentage),
+                    totalLabel: String(this.totalLabel || 'Jumlah'),
+                    averageLabel: String(this.averageLabel || 'Rata-rata'),
+                    percentageLabel: String(this.percentageLabel || 'Persentase'),
+                    calcRows: JSON.parse(JSON.stringify(this.calcRows || [])),
+                    pctBaseRow: (this.pctBaseRow !== undefined && this.pctBaseRow !== null && this.pctBaseRow !== '') ? Number(this.pctBaseRow) : null,
                     totalLabelCol: this.totalLabelCol,
                     sumCols: JSON.parse(JSON.stringify(this.sumCols || [])),
                     note: String(this.note || ''),
@@ -974,6 +1036,12 @@
                 this.cellStyles = JSON.parse(JSON.stringify(snap.cellStyles || {}));
                 this.hasTotal = Boolean(snap.hasTotal);
                 this.hasAverage = Boolean(snap.hasAverage);
+                this.hasPercentage = Boolean(snap.hasPercentage);
+                this.totalLabel = snap.totalLabel || 'Jumlah';
+                this.averageLabel = snap.averageLabel || 'Rata-rata';
+                this.percentageLabel = snap.percentageLabel || 'Persentase';
+                this.calcRows = Array.isArray(snap.calcRows) ? snap.calcRows.map(Number) : [];
+                this.pctBaseRow = (snap.pctBaseRow !== undefined && snap.pctBaseRow !== null && snap.pctBaseRow !== '') ? Number(snap.pctBaseRow) : null;
                 if (snap.totalLabelCol !== undefined) this.totalLabelCol = snap.totalLabelCol;
                 this.sumCols = JSON.parse(JSON.stringify(snap.sumCols || []));
                 this.note = String(snap.note || '');
@@ -2367,7 +2435,7 @@
 
                 if (this.pasteMode === 'replace') {
                     this.rows = [];
-                    this.rowMerges = [];
+                    this.rowMerges = sc.defaultRowMerges ? JSON.parse(JSON.stringify(sc.defaultRowMerges)) : [];
                 }
 
                 dataRows.forEach(rowCols => {
@@ -2451,11 +2519,17 @@
                             runCol = cIdx + span;
                         });
                     }
-                    this.rowMerges = [];
+                    this.rowMerges = sc.defaultRowMerges ? JSON.parse(JSON.stringify(sc.defaultRowMerges)) : [];
                     this.headerStyles = {};
                     this.cellStyles = {};
                     this.hasTotal = sc.hasTotal || false;
                     this.hasAverage = sc.hasAverage || false;
+                    this.hasPercentage = sc.hasPercentage !== undefined ? Boolean(sc.hasPercentage) : (this.tableCode === '2.C' && Boolean(sc.hasTotal));
+                    this.totalLabel = sc.totalLabel || 'Jumlah';
+                    this.averageLabel = 'Rata-rata';
+                    this.percentageLabel = 'Persentase';
+                    this.calcRows = [];
+                    this.pctBaseRow = sc.pctBaseRow !== undefined ? sc.pctBaseRow : (this.tableCode === '2.C' ? 0 : null);
                     this.totalLabelCol = sc.totalLabelCol !== undefined ? sc.totalLabelCol : 1;
                     this.sumCols = sc.sumCols ? [...sc.sumCols] : [];
                     this.note = sc.note || '';
@@ -2474,6 +2548,9 @@
                     this.rowMerges = [];
                     this.hasTotal = false;
                     this.hasAverage = false;
+                    this.hasPercentage = false;
+                    this.calcRows = [];
+                    this.pctBaseRow = null;
                     this.sumCols = [];
                     this.note = '';
                     this.rows = Array.from({ length: 5 }, () => ({ cells: this.headers.map(() => '') }));
@@ -2510,11 +2587,17 @@
                             runCol = cIdx + span;
                         });
                     }
-                    this.rowMerges = [];
+                    this.rowMerges = sc.defaultRowMerges ? JSON.parse(JSON.stringify(sc.defaultRowMerges)) : [];
                     this.headerStyles = {};
                     this.cellStyles = {};
                     this.hasTotal = sc.hasTotal || false;
                     this.hasAverage = sc.hasAverage || false;
+                    this.hasPercentage = sc.hasPercentage !== undefined ? Boolean(sc.hasPercentage) : (this.tableCode === '2.C' && Boolean(sc.hasTotal));
+                    this.totalLabel = sc.totalLabel || 'Jumlah';
+                    this.averageLabel = 'Rata-rata';
+                    this.percentageLabel = 'Persentase';
+                    this.calcRows = [];
+                    this.pctBaseRow = sc.pctBaseRow !== undefined ? sc.pctBaseRow : (this.tableCode === '2.C' ? 0 : null);
                     this.totalLabelCol = sc.totalLabelCol !== undefined ? sc.totalLabelCol : 1;
                     this.sumCols = sc.sumCols || [];
                     this.note = sc.note || '';
@@ -2615,19 +2698,57 @@
             },
 
             // ── Live Calculation & Total / Average Rows ──
+            getTargetRowIndices() {
+                if (Array.isArray(this.calcRows) && this.calcRows.length > 0) {
+                    return this.calcRows.filter(idx => idx >= 0 && idx < this.rows.length);
+                }
+                const indices = [];
+                this.rows.forEach((r, idx) => {
+                    if (!r || !r.cells || r.is_total) return;
+                    if (this.tableCode === '2.C' && idx === 0) return;
+                    if (this.tableCode === '2.D' && String(r.cells[0] ?? '').trim().toLowerCase() === 'jumlah lulusan') return;
+                    indices.push(idx);
+                });
+                return indices;
+            },
+
+            countDistinctNonEmpty(colIdx) {
+                const set = new Set();
+                for (const r of this.rows) {
+                    if (!r || !r.cells || r.is_total) continue;
+                    const v = String(r.cells[colIdx] ?? '').trim();
+                    if (v !== '' && v !== '-' && v !== '…' && v !== '...') set.add(v.toLowerCase());
+                }
+                return set.size;
+            },
+
+            countNonEmptyRows(colIdx) {
+                let count = 0;
+                for (const r of this.rows) {
+                    if (!r || !r.cells || r.is_total) continue;
+                    const v = String(r.cells[colIdx] ?? '').trim();
+                    if (v !== '' && v !== '-' && v !== '…' && v !== '...') count++;
+                }
+                return count;
+            },
+
             calcColumnSum(colIdx) {
-                return this.rows.reduce((sum, r) => {
-                    if (!r.cells || r.is_total) return sum;
+                let sum = 0;
+                for (const idx of this.getTargetRowIndices()) {
+                    const r = this.rows[idx];
+                    if (!r || !r.cells || r.is_total) continue;
                     const val = parseFloat(r.cells[colIdx]);
-                    return sum + (isNaN(val) ? 0 : val);
-                }, 0);
+                    if (!isNaN(val)) sum += val;
+                }
+                return Number.isInteger(sum) ? sum : Number(sum.toFixed(2));
             },
 
             calcColumnAvg(colIdx) {
                 let sum = 0;
                 let count = 0;
-                for (const r of this.rows) {
-                    if (!r.cells || r.is_total) continue;
+                for (const idx of this.getTargetRowIndices()) {
+                    const r = this.rows[idx];
+                    if (!r || !r.cells || r.is_total) continue;
                     const raw = String(r.cells[colIdx] ?? '').trim();
                     if (raw === '') continue;
                     const val = parseFloat(raw);
@@ -2639,6 +2760,67 @@
                 if (count === 0) return 0;
                 const avg = sum / count;
                 return Number.isInteger(avg) ? avg : Number(avg.toFixed(2));
+            },
+
+            calcColumnPct(colIdx) {
+                const colSum = Number(this.calcColumnSum(colIdx)) || 0;
+                if (this.pctBaseRow !== null && this.rows[this.pctBaseRow] && this.rows[this.pctBaseRow].cells) {
+                    const baseVal = parseFloat(this.rows[this.pctBaseRow].cells[colIdx]);
+                    if (isNaN(baseVal) || baseVal <= 0) return '0.0%';
+                    return ((colSum / baseVal) * 100).toFixed(1) + '%';
+                }
+                let grandSum = 0;
+                for (const sCol of (this.sumCols || [])) {
+                    grandSum += Number(this.calcColumnSum(sCol)) || 0;
+                }
+                if (grandSum <= 0) return '0.0%';
+                return ((colSum / grandSum) * 100).toFixed(1) + '%';
+            },
+
+            calcColumnPct2C(colIdx) {
+                return this.calcColumnPct(colIdx);
+            },
+
+            togglePercentageRow() {
+                this.hasPercentage = !this.hasPercentage;
+                if (this.hasPercentage) {
+                    this.ensureSumColsDetected();
+                    this.saveStatusMessage = '✓ Baris Persentase diaktifkan.';
+                } else {
+                    this.saveStatusMessage = 'Baris Persentase dimatikan.';
+                }
+                setTimeout(() => { this.saveStatusMessage = ''; }, 3000);
+            },
+
+            toggleCalcCol(cIdx) {
+                if (!Array.isArray(this.sumCols)) this.sumCols = [];
+                if (this.sumCols.includes(cIdx)) {
+                    this.sumCols = this.sumCols.filter(i => i !== cIdx);
+                } else {
+                    this.sumCols = [...this.sumCols, cIdx].sort((a, b) => a - b);
+                }
+            },
+
+            toggleCalcRow(rIdx) {
+                if (!Array.isArray(this.calcRows) || this.calcRows.length === 0) {
+                    const base = this.getTargetRowIndices();
+                    this.calcRows = base.includes(rIdx) ? base.filter(i => i !== rIdx) : [...base, rIdx].sort((a, b) => a - b);
+                    return;
+                }
+                if (this.calcRows.includes(rIdx)) {
+                    this.calcRows = this.calcRows.filter(i => i !== rIdx);
+                } else {
+                    this.calcRows = [...this.calcRows, rIdx].sort((a, b) => a - b);
+                }
+            },
+
+            autoDetectCalcConfig() {
+                this.sumCols = [];
+                this.ensureSumColsDetected();
+                this.calcRows = [];
+                this.pctBaseRow = (this.tableCode === '2.C') ? 0 : null;
+                this.saveStatusMessage = '✓ Kolom & baris hitung dideteksi otomatis!';
+                setTimeout(() => { this.saveStatusMessage = ''; }, 3000);
             },
 
             ensureSumColsDetected() {
@@ -3295,6 +3477,12 @@
                     cell_styles: this.cellStyles,
                     has_total: this.hasTotal,
                     has_average: this.hasAverage,
+                    has_percentage: this.hasPercentage,
+                    total_label: this.totalLabel || 'Jumlah',
+                    average_label: this.averageLabel || 'Rata-rata',
+                    percentage_label: this.percentageLabel || 'Persentase',
+                    calc_rows: this.calcRows,
+                    pct_base_row: this.pctBaseRow,
                     total_label_col: this.totalLabelCol,
                     sum_cols: this.sumCols,
                     note: this.note,
