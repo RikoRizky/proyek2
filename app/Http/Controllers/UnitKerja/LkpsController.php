@@ -240,6 +240,146 @@ class LkpsController extends Controller
         );
     }
 
+    /**
+     * Show bulk workbook import page (1 Excel file -> all matching LKPS tables).
+     */
+    public function bulkImportPage(): \Illuminate\View\View
+    {
+        $userId = auth()->id();
+        $requirements = Requirement::with('module')
+            ->whereNotNull('table_code')
+            ->get()
+            ->sort(function ($a, $b) {
+                $modCmp = ($a->module?->sort_order ?? 999) <=> ($b->module?->sort_order ?? 999);
+                if ($modCmp !== 0) {
+                    return $modCmp;
+                }
+                return strnatcasecmp((string) $a->table_code, (string) $b->table_code);
+            })
+            ->values();
+
+        $groupedRequirements = $requirements->groupBy(fn ($req) => $req->module?->name ?? 'Lainnya');
+
+        $submissions = LkpsSubmission::where('user_id', $userId)
+            ->get()
+            ->keyBy('table_code');
+
+        return view('unit.lkps.bulk-import', [
+            'requirements' => $requirements,
+            'groupedRequirements' => $groupedRequirements,
+            'submissions' => $submissions,
+        ]);
+    }
+
+    /**
+     * Import all matching sheets from a single uploaded LAM INFOKOM workbook.
+     */
+    public function bulkImport(Request $request): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'excel_file' => ['required', 'file', 'mimes:xlsx,xls,bin'],
+        ], [
+            'excel_file.required' => 'Pilih file Excel terlebih dahulu.',
+            'excel_file.mimes' => 'Format berkas harus berupa Excel (.xlsx atau .xls).',
+        ]);
+
+        $userId = auth()->id();
+        $file = $request->file('excel_file');
+        $includeStyles = $request->boolean('include_styles', false);
+
+        $requirements = Requirement::with('module')
+            ->whereNotNull('table_code')
+            ->orderBy('sort_order')
+            ->get();
+
+        $targetCodes = $requirements->pluck('table_code')->filter()->values()->all();
+        if (empty($targetCodes)) {
+            $targetCodes = array_keys(LkpsExcelService::getAllTableSchemas());
+        }
+
+        try {
+            $workbookResult = $this->excelService->parseWorkbook($file, $targetCodes, $includeStyles);
+        } catch (\Throwable $e) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal membaca file workbook Excel: ' . $e->getMessage(),
+                ], 422);
+            }
+            return back()->withErrors(['excel_file' => 'Gagal membaca file workbook Excel: ' . $e->getMessage()]);
+        }
+
+        $reqByCode = $requirements->keyBy('table_code');
+        $existingSubmissions = LkpsSubmission::where('user_id', $userId)->get()->keyBy('table_code');
+        $importedSummary = [];
+        $totalRowsImported = 0;
+
+        foreach ($workbookResult['imported'] as $tableCode => $entry) {
+            $parsed = $entry['parsed'];
+            $requirement = $reqByCode->get($tableCode);
+            $existing = $existingSubmissions->get($tableCode);
+            $summaryData = $parsed['summary_data'] ?? [];
+            $summaryData['version'] = ((int) ($existing?->summary_data['version'] ?? 0)) + 1;
+
+            $rows = $parsed['table_rows'] ?? [];
+            $rowCount = count($rows);
+            $totalRowsImported += $rowCount;
+
+            LkpsSubmission::updateOrCreate(
+                [
+                    'user_id' => $userId,
+                    'table_code' => $tableCode,
+                ],
+                [
+                    'requirement_id' => $requirement?->id,
+                    'table_name' => $requirement?->title ?? "Tabel {$tableCode}",
+                    'dynamic_headers' => $parsed['dynamic_headers'] ?? [],
+                    'table_rows' => $rows,
+                    'summary_data' => $summaryData,
+                    'status' => 'submitted',
+                ]
+            );
+
+            $importedSummary[] = [
+                'table_code' => $tableCode,
+                'title' => $requirement?->title ?? "Tabel {$tableCode}",
+                'sheet_name' => $entry['sheet_name'],
+                'row_count' => $rowCount,
+                'viewer_url' => route('unit.lkps.viewer', $tableCode),
+            ];
+        }
+
+        if (count($importedSummary) > 0) {
+            app(\App\Services\NotificationDispatcher::class)->notifyPertiProdiValidation(auth()->user());
+        }
+
+        $report = [
+            'imported' => $importedSummary,
+            'failed' => $workbookResult['failed'],
+            'unmatched_sheets' => $workbookResult['unmatched_sheets'],
+            'total_tables' => count($importedSummary),
+            'total_rows' => $totalRowsImported,
+        ];
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => count($importedSummary) > 0
+                    ? 'Berhasil mengimpor ' . count($importedSummary) . " tabel LKPS ({$totalRowsImported} baris data)."
+                    : 'Tidak ada sheet yang cocok dengan kode tabel LKPS.',
+                'report' => $report,
+            ]);
+        }
+
+        $statusMsg = count($importedSummary) > 0
+            ? 'Berhasil mengimpor ' . count($importedSummary) . " tabel LKPS ({$totalRowsImported} baris data) secara otomatis!"
+            : 'Tidak ada sheet yang cocok dengan kode tabel LKPS di dalam file tersebut.';
+
+        return back()
+            ->with('status', $statusMsg)
+            ->with('bulk_import_report', $report);
+    }
+
     private function notifyPertiLkpsUpdate(string $tableCode, ?Requirement $requirement, int $rowCount): void
     {
         app(\App\Services\NotificationDispatcher::class)->notifyPertiProdiValidation(auth()->user());

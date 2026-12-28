@@ -519,4 +519,85 @@ class LkpsMergedTableTest extends TestCase
 
         @unlink($tempPath);
     }
+
+    public function test_prodi_can_bulk_import_multiple_lkps_sheets_from_one_workbook(): void
+    {
+        $module = \App\Models\Module::create([
+            'name' => 'Test Bulk LKPS',
+            'description' => 'Test module',
+            'sort_order' => 1,
+        ]);
+        \App\Models\Requirement::create([
+            'module_id' => $module->id,
+            'title' => 'Tabel 4.C.2: Diseminasi Hasil PkM',
+            'table_code' => '4.C.2',
+            'input_type' => 'table',
+            'sort_order' => 1,
+        ]);
+        \App\Models\Requirement::create([
+            'module_id' => $module->id,
+            'title' => 'Tabel 6: Kesesuaian Visi, Misi',
+            'table_code' => '6',
+            'input_type' => 'table',
+            'sort_order' => 2,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('unit.lkps.bulk_import'))
+            ->assertOk()
+            ->assertSee('Import Massal Workbook LKPS');
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh4c2 = $spreadsheet->getActiveSheet();
+        $sh4c2->setTitle('4.C.2');
+        $sh4c2->fromArray([
+            ['Tabel 4.C.2 Diseminasi Hasil PkM'],
+            ['No', 'Nama DTPR (Ketua)', 'Judul', 'Diseminasi Hasil PkM (L/N/I)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            ['1', 'Dr. Budi', 'Pelatihan Web', 'N', '√', '', '√', 'https://drive.google.com/4c2'],
+        ], null, 'A1');
+
+        $sh6 = $spreadsheet->createSheet();
+        $sh6->setTitle('6');
+        $sh6->fromArray([
+            ['Tabel 6. Kesesuaian Visi, Misi'],
+            ['', '', ''],
+            ['Visi PT', 'Visi UPPS', 'Visi Keilmuan PS'],
+            ['Visi PT A', 'Visi UPPS B', 'Visi PS C'],
+            ['Misi PT', 'Misi UPPS', ''],
+            ['Misi PT A', 'Misi UPPS B', 'Misi PS C'],
+        ], null, 'A1');
+
+        $shExtra = $spreadsheet->createSheet();
+        $shExtra->setTitle('Sheet1');
+        $shExtra->fromArray([['Catatan Umum']], null, 'A1');
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'lkps_bulk_') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tempPath);
+        $uploaded = new UploadedFile($tempPath, 'bulk.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $response = $this->actingAs($this->user)->postJson(route('unit.lkps.bulk_import.store'), [
+            'excel_file' => $uploaded,
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+            'report' => [
+                'total_tables' => 2,
+                'total_rows' => 2,
+                'unmatched_sheets' => ['Sheet1'],
+            ],
+        ]);
+
+        $this->assertDatabaseHas('lkps_submissions', [
+            'user_id' => $this->user->id,
+            'table_code' => '4.C.2',
+        ]);
+        $this->assertDatabaseHas('lkps_submissions', [
+            'user_id' => $this->user->id,
+            'table_code' => '6',
+        ]);
+
+        @unlink($tempPath);
+    }
 }

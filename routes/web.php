@@ -136,6 +136,8 @@ Route::middleware(['auth', 'role:prodi'])->prefix('unit')->name('unit.')->group(
     Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
 
     // LKPS Input, Import, Export Data Tabel
+    Route::get('lkps/bulk-import', [\App\Http\Controllers\UnitKerja\LkpsController::class, 'bulkImportPage'])->name('lkps.bulk_import');
+    Route::post('lkps/bulk-import', [\App\Http\Controllers\UnitKerja\LkpsController::class, 'bulkImport'])->name('lkps.bulk_import.store');
     Route::get('lkps/{table_code}', [\App\Http\Controllers\UnitKerja\LkpsController::class, 'show'])->name('lkps.show');
     Route::get('lkps/{table_code}/view', [\App\Http\Controllers\UnitKerja\LkpsController::class, 'viewer'])->name('lkps.viewer');
     Route::get('lkps/{table_code}/edit', [\App\Http\Controllers\UnitKerja\LkpsController::class, 'edit'])->name('lkps.edit');

@@ -36,7 +36,7 @@
 
     $submissionModuleActive = request()->routeIs('unit.submissions.module');
     $ledMenuActive = $submissionModuleActive && request()->query('tab') !== 'lkps';
-    $lkpsMenuActive = $submissionModuleActive && request()->query('tab') === 'lkps';
+    $lkpsMenuActive = ($submissionModuleActive && request()->query('tab') === 'lkps') || request()->routeIs('unit.lkps.bulk_import');
     $currentLedModule = $submissionModuleActive ? request()->route('module') : null;
     $introModules = $ledModules->filter(fn ($module) => in_array($module->name, ['I. Pendahuluan', 'BAB I: Pendahuluan'], true));
     $reportModules = $ledModules->reject(fn ($module) => $introModules->contains('id', $module->id));
@@ -623,6 +623,12 @@
                 </button>
 
                 <div x-show="lkpsOpen" x-cloak class="mt-1 space-y-0.5 pl-3">
+                    <a href="{{ route('unit.lkps.bulk_import') }}" @click="sidebarOpen = false"
+                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold transition {{ $subNavLink(request()->routeIs('unit.lkps.bulk_import')) }}"
+                       title="Import 1 File Excel untuk Semua Tabel LKPS">
+                        <svg class="h-3.5 w-3.5 shrink-0 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+                        <span class="truncate">Import Massal (1 File)</span>
+                    </a>
                     @foreach ($lkpsModules as $uploadModule)
                         @php
                             $moduleActive = request()->routeIs('unit.submissions.module')

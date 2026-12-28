@@ -640,25 +640,117 @@ class LkpsExcelService
         $reader->setReadDataOnly(false); // Enable merge cells detection
         $spreadsheet = $reader->load($file->getRealPath());
 
-        // Find matching sheet (exact, prefix, normalized alphanumeric, or single-sheet fallback)
-        $sheet = $spreadsheet->getSheetByName($tableCode);
+        $sheet = $this->findMatchingSheet($spreadsheet, $tableCode, true);
+
         if (!$sheet) {
-            $normalizedTarget = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $tableCode));
-            foreach ($spreadsheet->getSheetNames() as $name) {
-                $trimmedName = trim($name);
-                $normalizedName = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $trimmedName));
-                if (
-                    strcasecmp($trimmedName, trim($tableCode)) === 0
-                    || str_starts_with($trimmedName, $tableCode)
-                    || ($normalizedTarget !== '' && str_contains($normalizedName, $normalizedTarget))
-                ) {
-                    $sheet = $spreadsheet->getSheetByName($name);
-                    break;
-                }
+            $spreadsheet->disconnectWorksheets();
+            unset($spreadsheet);
+            throw new \Exception("Sheet dengan nama/kode '{$tableCode}' tidak ditemukan di dalam file Excel.");
+        }
+
+        $result = $this->parseWorksheetByCode($sheet, $tableCode, $includeStyles);
+
+        $spreadsheet->disconnectWorksheets();
+        unset($sheet, $spreadsheet);
+
+        return $result;
+    }
+
+    /**
+     * Parse an entire multi-sheet LKPS workbook and match sheets to target table codes.
+     *
+     * @param  array<int, string>  $targetTableCodes
+     */
+    public function parseWorkbook(UploadedFile $file, array $targetTableCodes, bool $includeStyles = false): array
+    {
+        $reader = IOFactory::createReaderForFile($file->getRealPath());
+        $reader->setReadDataOnly(false);
+        $spreadsheet = $reader->load($file->getRealPath());
+
+        $imported = [];
+        $failed = [];
+        $matchedSheetNames = [];
+
+        foreach ($targetTableCodes as $tableCode) {
+            $sheet = $this->findMatchingSheet($spreadsheet, $tableCode, false);
+            if (!$sheet) {
+                continue;
+            }
+
+            $sheetTitle = $sheet->getTitle();
+            $matchedSheetNames[$sheetTitle] = true;
+
+            try {
+                $parsed = $this->parseWorksheetByCode($sheet, $tableCode, $includeStyles);
+                $imported[$tableCode] = [
+                    'table_code' => $tableCode,
+                    'sheet_name' => $sheetTitle,
+                    'parsed' => $parsed,
+                ];
+            } catch (\Throwable $e) {
+                $failed[] = [
+                    'table_code' => $tableCode,
+                    'sheet_name' => $sheetTitle,
+                    'error' => $e->getMessage(),
+                ];
             }
         }
 
-        if (!$sheet && $spreadsheet->getSheetCount() === 1) {
+        $unmatchedSheets = [];
+        foreach ($spreadsheet->getSheetNames() as $name) {
+            if (!isset($matchedSheetNames[$name])) {
+                $unmatchedSheets[] = $name;
+            }
+        }
+
+        $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet);
+
+        return [
+            'imported' => $imported,
+            'failed' => $failed,
+            'unmatched_sheets' => $unmatchedSheets,
+        ];
+    }
+
+    private function findMatchingSheet(Spreadsheet $spreadsheet, string $tableCode, bool $allowSingleSheetFallback = true): ?Worksheet
+    {
+        $sheet = $spreadsheet->getSheetByName($tableCode);
+        if ($sheet) {
+            return $sheet;
+        }
+
+        $trimmedTarget = trim($tableCode);
+        $normalizedTarget = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $trimmedTarget));
+        $isShortNumericCode = ctype_digit($trimmedTarget);
+
+        foreach ($spreadsheet->getSheetNames() as $name) {
+            $trimmedName = trim($name);
+            $normalizedName = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $trimmedName));
+
+            if (strcasecmp($trimmedName, $trimmedTarget) === 0) {
+                return $spreadsheet->getSheetByName($name);
+            }
+
+            if ($isShortNumericCode) {
+                if (
+                    $normalizedName === $normalizedTarget
+                    || preg_match('/^(?:tabel\s*)?' . preg_quote($trimmedTarget, '/') . '(?:\s|$|[^0-9a-z.])/i', $trimmedName)
+                ) {
+                    return $spreadsheet->getSheetByName($name);
+                }
+                continue;
+            }
+
+            if (
+                str_starts_with(strtolower($trimmedName), strtolower($trimmedTarget))
+                || ($normalizedTarget !== '' && str_contains($normalizedName, $normalizedTarget))
+            ) {
+                return $spreadsheet->getSheetByName($name);
+            }
+        }
+
+        if ($allowSingleSheetFallback && $spreadsheet->getSheetCount() === 1) {
             $candidate = $spreadsheet->getSheet(0);
             $candidateName = trim($candidate->getTitle());
             $looksLikeDifferentCode = (bool) preg_match('/^\d+(\.[a-z0-9]+)+$/i', $candidateName);
@@ -668,16 +760,15 @@ class LkpsExcelService
             ));
 
             if (!$looksLikeDifferentCode && $nonEmptyRowCount >= 2) {
-                $sheet = $candidate;
+                return $candidate;
             }
         }
 
-        if (!$sheet) {
-            $spreadsheet->disconnectWorksheets();
-            unset($spreadsheet);
-            throw new \Exception("Sheet dengan nama/kode '{$tableCode}' tidak ditemukan di dalam file Excel.");
-        }
+        return null;
+    }
 
+    private function parseWorksheetByCode(Worksheet $sheet, string $tableCode, bool $includeStyles = true): array
+    {
         $allData = $sheet->toArray(null, true, true, true);
 
         $result = match ($tableCode) {
@@ -702,9 +793,6 @@ class LkpsExcelService
             '6'     => $this->parseTable6($allData),
             default => $this->parseGenericTable($allData, $tableCode, $sheet),
         };
-
-        $spreadsheet->disconnectWorksheets();
-        unset($sheet, $spreadsheet);
 
         if (!$includeStyles && isset($result['summary_data']) && is_array($result['summary_data'])) {
             $result['summary_data']['header_styles'] = [];
