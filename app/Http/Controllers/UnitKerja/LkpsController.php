@@ -96,7 +96,7 @@ class LkpsController extends Controller
         if (!is_array($summary)) {
             $summary = [];
         }
-        foreach (['header_structure', 'row_merges', 'has_total', 'has_average', 'has_percentage', 'total_label', 'average_label', 'percentage_label', 'calc_rows', 'pct_base_row', 'total_label_col', 'sum_cols', 'note'] as $k) {
+        foreach (['header_structure', 'row_merges', 'has_total', 'has_average', 'has_percentage', 'total_label', 'average_label', 'percentage_label', 'calc_rows', 'pct_base_row', 'total_label_col', 'sum_cols', 'note', 'dtpr_counts', 'roadmap_link'] as $k) {
             if ($request->has($k) && !isset($summary[$k])) {
                 $summary[$k] = $request->input($k);
             }

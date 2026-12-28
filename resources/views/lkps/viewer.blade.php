@@ -358,6 +358,18 @@
                                 {{-- 1. MULTI-LEVEL MERGED HEADERS (Rowspan & Colspan) --}}
                                 @php $hasNoInMultiHeader = in_array(strtolower($headers[0] ?? ''), ['no', 'no.']); @endphp
                                 <thead class="text-slate-800 font-bold sticky top-0 z-10 shadow-xs">
+                                    @if ($tableCode === '3.A.2' || $tableCode === '4.A.2')
+                                        <tr class="divide-x divide-slate-300 bg-slate-100">
+                                            <th class="py-2 px-3 text-center border-b border-r border-slate-300 font-bold bg-slate-200/90 text-slate-900">Roadmap</th>
+                                            <th colspan="{{ max(1, count($headers) - 1) }}" class="py-2 px-3 text-left border-b border-slate-300 font-normal bg-white text-slate-700">
+                                                @if (!empty($summary['roadmap_link']))
+                                                    <span class="font-medium text-slate-900">{{ $summary['roadmap_link'] }}</span>
+                                                @else
+                                                    <span class="italic text-slate-400">{{ $tableCode === '3.A.2' ? 'Tuliskan link ke dokumen roadmap penelitian' : 'Link dokumen roadmap Pengabdian kepada Masyarakat' }}</span>
+                                                @endif
+                                            </th>
+                                        </tr>
+                                    @endif
                                     @foreach ($headerStructure as $hRowIdx => $hRow)
                                         <tr class="divide-x divide-slate-300">
                                             @if ($loop->first && !$hasNoInMultiHeader)
@@ -379,8 +391,12 @@
                                                 <th rowspan="{{ $hCol['rowspan'] ?? 1 }}"
                                                     colspan="{{ $hCol['colspan'] ?? 1 }}"
                                                     style="{{ isset($hCol['width']) ? 'min-width: ' . $hCol['width'] . ';' : 'min-width: 100px;' }} {{ $hInline }}"
-                                                    class="py-2 px-3 text-center border-b border-r border-slate-300 font-bold whitespace-normal leading-snug align-middle {{ $tierBg }}">
-                                                    {{ $hCol['label'] }}
+                                                    class="py-2 px-3 text-center border-b border-r border-slate-300 font-bold whitespace-normal leading-snug align-middle {{ !empty($hCol['is_dtpr_input']) ? 'bg-white text-slate-900' : $tierBg }}">
+                                                    @if (!empty($hCol['is_dtpr_input']))
+                                                        {{ $summary['dtpr_counts'][$hCol['dtpr_idx'] ?? 0] ?? '-' }}
+                                                    @else
+                                                        {{ $hCol['label'] }}
+                                                    @endif
                                                 </th>
                                             @endforeach
                                         </tr>
@@ -408,6 +424,15 @@
                                         @foreach ($headers as $pl)
                                             <th class="py-3 px-3 text-center min-w-[90px] bg-violet-50/60 border-l border-violet-100 text-violet-900">{{ $pl }}</th>
                                         @endforeach
+                                    </tr>
+                                </thead>
+                            @elseif ($tableCode === '6')
+                                {{-- 3B. TABEL 6: KESESUAIAN VISI, MISI (3 Kolom x 4 Baris sesuai template resmi) --}}
+                                <thead class="bg-slate-200/90 text-slate-900 font-bold border-b border-slate-300">
+                                    <tr class="divide-x divide-slate-300">
+                                        <th class="py-2.5 px-4 text-center w-1/3">Visi PT</th>
+                                        <th class="py-2.5 px-4 text-center w-1/3">Visi UPPS</th>
+                                        <th class="py-2.5 px-4 text-center w-1/3">Visi Keilmuan PS</th>
                                     </tr>
                                 </thead>
                             @else
@@ -465,6 +490,31 @@
                                                     @endif
                                                 </td>
                                             @endforeach
+                                        @elseif ($tableCode === '6')
+                                            @php
+                                                $vCells = $r['cells'] ?? (is_array($r) ? array_values($r) : []);
+                                            @endphp
+                                            <td colspan="3" class="p-0 border-0">
+                                                <table class="w-full text-left text-xs divide-y divide-slate-200">
+                                                    <tbody>
+                                                        <tr class="divide-x divide-slate-200 bg-white">
+                                                            <td class="py-3 px-4 w-1/3 align-top text-slate-800 whitespace-pre-line">{{ ($vCells[0] ?? '') !== '' ? $vCells[0] : '-' }}</td>
+                                                            <td class="py-3 px-4 w-1/3 align-top text-slate-800 whitespace-pre-line">{{ ($vCells[1] ?? '') !== '' ? $vCells[1] : '-' }}</td>
+                                                            <td class="py-3 px-4 w-1/3 align-top text-slate-800 whitespace-pre-line">{{ ($vCells[2] ?? '') !== '' ? $vCells[2] : '-' }}</td>
+                                                        </tr>
+                                                        <tr class="divide-x divide-slate-300 bg-slate-200/90 font-bold text-slate-900">
+                                                            <td class="py-2.5 px-4 text-center w-1/3">Misi PT</td>
+                                                            <td class="py-2.5 px-4 text-center w-1/3">Misi UPPS</td>
+                                                            <td class="py-2.5 px-4 text-center w-1/3">&nbsp;</td>
+                                                        </tr>
+                                                        <tr class="divide-x divide-slate-200 bg-white">
+                                                            <td class="py-3 px-4 w-1/3 align-top text-slate-800 whitespace-pre-line">{{ ($vCells[3] ?? '') !== '' ? $vCells[3] : '-' }}</td>
+                                                            <td class="py-3 px-4 w-1/3 align-top text-slate-800 whitespace-pre-line">{{ ($vCells[4] ?? '') !== '' ? $vCells[4] : '-' }}</td>
+                                                            <td class="py-3 px-4 w-1/3 align-top text-slate-800 whitespace-pre-line">{{ ($vCells[5] ?? '') !== '' ? $vCells[5] : ' ' }}</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </td>
                                         @else
                                             {{-- Rows dengan sel atau array biasa --}}
                                             @php
@@ -537,8 +587,20 @@
                                             return true;
                                         }));
                                     $previewHasNo = in_array(strtolower($headers[0] ?? ''), ['no', 'no.']);
+                                    $parsePreviewCalcVal = static function ($raw): ?float {
+                                        $s = trim((string) ($raw ?? ''));
+                                        if ($s === '' || $s === '-' || $s === '…' || $s === '...') {
+                                            return null;
+                                        }
+                                        $lower = mb_strtolower($s);
+                                        if (in_array($lower, ['√', '✓', '✔', '☑', 'v', 'x', 'ya', 'yes', 'ada', 'true'], true)) {
+                                            return 1.0;
+                                        }
+                                        return is_numeric($s) ? (float) $s : null;
+                                    };
                                     $distinctHibahCount = 0;
                                     $nonEmptyJudulCount = 0;
+                                    $distinctMitraCount = 0;
                                     if ($tableCode === '3.A.2' || $tableCode === '4.A.2') {
                                         $hibahSet = [];
                                         foreach ($rows as $rItem) {
@@ -555,8 +617,40 @@
                                         }
                                         $distinctHibahCount = count($hibahSet);
                                     }
+                                    if ($tableCode === '3.C.1' || $tableCode === '4.C.1') {
+                                        $mitraSet = [];
+                                        foreach ($rows as $rItem) {
+                                            if (!is_array($rItem) || !empty($rItem['is_total'])) continue;
+                                            $rCells = $rItem['cells'] ?? array_values($rItem);
+                                            $vMitra = trim((string) ($rCells[2] ?? ''));
+                                            if ($vMitra !== '' && $vMitra !== '-' && $vMitra !== '…' && $vMitra !== '...') {
+                                                $mitraSet[mb_strtolower($vMitra)] = true;
+                                            }
+                                        }
+                                        $distinctMitraCount = count($mitraSet);
+                                    }
+                                    if ($tableCode === '4.C.2') {
+                                        foreach ($rows as $rItem) {
+                                            if (!is_array($rItem) || !empty($rItem['is_total'])) continue;
+                                            $rCells = $rItem['cells'] ?? array_values($rItem);
+                                            $vJudul = trim((string) ($rCells[2] ?? ''));
+                                            if ($vJudul !== '' && $vJudul !== '-' && $vJudul !== '…' && $vJudul !== '...') {
+                                                $nonEmptyJudulCount++;
+                                            }
+                                        }
+                                    }
                                 @endphp
                                 <tfoot class="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-700">
+                                    @if ($tableCode === '4.C.2' && $hasTotal)
+                                        <tr class="bg-slate-50 border-b border-slate-200">
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">#</td>
+                                            @endif
+                                            <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Judul PkM</td>
+                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $nonEmptyJudulCount }}</td>
+                                            <td colspan="{{ max(1, count($headers) - 3) }}" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                        </tr>
+                                    @endif
                                     @if ($hasTotal)
                                         <tr>
                                             @if (!$previewHasNo)
@@ -571,7 +665,10 @@
                                                             $colSum = 0;
                                                             foreach ($previewCalcIndices as $rIdx) {
                                                                 $item = $rows[$rIdx];
-                                                                $colSum += (float)($item['cells'][$cIdx] ?? ($item[$h] ?? 0));
+                                                                $parsedVal = $parsePreviewCalcVal($item['cells'][$cIdx] ?? ($item[$h] ?? null));
+                                                                if ($parsedVal !== null) {
+                                                                    $colSum += $parsedVal;
+                                                                }
                                                             }
                                                         @endphp
                                                         <span class="font-bold text-emerald-800 text-xs font-mono">{{ $colSum }}</span>
@@ -606,16 +703,26 @@
                                             @if (!$previewHasNo)
                                                 <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">#</td>
                                             @endif
-                                            <td colspan="4" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Jenis Hibah</td>
-                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $distinctHibahCount }}</td>
-                                            <td colspan="{{ max(1, count($headers) - 5) }}" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                            <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">{{ $tableCode === '3.A.2' ? 'Jumlah Penelitian' : 'Jumlah PkM' }}</td>
+                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $nonEmptyJudulCount }}</td>
+                                            <td colspan="{{ max(1, count($headers) - 3) }}" class="py-2 px-2.5 text-slate-300 text-center">-</td>
                                         </tr>
                                         <tr class="bg-slate-50 border-t border-slate-200">
                                             @if (!$previewHasNo)
                                                 <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">#</td>
                                             @endif
-                                            <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">{{ $tableCode === '3.A.2' ? 'Jumlah Penelitian' : 'Jumlah PkM' }}</td>
-                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $nonEmptyJudulCount }}</td>
+                                            <td colspan="4" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">{{ $tableCode === '4.A.2' ? 'Jumlah Jenis Hibah PkM' : 'Jumlah Jenis Hibah' }}</td>
+                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $distinctHibahCount }}</td>
+                                            <td colspan="{{ max(1, count($headers) - 5) }}" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                        </tr>
+                                    @endif
+                                    @if (($tableCode === '3.C.1' || $tableCode === '4.C.1') && $hasTotal)
+                                        <tr class="bg-slate-50 border-t border-slate-200">
+                                            @if (!$previewHasNo)
+                                                <td class="py-2 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200">#</td>
+                                            @endif
+                                            <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Mitra Kerjasama</td>
+                                            <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200">{{ $distinctMitraCount }}</td>
                                             <td colspan="{{ max(1, count($headers) - 3) }}" class="py-2 px-2.5 text-slate-300 text-center">-</td>
                                         </tr>
                                     @endif
@@ -629,7 +736,10 @@
                                                 foreach ($sumCols as $sCol) {
                                                     foreach ($previewCalcIndices as $rIdx) {
                                                         $item = $rows[$rIdx];
-                                                        $previewGrandSum += (float)($item['cells'][$sCol] ?? ($item[$headers[$sCol] ?? ''] ?? 0));
+                                                        $parsedVal = $parsePreviewCalcVal($item['cells'][$sCol] ?? ($item[$headers[$sCol] ?? ''] ?? null));
+                                                        if ($parsedVal !== null) {
+                                                            $previewGrandSum += $parsedVal;
+                                                        }
                                                     }
                                                 }
                                             @endphp
@@ -642,7 +752,10 @@
                                                             $colSum = 0;
                                                             foreach ($previewCalcIndices as $rIdx) {
                                                                 $item = $rows[$rIdx];
-                                                                $colSum += (float)($item['cells'][$cIdx] ?? ($item[$h] ?? 0));
+                                                                $parsedVal = $parsePreviewCalcVal($item['cells'][$cIdx] ?? ($item[$h] ?? null));
+                                                                if ($parsedVal !== null) {
+                                                                    $colSum += $parsedVal;
+                                                                }
                                                             }
                                                             if ($pctBaseRow !== null && isset($rows[$pctBaseRow])) {
                                                                 $baseVal = (float)($rows[$pctBaseRow]['cells'][$cIdx] ?? ($rows[$pctBaseRow][$h] ?? 0));
@@ -674,9 +787,9 @@
                                                             $colCount = 0;
                                                             foreach ($previewCalcIndices as $rIdx) {
                                                                 $item = $rows[$rIdx];
-                                                                $rawCell = trim((string)($item['cells'][$cIdx] ?? ($item[$h] ?? '')));
-                                                                if ($rawCell !== '' && is_numeric($rawCell)) {
-                                                                    $colSum += (float)$rawCell;
+                                                                $parsedVal = $parsePreviewCalcVal($item['cells'][$cIdx] ?? ($item[$h] ?? null));
+                                                                if ($parsedVal !== null) {
+                                                                    $colSum += $parsedVal;
                                                                     $colCount++;
                                                                 }
                                                             }
@@ -714,9 +827,16 @@
                  x-data="lkpsTableEditor('{{ $tableCode }}', {{ $headersJson }}, {{ $rowsJson }}, {{ $summaryJson }}, {{ (int) auth()->id() }})"
                  @keydown.window="if (viewMode === 'edit' && ($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 's') { $event.preventDefault(); saveTableData(); }">
 
-                {{-- Ribbon Header & Status Sinkronisasi --}}
-                <div class="shrink-0 bg-white border-b border-slate-200 px-4 sm:px-6 pt-2.5 pb-2 space-y-2 shadow-2xs select-none">
-                    {{-- Baris 1: Identitas Editor, Dimensi Grid, Status Draft & Tombol Simpan --}}
+                {{-- Ribbon Header & Status Sinkronisasi (Bisa di-Minimize / Expand) --}}
+                <div x-data="{
+                        toolbarMinimized: (() => { try { return localStorage.getItem('siladata_lkps_toolbar_minimized') === '1'; } catch (e) { return false; } })(),
+                        toggleToolbar() {
+                            this.toolbarMinimized = !this.toolbarMinimized;
+                            try { localStorage.setItem('siladata_lkps_toolbar_minimized', this.toolbarMinimized ? '1' : '0'); } catch (e) {}
+                        }
+                     }"
+                     class="shrink-0 bg-white border-b border-slate-200 px-4 sm:px-6 pt-2 pb-2 space-y-2 shadow-2xs select-none">
+                    {{-- Baris 1: Identitas Editor, Dimensi Grid, Status Draft & Tombol Minimize --}}
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center flex-wrap gap-2 text-xs">
                             <span class="inline-flex items-center gap-1.5 font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
@@ -747,27 +867,19 @@
 
                         <div class="flex items-center gap-2">
                             <span x-show="saveStatusMessage" x-text="saveStatusMessage" class="text-xs font-bold text-emerald-700 hidden sm:inline"></span>
-
-                            {{-- Simpan Data --}}
-                            <button type="button" @click="saveTableData()" :disabled="saving"
-                                style="background-color: #059669; color: #ffffff;"
-                                class="inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold shadow-xs hover:opacity-95 transition disabled:opacity-50"
-                                title="Simpan ke server (Ctrl+S / Cmd+S)">
-                                <svg x-show="!saving" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                            <button type="button" @click="toggleToolbar()"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                                :title="toolbarMinimized ? 'Tampilkan semua tombol alat editor' : 'Sembunyikan tombol alat agar area tabel lebih luas'">
+                                <span x-text="toolbarMinimized ? 'Buka Toolbar' : 'Minimize Toolbar'">Minimize Toolbar</span>
+                                <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="toolbarMinimized ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" />
                                 </svg>
-                                <svg x-show="saving" class="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                                </svg>
-                                <span x-text="saving ? 'Menyimpan...' : 'Simpan Data'">Simpan Data</span>
-                                <kbd style="background-color: rgba(255,255,255,0.2);" class="hidden md:inline-block rounded px-1.5 py-0.5 text-[10px] font-mono">Ctrl+S</kbd>
                             </button>
                         </div>
                     </div>
 
-                    {{-- Baris 2: Excel Action Ribbon (Terkelompok Rapi) --}}
-                    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                    {{-- Baris 2: Excel Action Ribbon (Terkelompok Rapi, bisa di-minimize) --}}
+                    <div x-show="!toolbarMinimized" x-cloak class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100">
                         {{-- Grup Undo / Redo --}}
                         <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50/70 p-0.5">
                             <button type="button" @click="undo()" :disabled="undoStack.length === 0 && JSON.stringify(buildStateSnapshot()) === lastHistorySnap"
@@ -895,8 +1007,9 @@
                     </div>
                 </div>
 
-                {{-- Contextual Action Bar (Tinggi tetap agar tabel tidak pernah lompat/bergeser saat klik) --}}
-                <div :style="(selectedHeaderCols.length > 0 || canMergeSelectedCells()) ? 'background-color: #eff6ff; border-bottom: 1.5px solid #93c5fd; color: #1e3a8a; height: 38px; min-height: 38px;' : 'background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #64748b; height: 38px; min-height: 38px;'"
+                {{-- Contextual Action Bar (Hanya muncul saat ada sel/kolom yang dipilih atau gabungan aktif) --}}
+                <div x-cloak x-show="selectedHeaderCols.length > 0 || canMergeSelectedCells() || selectionHasMerge()"
+                     style="background-color: #eff6ff; border-bottom: 1.5px solid #93c5fd; color: #1e3a8a; height: 36px; min-height: 36px;"
                      class="shrink-0 px-4 sm:px-6 flex items-center justify-between gap-2 text-xs select-none overflow-x-auto whitespace-nowrap transition-colors">
                     <div class="flex items-center gap-2 min-w-0">
                         <template x-if="selectedHeaderCols.length > 0 && headerSubSelectOnly">
@@ -1159,6 +1272,69 @@
                                     </template>
                                 </tbody>
 
+                            @elseif ($tableCode === '6')
+                                {{-- TABEL 6 KHUSUS: KESESUAIAN VISI, MISI (3 Kolom x 4 Baris sesuai template resmi) --}}
+                                <thead class="bg-slate-200/90 text-slate-900 font-bold border-b border-slate-300">
+                                    <tr class="divide-x divide-slate-300">
+                                        <th class="py-2.5 px-4 text-center w-1/3">Visi PT</th>
+                                        <th class="py-2.5 px-4 text-center w-1/3">Visi UPPS</th>
+                                        <th class="py-2.5 px-4 text-center w-1/3">Visi Keilmuan PS</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-slate-200">
+                                    <tr class="divide-x divide-slate-200">
+                                        <td class="p-0 align-top">
+                                            <textarea rows="4"
+                                                :value="(rows[0] && rows[0].cells) ? (rows[0].cells[0] ?? '') : ''"
+                                                @input="if (!rows[0]) rows[0] = { cells: ['', '', '', '', ''] }; setCellVal(rows[0], 0, $event.target.value)"
+                                                placeholder="Tuliskan Visi Perguruan Tinggi (PT)..."
+                                                class="w-full p-3 text-xs text-slate-900 bg-white border-0 focus:ring-2 focus:ring-emerald-500 outline-none resize-y"></textarea>
+                                        </td>
+                                        <td class="p-0 align-top">
+                                            <textarea rows="4"
+                                                :value="(rows[0] && rows[0].cells) ? (rows[0].cells[1] ?? '') : ''"
+                                                @input="if (!rows[0]) rows[0] = { cells: ['', '', '', '', ''] }; setCellVal(rows[0], 1, $event.target.value)"
+                                                placeholder="Tuliskan Visi UPPS..."
+                                                class="w-full p-3 text-xs text-slate-900 bg-white border-0 focus:ring-2 focus:ring-emerald-500 outline-none resize-y"></textarea>
+                                        </td>
+                                        <td class="p-0 align-top">
+                                            <textarea rows="4"
+                                                :value="(rows[0] && rows[0].cells) ? (rows[0].cells[2] ?? '') : ''"
+                                                @input="if (!rows[0]) rows[0] = { cells: ['', '', '', '', ''] }; setCellVal(rows[0], 2, $event.target.value)"
+                                                placeholder="Tuliskan Visi Keilmuan Program Studi..."
+                                                class="w-full p-3 text-xs text-slate-900 bg-white border-0 focus:ring-2 focus:ring-emerald-500 outline-none resize-y"></textarea>
+                                        </td>
+                                    </tr>
+                                    <tr class="divide-x divide-slate-300 bg-slate-200/90 font-bold text-slate-900">
+                                        <td class="py-2.5 px-4 text-center">Misi PT</td>
+                                        <td class="py-2.5 px-4 text-center">Misi UPPS</td>
+                                        <td class="py-2.5 px-4 text-center">&nbsp;</td>
+                                    </tr>
+                                    <tr class="divide-x divide-slate-200">
+                                        <td class="p-0 align-top">
+                                            <textarea rows="4"
+                                                :value="(rows[0] && rows[0].cells) ? (rows[0].cells[3] ?? '') : ''"
+                                                @input="if (!rows[0]) rows[0] = { cells: ['', '', '', '', ''] }; setCellVal(rows[0], 3, $event.target.value)"
+                                                placeholder="Tuliskan Misi Perguruan Tinggi (PT)..."
+                                                class="w-full p-3 text-xs text-slate-900 bg-white border-0 focus:ring-2 focus:ring-emerald-500 outline-none resize-y"></textarea>
+                                        </td>
+                                        <td class="p-0 align-top">
+                                            <textarea rows="4"
+                                                :value="(rows[0] && rows[0].cells) ? (rows[0].cells[4] ?? '') : ''"
+                                                @input="if (!rows[0]) rows[0] = { cells: ['', '', '', '', ''] }; setCellVal(rows[0], 4, $event.target.value)"
+                                                placeholder="Tuliskan Misi UPPS..."
+                                                class="w-full p-3 text-xs text-slate-900 bg-white border-0 focus:ring-2 focus:ring-emerald-500 outline-none resize-y"></textarea>
+                                        </td>
+                                        <td class="p-0 align-top">
+                                            <textarea rows="4"
+                                                :value="(rows[0] && rows[0].cells) ? (rows[0].cells[5] ?? '') : ''"
+                                                @input="if (!rows[0]) rows[0] = { cells: ['', '', '', '', '', ''] }; setCellVal(rows[0], 5, $event.target.value)"
+                                                placeholder="Tuliskan Misi Keilmuan PS (opsional)..."
+                                                class="w-full p-3 text-xs text-slate-900 bg-white border-0 focus:ring-2 focus:ring-emerald-500 outline-none resize-y"></textarea>
+                                        </td>
+                                    </tr>
+                                </tbody>
+
                             @else
                                 {{-- TABEL UMUM / STANDAR EXCEL SPREADSHEET GRID --}}
                                 <thead class="bg-slate-100 text-slate-700 font-bold sticky top-0 z-20 border-b-2 border-slate-300 shadow-xs select-none">
@@ -1177,6 +1353,20 @@
                                             </th>
                                         </template>
                                         <th class="py-1 px-2 w-10 bg-slate-200 border-l border-slate-300"></th>
+                                    </tr>
+
+                                    {{-- Roadmap Top Row (khusus Tabel 3.A.2 & 4.A.2 sesuai template resmi) --}}
+                                    <tr x-show="tableCode === '3.A.2' || tableCode === '4.A.2'" class="bg-slate-100">
+                                        <th class="py-1.5 px-2 text-center bg-slate-200 text-slate-500 font-mono text-[11px] border-b border-r border-slate-300 sticky left-0 z-30">RM</th>
+                                        <th class="py-1.5 px-2.5 text-center bg-slate-200/90 text-slate-900 font-bold text-xs border-b border-r border-slate-300">Roadmap</th>
+                                        <th :colspan="Math.max(1, headers.length - 1)" class="p-0 bg-white border-b border-r border-slate-300">
+                                            <input type="text"
+                                                x-model="roadmapLink"
+                                                @input="markDirty()"
+                                                :placeholder="tableCode === '3.A.2' ? 'Tuliskan link ke dokumen roadmap penelitian...' : 'Link dokumen roadmap Pengabdian kepada Masyarakat...'"
+                                                class="w-full py-1.5 px-3 text-xs text-slate-900 bg-white border-0 focus:ring-2 focus:ring-emerald-500 outline-none font-normal">
+                                        </th>
+                                        <th class="bg-slate-100 border-b border-slate-300 w-10"></th>
                                     </tr>
 
                                     {{-- Multi-tier Tier 1 (Jika ada header gabungan bertingkat aktif) --}}
@@ -1280,8 +1470,16 @@
                                                 @contextmenu="openColContextMenu($event, subCol.colIdx)"
                                                 :style="(subCol.width ? 'min-width: ' + subCol.width + ';' : 'min-width: 85px;') + getHeaderCustomStyle(1, subCol.colIdx) + getColHeaderSelectionStyle(subCol.colIdx, headerSubSelectOnly, true, true)"
                                                 class="py-1.5 px-2 text-center border-b border-r border-slate-300 font-bold text-xs group/col cursor-pointer transition"
-                                                :class="(subCol.colspan || 1) > 1 ? 'bg-indigo-100/80 text-indigo-900 border-b-2 border-indigo-300' : (isColHeaderSelected(subCol.colIdx) ? 'text-blue-950' : (activeCol === subCol.colIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : 'text-slate-700'))">
-                                                <div class="flex items-center justify-between gap-1">
+                                                :class="subCol.is_dtpr_input ? 'bg-white p-0' : ((subCol.colspan || 1) > 1 ? 'bg-indigo-100/80 text-indigo-900 border-b-2 border-indigo-300' : (isColHeaderSelected(subCol.colIdx) ? 'text-blue-950' : (activeCol === subCol.colIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : 'text-slate-700')))">
+                                                <template x-if="subCol.is_dtpr_input">
+                                                    <input type="text"
+                                                        x-model="dtprCounts[subCol.dtpr_idx]"
+                                                        @mousedown.stop
+                                                        @input="markDirty()"
+                                                        placeholder="0"
+                                                        class="w-full py-2 px-2 text-center border-0 bg-white text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none">
+                                                </template>
+                                                <div x-show="!subCol.is_dtpr_input" class="flex items-center justify-between gap-1">
                                                     <button x-show="!subCol.colspan || subCol.colspan === 1" type="button"
                                                         @mousedown.stop
                                                         @click.stop="toggleColHeaderSelect($event, subCol.colIdx, true)"
@@ -1322,9 +1520,11 @@
                                     {{-- Multi-tier Tier 3 (Untuk header 3 tingkatan seperti Tabel 2.A.1) --}}
                                     <tr x-show="headerStructure && headerStructure.length >= 3" class="bg-slate-50">
                                         <template x-for="(leafCol, lIdx) in (headerStructure && headerStructure[2] ? headerStructure[2] : [])" :key="'h2-' + lIdx">
-                                            <th @mousedown="onColHeaderMouseDown($event, leafCol.colIdx, 1, true)"
-                                                @mouseenter="onColHeaderMouseEnter($event, leafCol.colIdx, 1, true)"
-                                                @dblclick="startEditingHeaderCol(leafCol.colIdx)"
+                                            <th :rowspan="leafCol.rowspan || 1"
+                                                :colspan="leafCol.colspan || 1"
+                                                @mousedown="onColHeaderMouseDown($event, leafCol.colIdx, leafCol.colspan || 1, true)"
+                                                @mouseenter="onColHeaderMouseEnter($event, leafCol.colIdx, leafCol.colspan || 1, true)"
+                                                @dblclick="if (!leafCol.colspan || leafCol.colspan === 1) startEditingHeaderCol(leafCol.colIdx)"
                                                 @contextmenu="openColContextMenu($event, leafCol.colIdx)"
                                                 :style="(leafCol.width ? 'min-width: ' + leafCol.width + ';' : 'min-width: 85px;') + getHeaderCustomStyle(2, leafCol.colIdx) + getColHeaderSelectionStyle(leafCol.colIdx, headerSubSelectOnly, true, true)"
                                                 class="py-1.5 px-2 text-center border-b-2 border-r border-slate-300 text-slate-700 font-bold text-xs group/col cursor-pointer transition"
@@ -1488,6 +1688,13 @@
 
                             {{-- Footer Live Sum / Total, Average & Percentage Rows --}}
                             <tfoot class="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-700" x-show="hasTotal || hasAverage || hasPercentage">
+                                <tr x-show="tableCode === '4.C.2' && hasTotal" class="bg-slate-50 border-b border-slate-200">
+                                    <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">#</td>
+                                    <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Judul PkM</td>
+                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countNonEmptyRows(2)"></td>
+                                    <td :colspan="Math.max(1, headers.length - 3)" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                    <td class="w-10"></td>
+                                </tr>
                                 <tr x-show="hasTotal">
                                     <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">∑</td>
                                     <template x-for="(col, cIdx) in headers" :key="'foot-total-' + cIdx">
@@ -1516,15 +1723,22 @@
                                 </tr>
                                 <tr x-show="(tableCode === '3.A.2' || tableCode === '4.A.2') && hasTotal" class="bg-slate-50 border-t border-slate-200">
                                     <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">#</td>
-                                    <td colspan="4" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Jenis Hibah</td>
-                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countDistinctNonEmpty(4)"></td>
-                                    <td :colspan="Math.max(1, headers.length - 5)" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                    <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200" x-text="tableCode === '3.A.2' ? 'Jumlah Penelitian' : 'Jumlah PkM'"></td>
+                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countNonEmptyRows(2)"></td>
+                                    <td :colspan="Math.max(1, headers.length - 3)" class="py-2 px-2.5 text-slate-300 text-center">-</td>
                                     <td class="w-10"></td>
                                 </tr>
                                 <tr x-show="(tableCode === '3.A.2' || tableCode === '4.A.2') && hasTotal" class="bg-slate-50 border-t border-slate-200">
                                     <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">#</td>
-                                    <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200" x-text="tableCode === '3.A.2' ? 'Jumlah Penelitian' : 'Jumlah PkM'"></td>
-                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countNonEmptyRows(2)"></td>
+                                    <td colspan="4" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200" x-text="tableCode === '4.A.2' ? 'Jumlah Jenis Hibah PkM' : 'Jumlah Jenis Hibah'"></td>
+                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countDistinctNonEmpty(4)"></td>
+                                    <td :colspan="Math.max(1, headers.length - 5)" class="py-2 px-2.5 text-slate-300 text-center">-</td>
+                                    <td class="w-10"></td>
+                                </tr>
+                                <tr x-show="(tableCode === '3.C.1' || tableCode === '4.C.1') && hasTotal" class="bg-slate-50 border-t border-slate-200">
+                                    <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">#</td>
+                                    <td colspan="2" class="py-2 px-3 text-right font-black text-slate-900 text-xs border-r border-slate-200">Jumlah Mitra Kerjasama</td>
+                                    <td class="py-2 px-2.5 text-center font-bold text-violet-700 text-xs font-mono border-r border-slate-200" x-text="countDistinctNonEmpty(2)"></td>
                                     <td :colspan="Math.max(1, headers.length - 3)" class="py-2 px-2.5 text-slate-300 text-center">-</td>
                                     <td class="w-10"></td>
                                 </tr>
@@ -2150,8 +2364,9 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" @click="saveTableData()" :disabled="saving"
-                            style="background-color: #4f46e5; color: #ffffff;"
-                            class="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold shadow-md hover:opacity-95 transition disabled:opacity-50">
+                            style="background-color: #059669; color: #ffffff;"
+                            class="inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-md hover:opacity-95 transition disabled:opacity-50"
+                            title="Simpan ke server (Ctrl+S / Cmd+S)">
                             <svg x-show="!saving" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
                             </svg>
@@ -2159,7 +2374,8 @@
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                             </svg>
-                            <span x-text="saving ? 'Menyimpan...' : 'Simpan & Ajukan Data Tabel'">Simpan &amp; Ajukan Data Tabel</span>
+                            <span x-text="saving ? 'Menyimpan...' : 'Simpan Data'">Simpan Data</span>
+                            <kbd style="background-color: rgba(255,255,255,0.2);" class="hidden md:inline-block rounded px-1.5 py-0.5 text-[10px] font-mono">Ctrl+S</kbd>
                         </button>
                     </div>
                 </div>

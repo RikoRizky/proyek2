@@ -167,18 +167,18 @@
         '2.C':   ['Tahun Akademik', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
         '2.D':   ['Sumber Rekognisi', 'Jenis Pengakuan (Rekognisi)', 'Tahun Akademik', 'Link Bukti'],
         '3.A.1': ['Nama Prasarana', 'Daya Tampung', 'Luas Ruang (m²)', 'Kepemilikan (M/W)', 'Lisensi (L/P/T)', 'Perangkat', 'Link Bukti'],
-        '3.A.2': ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Mhs Terlibat', 'Jenis Hibah', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-        '3.A.3': ['Tahun Akademik', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
-        '3.C.1': ['No', 'Judul Kerjasama', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+        '3.A.2': ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Jumlah Mahasiswa yang Terlibat', 'Jenis Hibah Penelitian', 'Sumber (L/N/I)', 'Durasi (tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+        '3.A.3': ['Jenis Pengembangan DTPR', 'Nama DTPR', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+        '3.C.1': ['No', 'Judul Kerjasama', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
         '3.C.2': ['No', 'Nama DTPR', 'Judul Publikasi', 'Jenis Publikasi', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
         '3.C.3': ['No', 'Judul', 'Jenis HKI', 'Nama DTPR', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
         '4.A.1': ['Nama Prasarana PkM', 'Daya Tampung', 'Luas Ruang (m²)', 'Kepemilikan (M/W)', 'Lisensi (L/P/T)', 'Perangkat', 'Link Bukti'],
-        '4.A.2': ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Mhs Terlibat', 'Jenis Hibah', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-        '4.C.1': ['No', 'Judul Kerjasama PkM', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
-        '4.C.2': ['No', 'Nama DTPR (Ketua)', 'Judul', 'Diseminasi', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+        '4.A.2': ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Jumlah Mahasiswa yang Terlibat', 'Jenis Hibah PkM', 'Sumber (L/N/I)', 'Durasi (tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+        '4.C.1': ['No', 'Judul Kerjasama PkM', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+        '4.C.2': ['No', 'Nama DTPR (Ketua)', 'Judul', 'Diseminasi Hasil PkM (L/N/I)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
         '4.C.3': ['No', 'Judul PkM', 'Jenis HKI', 'Nama DTPR', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
         '5.1':   ['Jenis Tata Kelola', 'Nama Sistem Informasi', 'Akses (Lokal/Internet)', 'Unit Pengelola', 'Link Bukti'],
-        '5.2':   ['Nama Prasarana Pendidikan', 'Daya Tampung', 'Luas Ruang (m²)', 'Kepemilikan (M/W)', 'Lisensi (L/P/T)', 'Perangkat', 'Link Bukti'],
+        '5.2':   ['Nama Prasarana', 'Daya Tampung', 'Luas Ruang (m²)', 'Milik sendiri (M)/Sewa (W)', 'Berlisensi (L)/Public Domain (P)/Tidak berlisensi (T)', 'Perangkat', 'Link Bukti'],
         '6':     ['Visi PT', 'Visi UPPS', 'Visi Keilmuan PS', 'Misi PT', 'Misi UPPS']
     };
 
@@ -406,7 +406,7 @@
                     { label: 'TS', colIdx: 9, width: '100px' }
                 ]
             ],
-            leafHeaders: ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Mhs Terlibat', 'Jenis Hibah Penelitian', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+            leafHeaders: ['No', 'Nama DTPR (Ketua)', 'Judul Penelitian', 'Jumlah Mahasiswa yang Terlibat', 'Jenis Hibah Penelitian', 'Sumber (L/N/I)', 'Durasi (tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
             defaultRows: [
                 { cells: ['1', '', '', '', '', '', '', '', '', '', ''] },
                 { cells: ['2', '', '', '', '', '', '', '', '', '', ''] },
@@ -439,7 +439,7 @@
                     { label: 'TS', colIdx: 9, width: '100px' }
                 ]
             ],
-            leafHeaders: ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Mhs Terlibat', 'Jenis Hibah PkM', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+            leafHeaders: ['No', 'Nama DTPR (Ketua PkM)', 'Judul PkM', 'Jumlah Mahasiswa yang Terlibat', 'Jenis Hibah PkM', 'Sumber (L/N/I)', 'Durasi (tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
             defaultRows: [
                 { cells: ['1', '', '', '', '', '', '', '', '', '', ''] },
                 { cells: ['2', '', '', '', '', '', '', '', '', '', ''] },
@@ -458,21 +458,24 @@
                     { label: 'No', rowspan: 2, colIdx: 0, width: '50px' },
                     { label: 'Judul Kerjasama', rowspan: 2, colIdx: 1, width: '220px' },
                     { label: 'Mitra Kerja Sama', rowspan: 2, colIdx: 2, width: '200px' },
-                    { label: 'Sumber L/N/I', rowspan: 2, colIdx: 3, width: '120px' },
+                    { label: 'Sumber', colIdx: 3, width: '110px' },
                     { label: 'Durasi (Tahun)', rowspan: 2, colIdx: 4, width: '110px' },
                     { label: 'Pendanaan (Rp Juta)', colspan: 3, colIdx: 5 },
                     { label: 'Link Bukti', rowspan: 2, colIdx: 8, width: '200px' }
                 ],
                 [
+                    { label: 'L/N/I', colIdx: 3, width: '110px' },
                     { label: 'TS-2', colIdx: 5, width: '100px' },
                     { label: 'TS-1', colIdx: 6, width: '100px' },
                     { label: 'TS', colIdx: 7, width: '100px' }
                 ]
             ],
-            leafHeaders: ['No', 'Judul Kerjasama', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+            leafHeaders: ['No', 'Judul Kerjasama', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
             hasTotal: true,
-            totalLabelCol: 1,
-            sumCols: [5, 6, 7]
+            totalLabel: 'Jumlah Dana',
+            totalLabelCol: 4,
+            sumCols: [5, 6, 7],
+            note: 'L: Lokal/Wilayah, N: Nasional, I : Internasional'
         },
         '4.C.1': {
             headerRows: [
@@ -480,21 +483,24 @@
                     { label: 'No', rowspan: 2, colIdx: 0, width: '50px' },
                     { label: 'Judul Kerjasama PkM', rowspan: 2, colIdx: 1, width: '220px' },
                     { label: 'Mitra Kerja Sama', rowspan: 2, colIdx: 2, width: '200px' },
-                    { label: 'Sumber (L/N/I)', rowspan: 2, colIdx: 3, width: '120px' },
+                    { label: 'Sumber', colIdx: 3, width: '110px' },
                     { label: 'Durasi (Tahun)', rowspan: 2, colIdx: 4, width: '110px' },
                     { label: 'Pendanaan (Rp Juta)', colspan: 3, colIdx: 5 },
                     { label: 'Link Bukti', rowspan: 2, colIdx: 8, width: '200px' }
                 ],
                 [
+                    { label: 'L/N/I', colIdx: 3, width: '110px' },
                     { label: 'TS-2', colIdx: 5, width: '100px' },
                     { label: 'TS-1', colIdx: 6, width: '100px' },
                     { label: 'TS', colIdx: 7, width: '100px' }
                 ]
             ],
-            leafHeaders: ['No', 'Judul Kerjasama PkM', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'Dana TS-2', 'Dana TS-1', 'Dana TS', 'Link Bukti'],
+            leafHeaders: ['No', 'Judul Kerjasama PkM', 'Mitra Kerja Sama', 'Sumber (L/N/I)', 'Durasi (Tahun)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
             hasTotal: true,
-            totalLabelCol: 1,
-            sumCols: [5, 6, 7]
+            totalLabel: 'Jumlah Dana',
+            totalLabelCol: 4,
+            sumCols: [5, 6, 7],
+            note: 'L: Lokal/Wilayah, N: Nasional, I : Internasional'
         },
         '2.A.2': {
             headerRows: [
@@ -603,20 +609,30 @@
         '3.A.3': {
             headerRows: [
                 [
-                    { label: 'Jenis Pengembangan DTPR', rowspan: 2, colIdx: 0, width: '220px' },
-                    { label: 'Nama DTPR', rowspan: 2, colIdx: 1, width: '200px' },
-                    { label: 'Jumlah', colspan: 3, colIdx: 2 },
-                    { label: 'Link Bukti', rowspan: 2, colIdx: 5, width: '200px' }
-                ],
-                [
+                    { label: 'Tahun Akademik', colspan: 2, colIdx: 0, width: '420px' },
                     { label: 'TS-2', colIdx: 2, width: '90px' },
                     { label: 'TS-1', colIdx: 3, width: '90px' },
-                    { label: 'TS', colIdx: 4, width: '90px' }
+                    { label: 'TS', colIdx: 4, width: '90px' },
+                    { label: 'Link Bukti', rowspan: 3, colIdx: 5, width: '200px' }
+                ],
+                [
+                    { label: 'Jumlah Dosen DTPR', colspan: 2, colIdx: 0, width: '420px' },
+                    { label: '', colIdx: 2, width: '90px', is_dtpr_input: true, dtpr_idx: 0 },
+                    { label: '', colIdx: 3, width: '90px', is_dtpr_input: true, dtpr_idx: 1 },
+                    { label: '', colIdx: 4, width: '90px', is_dtpr_input: true, dtpr_idx: 2 }
+                ],
+                [
+                    { label: 'Jenis Pengembangan DTPR', colIdx: 0, width: '220px' },
+                    { label: 'Nama DTPR', colIdx: 1, width: '200px' },
+                    { label: 'Jumlah', colspan: 3, colIdx: 2, width: '270px' }
                 ]
             ],
             leafHeaders: ['Jenis Pengembangan DTPR', 'Nama DTPR', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
             hasTotal: false,
+            note: 'Pengisian data tidak berulang, jika dosen dikirim tugas belajar di tahun TS-3, maka tidak lagi dihitung di TS-2.',
             defaultRows: [
+                { cells: ['', '', '', '', '', ''] },
+                { cells: ['', '', '', '', '', ''] },
                 { cells: ['', '', '', '', '', ''] }
             ]
         },
@@ -666,22 +682,12 @@
             ]
         },
         '4.C.2': {
-            headerRows: [
-                [
-                    { label: 'No', rowspan: 2, colIdx: 0, width: '50px' },
-                    { label: 'Nama DTPR (Ketua)', rowspan: 2, colIdx: 1, width: '200px' },
-                    { label: 'Judul', rowspan: 2, colIdx: 2, width: '260px' },
-                    { label: 'Diseminasi (L/N/I)', rowspan: 2, colIdx: 3, width: '150px' },
-                    { label: 'Tahun Terbit', colspan: 3, colIdx: 4 },
-                    { label: 'Link Bukti', rowspan: 2, colIdx: 7, width: '200px' }
-                ],
-                [
-                    { label: 'TS-2', colIdx: 4, width: '90px' },
-                    { label: 'TS-1', colIdx: 5, width: '90px' },
-                    { label: 'TS', colIdx: 6, width: '90px' }
-                ]
-            ],
-            leafHeaders: ['No', 'Nama DTPR (Ketua)', 'Judul', 'Diseminasi', 'TS-2', 'TS-1', 'TS', 'Link Bukti']
+            leafHeaders: ['No', 'Nama DTPR (Ketua)', 'Judul', 'Diseminasi Hasil PkM (L/N/I)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            hasTotal: true,
+            totalLabel: 'Jumlah Diseminasi Hasil PkM',
+            totalLabelCol: 3,
+            sumCols: [4, 5, 6],
+            note: 'L: Lokal/Wilayah, N: Nasional, I : Internasional'
         },
         '4.C.3': {
             headerRows: [
@@ -715,8 +721,9 @@
             ]
         },
         '5.2': {
-            leafHeaders: ['Nama Prasarana Pendidikan', 'Daya Tampung', 'Luas Ruang (m²)', 'Kepemilikan (M/W)', 'Lisensi (L/P/T)', 'Perangkat', 'Link Bukti'],
+            leafHeaders: ['Nama Prasarana', 'Daya Tampung', 'Luas Ruang (m²)', 'Milik sendiri (M)/Sewa (W)', 'Berlisensi (L)/Public Domain (P)/Tidak berlisensi (T)', 'Perangkat', 'Link Bukti'],
             hasTotal: false,
+            note: '● Prasarana diisi prasarana untuk pembelajaran, misal: ruang kelas, nama laboratorium, ruang perpustakaan/ruang baca, dsb. ● Perangkat yang dimiliki diisi perangkat keras, perangkat lunak, bandwidth, device, tool dan bahan pustaka, dll.',
             defaultRows: [
                 { cells: ['', '', '', '', '', '', ''] },
                 { cells: ['', '', '', '', '', '', ''] }
@@ -931,6 +938,8 @@
             rowMerges: (initialSummary && Array.isArray(initialSummary.row_merges)) ? JSON.parse(JSON.stringify(initialSummary.row_merges)) : [],
             headerStyles: (initialSummary && initialSummary.header_styles && typeof initialSummary.header_styles === 'object') ? JSON.parse(JSON.stringify(initialSummary.header_styles)) : {},
             cellStyles: (initialSummary && initialSummary.cell_styles && typeof initialSummary.cell_styles === 'object') ? JSON.parse(JSON.stringify(initialSummary.cell_styles)) : {},
+            dtprCounts: (initialSummary && Array.isArray(initialSummary.dtpr_counts)) ? [...initialSummary.dtpr_counts] : ['', '', ''],
+            roadmapLink: (initialSummary && initialSummary.roadmap_link) ? String(initialSummary.roadmap_link) : '',
 
             init() {
                 if (this.tableCode === '2.B.1') {
@@ -2522,6 +2531,8 @@
                     this.rowMerges = sc.defaultRowMerges ? JSON.parse(JSON.stringify(sc.defaultRowMerges)) : [];
                     this.headerStyles = {};
                     this.cellStyles = {};
+                    this.dtprCounts = ['', '', ''];
+                    this.roadmapLink = '';
                     this.hasTotal = sc.hasTotal || false;
                     this.hasAverage = sc.hasAverage || false;
                     this.hasPercentage = sc.hasPercentage !== undefined ? Boolean(sc.hasPercentage) : (this.tableCode === '2.C' && Boolean(sc.hasTotal));
@@ -2590,6 +2601,8 @@
                     this.rowMerges = sc.defaultRowMerges ? JSON.parse(JSON.stringify(sc.defaultRowMerges)) : [];
                     this.headerStyles = {};
                     this.cellStyles = {};
+                    this.dtprCounts = ['', '', ''];
+                    this.roadmapLink = '';
                     this.hasTotal = sc.hasTotal || false;
                     this.hasAverage = sc.hasAverage || false;
                     this.hasPercentage = sc.hasPercentage !== undefined ? Boolean(sc.hasPercentage) : (this.tableCode === '2.C' && Boolean(sc.hasTotal));
@@ -2732,13 +2745,24 @@
                 return count;
             },
 
+            parseCalcNumericValue(raw) {
+                const s = String(raw ?? '').trim();
+                if (s === '' || s === '-' || s === '…' || s === '...') return null;
+                const lower = s.toLowerCase();
+                if (['√', '✓', '✔', '☑', 'v', 'x', 'ya', 'yes', 'ada', 'true'].includes(lower)) {
+                    return 1;
+                }
+                const val = parseFloat(s);
+                return isNaN(val) ? null : val;
+            },
+
             calcColumnSum(colIdx) {
                 let sum = 0;
                 for (const idx of this.getTargetRowIndices()) {
                     const r = this.rows[idx];
                     if (!r || !r.cells || r.is_total) continue;
-                    const val = parseFloat(r.cells[colIdx]);
-                    if (!isNaN(val)) sum += val;
+                    const val = this.parseCalcNumericValue(r.cells[colIdx]);
+                    if (val !== null) sum += val;
                 }
                 return Number.isInteger(sum) ? sum : Number(sum.toFixed(2));
             },
@@ -2749,10 +2773,8 @@
                 for (const idx of this.getTargetRowIndices()) {
                     const r = this.rows[idx];
                     if (!r || !r.cells || r.is_total) continue;
-                    const raw = String(r.cells[colIdx] ?? '').trim();
-                    if (raw === '') continue;
-                    const val = parseFloat(raw);
-                    if (!isNaN(val)) {
+                    const val = this.parseCalcNumericValue(r.cells[colIdx]);
+                    if (val !== null) {
                         sum += val;
                         count++;
                     }
@@ -3475,6 +3497,8 @@
                     row_merges: this.rowMerges,
                     header_styles: this.headerStyles,
                     cell_styles: this.cellStyles,
+                    dtpr_counts: this.dtprCounts,
+                    roadmap_link: this.roadmapLink,
                     has_total: this.hasTotal,
                     has_average: this.hasAverage,
                     has_percentage: this.hasPercentage,

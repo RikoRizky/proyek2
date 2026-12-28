@@ -30,14 +30,21 @@
     </head>
     <body class="font-sans text-slate-900">
         <div
-            x-data="{ sidebarOpen: false }"
+            x-data="{
+                sidebarOpen: false,
+                sidebarCollapsed: (() => { try { return localStorage.getItem('siladata_sidebar_collapsed') === '1'; } catch (e) { return false; } })(),
+                toggleDesktopSidebar() {
+                    this.sidebarCollapsed = !this.sidebarCollapsed;
+                    try { localStorage.setItem('siladata_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0'); } catch (e) {}
+                }
+            }"
             @keydown.window.escape="sidebarOpen = false"
             class="ui-page-shell flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden"
         >
             @include('layouts.sidebar')
 
-            {{-- In-flow gutter: fixed sidebar does not reserve width in flex layout; this matches lg:w-64 aside --}}
-            <div class="hidden shrink-0 select-none lg:block lg:w-64" aria-hidden="true"></div>
+            {{-- In-flow gutter: fixed sidebar does not reserve width in flex layout; this matches lg:w-64 / 72px aside --}}
+            <div id="siladata-gutter" class="hidden shrink-0 select-none transition-all duration-300 lg:block lg:w-64" :class="sidebarCollapsed ? 'sidebar-gutter-mini' : ''" aria-hidden="true"></div>
 
             <div class="flex min-h-0 min-w-0 flex-1 flex-col relative">
                 @if(auth()->check() && auth()->user()->role !== \App\Enums\UserRole::Admin && auth()->user()->effective_package_valid_until && auth()->user()->effective_package_valid_until < now())

@@ -30,13 +30,20 @@
     </head>
     <body class="min-h-screen h-full font-sans text-slate-900 antialiased">
         <div
-            x-data="{ sidebarOpen: false }"
+            x-data="{
+                sidebarOpen: false,
+                sidebarCollapsed: (() => { try { return localStorage.getItem('siladata_sidebar_collapsed') === '1'; } catch (e) { return false; } })(),
+                toggleDesktopSidebar() {
+                    this.sidebarCollapsed = !this.sidebarCollapsed;
+                    try { localStorage.setItem('siladata_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0'); } catch (e) {}
+                }
+            }"
             @keydown.window.escape="sidebarOpen = false"
             class="flex h-full min-h-screen w-full flex-col overflow-hidden bg-gradient-to-br from-slate-100 via-violet-50/40 to-slate-100 lg:h-screen lg:min-h-0 lg:flex-row"
         >
             @include('layouts.sidebar')
 
-            <div class="hidden shrink-0 select-none lg:block lg:w-64" aria-hidden="true"></div>
+            <div id="siladata-gutter" class="hidden shrink-0 select-none transition-all duration-300 lg:block lg:w-64" :class="sidebarCollapsed ? 'sidebar-gutter-mini' : ''" aria-hidden="true"></div>
 
             <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 @isset($header)

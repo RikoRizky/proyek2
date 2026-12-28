@@ -99,25 +99,78 @@
 ></div>
 
 {{-- Sidebar: fixed on all breakpoints; main area uses lg:pl-64 --}}
+<style>
+@media (min-width: 1024px) {
+    #siladata-sidebar {
+        width: 16rem;
+        transform: translateX(0) !important;
+    }
+    #siladata-sidebar.sidebar-mini {
+        width: 4.5rem !important;
+        transform: translateX(0) !important;
+    }
+    #siladata-gutter {
+        width: 16rem;
+    }
+    #siladata-gutter.sidebar-gutter-mini {
+        width: 4.5rem !important;
+    }
+    #siladata-sidebar.sidebar-mini nav p.uppercase,
+    #siladata-sidebar.sidebar-mini nav [x-show],
+    #siladata-sidebar.sidebar-mini nav svg[class*="rotate-180"],
+    #siladata-sidebar.sidebar-mini .sidebar-hide-mini {
+        display: none !important;
+    }
+    #siladata-sidebar.sidebar-mini nav a,
+    #siladata-sidebar.sidebar-mini nav button {
+        font-size: 0 !important;
+        line-height: 0 !important;
+        gap: 0 !important;
+        justify-content: center !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+    #siladata-sidebar.sidebar-mini .sidebar-profile-card {
+        justify-content: center !important;
+        padding: 0.375rem !important;
+    }
+    #siladata-sidebar.sidebar-mini .sidebar-profile-link {
+        justify-content: center !important;
+        padding: 0 !important;
+    }
+}
+</style>
 <aside
-    class="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] flex-col border-r border-[#223142] bg-gradient-to-b from-[#141E28] via-[#1B2836] to-[#141E28] text-slate-100 shadow-2xl transition-transform duration-300 ease-out lg:z-40 lg:w-64 lg:max-w-none lg:translate-x-0 lg:shadow-xl"
-    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+    id="siladata-sidebar"
+    class="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] flex-col border-r border-[#223142] bg-gradient-to-b from-[#141E28] via-[#1B2836] to-[#141E28] text-slate-100 shadow-2xl transition-all duration-300 ease-out lg:z-40 lg:w-64 lg:max-w-none lg:translate-x-0 lg:shadow-xl"
+    :class="(sidebarOpen ? 'translate-x-0 ' : '-translate-x-full ') + (sidebarCollapsed ? 'sidebar-mini' : '')"
 >
-    <div class="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-        <a href="{{ route('dashboard') }}" class="shrink-0" @click="sidebarOpen = false">
-            <img
-                class="h-9 w-9 shrink-0 rounded-xl shadow-lg shadow-black/25 object-cover ring-1 ring-white/15"
-                src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
-                alt="SILADATA"
-            />
-        </a>
-        <a href="{{ route('dashboard') }}" class="min-w-0 leading-tight" @click="sidebarOpen = false">
-            <span class="block truncate text-sm font-bold tracking-tight text-white">SILADATA</span>
-            <span class="block truncate text-[11px] font-medium text-[#D5CCBC]">Sistem Layanan Dokumen Akreditasi</span>
-        </a>
+    <div class="flex h-16 items-center justify-between gap-2 border-b border-white/10" :class="sidebarCollapsed ? 'lg:px-2 lg:justify-center px-4' : 'px-4'">
+        <div class="flex min-w-0 items-center gap-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">
+            <a href="{{ route('dashboard') }}" class="shrink-0" @click="sidebarOpen = false">
+                <img
+                    class="h-9 w-9 shrink-0 rounded-xl shadow-lg shadow-black/25 object-cover ring-1 ring-white/15"
+                    src="{{ asset('images/logo.jpeg') }}?v={{ file_exists(public_path('images/logo.jpeg')) ? filemtime(public_path('images/logo.jpeg')) : time() }}"
+                    alt="SILADATA"
+                />
+            </a>
+            <a href="{{ route('dashboard') }}" class="min-w-0 leading-tight sidebar-hide-mini" @click="sidebarOpen = false">
+                <span class="block truncate text-sm font-bold tracking-tight text-white">SILADATA</span>
+                <span class="block truncate text-[11px] font-medium text-[#D5CCBC]">Sistem Layanan Dokumen Akreditasi</span>
+            </a>
+        </div>
+        <button type="button"
+            @click="toggleDesktopSidebar()"
+            class="hidden lg:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#D5CCBC] hover:bg-white/10 hover:text-white transition"
+            :title="sidebarCollapsed ? 'Perbesar Sidebar' : 'Perkecil Sidebar'"
+            :aria-label="sidebarCollapsed ? 'Perbesar Sidebar' : 'Perkecil Sidebar'">
+            <svg class="h-4 w-4 transition-transform duration-300" :class="sidebarCollapsed ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+            </svg>
+        </button>
     </div>
 
-    <nav id="siladata-sidebar-nav" class="flex-1 space-y-6 overflow-y-auto px-3 py-5 text-sm">
+    <nav id="siladata-sidebar-nav" @click="if (sidebarCollapsed && $event.target.closest('button')) { toggleDesktopSidebar(); }" class="flex-1 space-y-6 overflow-y-auto px-3 py-5 text-sm">
         
         {{-- SECTION: UTAMA --}}
         <div class="space-y-1">
@@ -598,15 +651,15 @@
     </nav>
 
     <div class="mt-auto border-t border-white/10 p-3.5">
-        <div class="rounded-xl bg-white/[0.06] p-2.5 ring-1 ring-white/10 flex items-center justify-between gap-2">
-            <a href="{{ route('profile.edit') }}" @click="sidebarOpen = false" class="flex items-center gap-3 min-w-0 flex-1 rounded-lg p-0.5 transition hover:bg-white/5">
+        <div class="sidebar-profile-card rounded-xl bg-white/[0.06] p-2.5 ring-1 ring-white/10 flex items-center justify-between gap-2">
+            <a href="{{ route('profile.edit') }}" @click="sidebarOpen = false" class="sidebar-profile-link flex items-center gap-3 min-w-0 flex-1 rounded-lg p-0.5 transition hover:bg-white/5" title="{{ auth()->user()->name }}">
                 <img src="{{ auth()->user()->profile_photo_url }}" alt="Profile" class="h-9 w-9 rounded-full object-cover shrink-0 bg-slate-800 ring-2 ring-[#F59E0B]/40">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 sidebar-hide-mini">
                     <p class="truncate text-sm font-semibold text-white">{{ auth()->user()->name }}</p>
                     <p class="mt-0.5 truncate text-[11px] font-semibold text-[#F59E0B]">{{ $role->label() }}</p>
                 </div>
             </a>
-            <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+            <form method="POST" action="{{ route('logout') }}" class="shrink-0 sidebar-hide-mini">
                 @csrf
                 <button type="submit" class="flex h-8 w-8 items-center justify-center rounded-lg text-[#D5CCBC] transition-colors hover:bg-rose-500/20 hover:text-rose-200" title="Keluar">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

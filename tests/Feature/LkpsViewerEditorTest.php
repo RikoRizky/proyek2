@@ -67,7 +67,7 @@ class LkpsViewerEditorTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('lkps.viewer');
-        $response->assertSee('Simpan & Ajukan Data Tabel');
+        $response->assertSee('Simpan Data');
         $response->assertSee('Format Standar');
         $response->assertSee('Gabung Kolom');
         $response->assertSee('+ Baris Jumlah');

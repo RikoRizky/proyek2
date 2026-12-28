@@ -376,4 +376,147 @@ class LkpsMergedTableTest extends TestCase
 
         @unlink($tempPath);
     }
+
+    public function test_table_3a3_matches_official_three_tier_structure_and_dtpr_counts(): void
+    {
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('3.A.3');
+        $sheet->fromArray([
+            ['Tabel 3.A.3 Pengembangan DTPR di Bidang Penelitian'],
+            ['Tahun Akademik', '', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            ['Jumlah Dosen DTPR', '', '10', '12', '14', ''],
+            ['Jenis Pengembangan DTPR', 'Nama DTPR', 'Jumlah', '', '', ''],
+            ['Tugas Belajar S3', 'Dr. Budi', '1', '1', '1', 'https://drive.google.com/3a3'],
+            ['Keterangan: Pengisian data tidak berulang, jika dosen dikirim tugas belajar di tahun TS-3, maka tidak lagi dihitung di TS-2.'],
+        ], null, 'A1');
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'lkps_3a3_') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tempPath);
+        $uploaded = new UploadedFile($tempPath, '3a3.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($this->user)->post(route('unit.lkps.import', '3.A.3'), [
+            'excel_file' => $uploaded,
+        ])->assertRedirect();
+
+        $submission = LkpsSubmission::where('user_id', $this->user->id)->where('table_code', '3.A.3')->firstOrFail();
+        $this->assertSame(['10', '12', '14'], $submission->summary_data['dtpr_counts'] ?? null);
+        $this->assertCount(3, $submission->summary_data['header_structure'] ?? []);
+        $this->assertSame('Tahun Akademik', $submission->summary_data['header_structure'][0][0]['label'] ?? null);
+        $this->assertSame('Jumlah Dosen DTPR', $submission->summary_data['header_structure'][1][0]['label'] ?? null);
+
+        $viewerResponse = $this->actingAs($this->user)->get(route('unit.lkps.viewer', '3.A.3'));
+        $viewerResponse->assertOk();
+        $viewerResponse->assertSee('Tahun Akademik');
+        $viewerResponse->assertSee('Jumlah Dosen DTPR');
+        $viewerResponse->assertSee('Jenis Pengembangan DTPR');
+
+        @unlink($tempPath);
+    }
+
+    public function test_table_3c2_counts_checkmarks_in_preview_and_excel_export(): void
+    {
+        $headers = ['No', 'Nama DTPR', 'Judul Publikasi', 'Jenis Publikasi', 'TS-2', 'TS-1', 'TS', 'Link Bukti'];
+        $rows = [
+            ['cells' => ['1', 'Dr. Budi', 'Publikasi A', 'S2', '', '√', '√', 'https://drive.google.com/1']],
+            ['cells' => ['2', 'Ir. Siti', 'Publikasi B', 'IB', '√', '', '√', 'https://drive.google.com/2']],
+        ];
+
+        $this->actingAs($this->user)->postJson(route('unit.lkps.save', '3.C.2'), [
+            'table_code' => '3.C.2',
+            'dynamic_headers' => $headers,
+            'rows' => $rows,
+            'has_total' => true,
+            'total_label' => 'Jumlah Publikasi',
+            'total_label_col' => 1,
+            'sum_cols' => [4, 5, 6],
+        ])->assertOk();
+
+        $viewerResponse = $this->actingAs($this->user)->get(route('unit.lkps.viewer', '3.C.2'));
+        $viewerResponse->assertOk();
+        $viewerResponse->assertSee('Jumlah Publikasi');
+        $viewerResponse->assertSee('>2<', false);
+
+        $exportResponse = $this->actingAs($this->user)->get(route('unit.lkps.export', '3.C.2'));
+        $exportResponse->assertOk();
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'lkps_3c2_') . '.xlsx';
+        file_put_contents($tempPath, $exportResponse->streamedContent());
+        $spreadsheet = IOFactory::load($tempPath);
+        $sheet = $spreadsheet->getActiveSheet();
+        $highestRow = $sheet->getHighestRow();
+        $foundFormula = false;
+        for ($r = 1; $r <= $highestRow; $r++) {
+            $val = (string) $sheet->getCell('G' . $r)->getValue();
+            if (str_contains($val, 'COUNTIF')) {
+                $foundFormula = true;
+                break;
+            }
+        }
+        $this->assertTrue($foundFormula, 'Expected COUNTIF formula for checkmark column G in exported Excel');
+
+        @unlink($tempPath);
+    }
+
+    public function test_table_4c2_can_be_imported_with_one_tier_header_and_jumlah_judul_pkm(): void
+    {
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('4.C.2');
+        $sheet->fromArray([
+            ['Tabel 4.C.2 Diseminasi Hasil PkM'],
+            ['No', 'Nama DTPR (Ketua)', 'Judul', 'Diseminasi Hasil PkM (L/N/I)', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            ['1', 'Dr. Budi', 'Pelatihan IoT', 'N', '√', '', '√', 'https://drive.google.com/4c2'],
+            ['Jumlah Judul PkM', '', '1', '', '', '', '', ''],
+        ], null, 'A1');
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'lkps_4c2_') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tempPath);
+        $uploaded = new UploadedFile($tempPath, '4c2.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($this->user)->post(route('unit.lkps.import', '4.C.2'), [
+            'excel_file' => $uploaded,
+        ])->assertRedirect();
+
+        $submission = LkpsSubmission::where('user_id', $this->user->id)->where('table_code', '4.C.2')->firstOrFail();
+        $this->assertCount(1, $submission->table_rows);
+        $this->assertNull($submission->summary_data['header_structure'] ?? null);
+        $this->assertSame('Jumlah Diseminasi Hasil PkM', $submission->summary_data['total_label'] ?? null);
+
+        @unlink($tempPath);
+    }
+
+    public function test_table_6_imports_visi_misi_when_blank_row_precedes_headers(): void
+    {
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('6');
+        $sheet->fromArray([
+            ['Tabel 6. Kesesuaian Visi, Misi'],
+            ['', '', ''],
+            ['Visi PT', 'Visi UPPS', 'Visi Keilmuan PS'],
+            ['Visi PT Dummy', 'Visi UPPS Dummy', 'Visi PS Dummy'],
+            ['Misi PT', 'Misi UPPS', ''],
+            ['Misi PT Dummy', 'Misi UPPS Dummy', 'Misi PS Dummy'],
+        ], null, 'A1');
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'lkps_t6_') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tempPath);
+        $uploaded = new UploadedFile($tempPath, 't6.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($this->user)->post(route('unit.lkps.import', '6'), [
+            'excel_file' => $uploaded,
+        ])->assertRedirect();
+
+        $submission = LkpsSubmission::where('user_id', $this->user->id)->where('table_code', '6')->firstOrFail();
+        $cells = $submission->table_rows[0]['cells'] ?? [];
+        $this->assertSame('Visi PT Dummy', $cells[0] ?? null);
+        $this->assertSame('Visi UPPS Dummy', $cells[1] ?? null);
+        $this->assertSame('Visi PS Dummy', $cells[2] ?? null);
+        $this->assertSame('Misi PT Dummy', $cells[3] ?? null);
+        $this->assertSame('Misi UPPS Dummy', $cells[4] ?? null);
+        $this->assertSame('Misi PS Dummy', $cells[5] ?? null);
+
+        @unlink($tempPath);
+    }
 }
