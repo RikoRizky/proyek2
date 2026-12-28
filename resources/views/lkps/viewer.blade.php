@@ -25,6 +25,7 @@
         $hasMultiHeader = !empty($headerStructure) && is_array($headerStructure) && count($headerStructure) >= 2;
         $note = $summary['note'] ?? ($schema['note'] ?? null);
         $hasTotal = $summary['has_total'] ?? ($schema['has_total'] ?? false);
+        $hasAverage = $summary['has_average'] ?? ($schema['has_average'] ?? false);
         $totalLabelCol = $summary['total_label_col'] ?? ($schema['total_label_col'] ?? 1);
         $sumCols = $summary['sum_cols'] ?? ($schema['sum_cols'] ?? []);
 
@@ -88,6 +89,7 @@
             'header_structure' => $headerStructure,
             'row_merges' => $rowMerges,
             'has_total' => $hasTotal,
+            'has_average' => $hasAverage,
             'total_label_col' => $totalLabelCol,
             'sum_cols' => $sumCols,
             'note' => $note,
@@ -471,32 +473,64 @@
                                 @endforeach
                             </tbody>
 
-                            {{-- Footer Table (Total & Summary) --}}
-                            @if ($hasTotal && !empty($sumCols))
+                            {{-- Footer Table (Total & Rata-rata) --}}
+                            @if (($hasTotal || $hasAverage) && !empty($sumCols))
                                 <tfoot class="border-t-2 border-slate-200 bg-slate-50/90 font-semibold text-slate-800">
-                                    <tr>
-                                        @if (!in_array(strtolower($headers[0] ?? ''), ['no', 'no.']))
-                                            <td class="py-2.5 px-3 text-center">∑</td>
-                                        @endif
-                                        @foreach ($headers as $cIdx => $h)
-                                            <td class="py-2.5 px-3 text-center border-r border-slate-200">
-                                                @if ($cIdx === $totalLabelCol)
-                                                    <span class="font-black text-slate-900 text-xs uppercase tracking-wider">Total</span>
-                                                @elseif (in_array($cIdx, $sumCols))
-                                                    @php
-                                                        $colSum = 0;
-                                                        foreach ($rows as $item) {
-                                                            $val = (float)($item['cells'][$cIdx] ?? ($item[$h] ?? 0));
-                                                            $colSum += $val;
-                                                        }
-                                                    @endphp
-                                                    <span class="font-bold text-violet-700 text-xs">{{ $colSum }}</span>
-                                                @else
-                                                    <span class="text-slate-300">-</span>
-                                                @endif
-                                            </td>
-                                        @endforeach
-                                    </tr>
+                                    @if ($hasTotal)
+                                        <tr>
+                                            @if (!in_array(strtolower($headers[0] ?? ''), ['no', 'no.']))
+                                                <td class="py-2.5 px-3 text-center">∑</td>
+                                            @endif
+                                            @foreach ($headers as $cIdx => $h)
+                                                <td class="py-2.5 px-3 text-center border-r border-slate-200">
+                                                    @if ($cIdx === $totalLabelCol)
+                                                        <span class="font-black text-slate-900 text-xs uppercase tracking-wider">Total</span>
+                                                    @elseif (in_array($cIdx, $sumCols))
+                                                        @php
+                                                            $colSum = 0;
+                                                            foreach ($rows as $item) {
+                                                                $val = (float)($item['cells'][$cIdx] ?? ($item[$h] ?? 0));
+                                                                $colSum += $val;
+                                                            }
+                                                        @endphp
+                                                        <span class="font-bold text-violet-700 text-xs">{{ $colSum }}</span>
+                                                    @else
+                                                        <span class="text-slate-300">-</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endif
+                                    @if ($hasAverage)
+                                        <tr class="bg-amber-50/70 border-t border-slate-200">
+                                            @if (!in_array(strtolower($headers[0] ?? ''), ['no', 'no.']))
+                                                <td class="py-2.5 px-3 text-center text-amber-700">x̄</td>
+                                            @endif
+                                            @foreach ($headers as $cIdx => $h)
+                                                <td class="py-2.5 px-3 text-center border-r border-slate-200">
+                                                    @if ($cIdx === $totalLabelCol)
+                                                        <span class="font-black text-slate-900 text-xs uppercase tracking-wider">Rata-rata</span>
+                                                    @elseif (in_array($cIdx, $sumCols))
+                                                        @php
+                                                            $colSum = 0;
+                                                            $colCount = 0;
+                                                            foreach ($rows as $item) {
+                                                                $rawCell = trim((string)($item['cells'][$cIdx] ?? ($item[$h] ?? '')));
+                                                                if ($rawCell !== '' && is_numeric($rawCell)) {
+                                                                    $colSum += (float)$rawCell;
+                                                                    $colCount++;
+                                                                }
+                                                            }
+                                                            $colAvg = $colCount > 0 ? round($colSum / $colCount, 2) : 0;
+                                                        @endphp
+                                                        <span class="font-bold text-amber-700 text-xs">{{ $colAvg }}</span>
+                                                    @else
+                                                        <span class="text-slate-300">-</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endif
                                 </tfoot>
                             @endif
                         </table>
@@ -658,6 +692,14 @@
                             title="Aktifkan atau matikan baris Total / Penjumlahan di bawah tabel">
                             <span class="font-bold leading-none" :class="hasTotal ? 'text-violet-700' : 'text-slate-400'">∑</span>
                             <span x-text="hasTotal ? 'Total: Aktif' : '+ Baris Total'">+ Baris Total</span>
+                        </button>
+
+                        <button type="button" @click="pushHistoryNow(); toggleAverageRow()"
+                            :class="hasAverage ? 'bg-amber-100 text-amber-800 border-amber-300 font-bold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 font-semibold'"
+                            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition"
+                            title="Aktifkan atau matikan baris Rata-rata di bawah tabel">
+                            <span class="font-bold leading-none" :class="hasAverage ? 'text-amber-700' : 'text-slate-400'">x̄</span>
+                            <span x-text="hasAverage ? 'Rata-rata: Aktif' : '+ Baris Rata-rata'">+ Baris Rata-rata</span>
                         </button>
 
                         <button type="button" @click="pushHistoryNow(); resetToDefaultColumns()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" title="Pulihkan nama kolom ke format template resmi LAM INFOKOM">
@@ -1236,14 +1278,25 @@
                                 </tbody>
                             @endif
 
-                            {{-- Footer Live Sum / Total Row (HANYA MUNCUL JIKA USER MENGAKTIFKAN TOTAL) --}}
-                            <tfoot class="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-700" x-show="hasTotal">
-                                <tr>
+                            {{-- Footer Live Sum / Total & Average Rows (HANYA MUNCUL JIKA USER MENGAKTIFKAN) --}}
+                            <tfoot class="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-700" x-show="hasTotal || hasAverage">
+                                <tr x-show="hasTotal">
                                     <td class="py-2 px-2 text-center font-mono font-bold text-slate-500 border-r border-slate-300 bg-slate-200 sticky left-0 z-10">∑</td>
-                                    <template x-for="(col, cIdx) in headers" :key="'foot-' + cIdx">
+                                    <template x-for="(col, cIdx) in headers" :key="'foot-total-' + cIdx">
                                         <td class="py-2 px-2.5 text-center border-r border-slate-200">
                                             <span x-show="cIdx === totalLabelCol" class="font-black text-slate-900 text-xs uppercase tracking-wider">Total</span>
                                             <span x-show="sumCols.includes(cIdx)" class="font-bold text-emerald-800 text-xs font-mono" x-text="calcColumnSum(cIdx)"></span>
+                                            <span x-show="cIdx !== totalLabelCol && !sumCols.includes(cIdx)" class="text-slate-300">-</span>
+                                        </td>
+                                    </template>
+                                    <td class="w-10"></td>
+                                </tr>
+                                <tr x-show="hasAverage" class="bg-amber-50/80 border-t border-slate-200">
+                                    <td class="py-2 px-2 text-center font-mono font-bold text-amber-700 border-r border-slate-300 bg-amber-100 sticky left-0 z-10">x̄</td>
+                                    <template x-for="(col, cIdx) in headers" :key="'foot-avg-' + cIdx">
+                                        <td class="py-2 px-2.5 text-center border-r border-slate-200">
+                                            <span x-show="cIdx === totalLabelCol" class="font-black text-slate-900 text-xs uppercase tracking-wider">Rata-rata</span>
+                                            <span x-show="sumCols.includes(cIdx)" class="font-bold text-amber-800 text-xs font-mono" x-text="calcColumnAvg(cIdx)"></span>
                                             <span x-show="cIdx !== totalLabelCol && !sumCols.includes(cIdx)" class="text-slate-300">-</span>
                                         </td>
                                     </template>

@@ -1125,4 +1125,60 @@ class FinalCoveragePolishTest extends TestCase
         });
         $this->get(route('checkout.finish', ['order_id' => $raceOrder->order_id]))->assertOk();
     }
+
+    public function test_lkps_average_row_save_viewer_and_excel_export(): void
+    {
+        $perti = User::factory()->create(['role' => UserRole::Perti]);
+        $prodi = User::factory()->create(['role' => UserRole::Prodi]);
+        $prodi->prodiProfile->update(['perti_id' => $perti->pertiProfile->id]);
+
+        $module = Module::create(['name' => 'Kriteria SDM', 'slug' => 'kriteria-sdm', 'sort_order' => 1]);
+        Requirement::create(['module_id' => $module->id, 'title' => 'Tabel 1.A.4', 'type' => 'table', 'table_code' => '1.A.4', 'sort_order' => 1]);
+
+        $this->actingAs($prodi)
+            ->postJson(route('unit.lkps.save', '1.A.4'), [
+                'table_name' => 'Rata-rata Beban DTPR',
+                'dynamic_headers' => ['No.', 'Nama DTPR', 'SKS Penelitian', 'Total SKS'],
+                'rows' => [
+                    ['1', 'Dosen A', '4', '12'],
+                    ['2', 'Dosen B', '6', '14'],
+                ],
+                'summary_data' => [
+                    'has_total' => true,
+                    'has_average' => true,
+                    'total_label_col' => 1,
+                    'sum_cols' => [2, 3],
+                ],
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        // Viewer preview renders both Total and Rata-rata rows with calculated values (sum: 10, 26; avg: 5, 13)
+        $this->actingAs($prodi)
+            ->get(route('unit.lkps.viewer', '1.A.4'))
+            ->assertOk()
+            ->assertSee('Total')
+            ->assertSee('Rata-rata')
+            ->assertSee('5')
+            ->assertSee('13');
+
+        // Export to Excel includes =SUM(...) and =AVERAGE(...) formulas
+        $exportResponse = $this->actingAs($prodi)
+            ->get(route('unit.lkps.export', '1.A.4'))
+            ->assertOk();
+
+        $tmpXlsx = tempnam(sys_get_temp_dir(), 'lkpsavg') . '.xlsx';
+        ob_start();
+        $exportResponse->sendContent();
+        file_put_contents($tmpXlsx, ob_get_clean());
+
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($tmpXlsx);
+        $sheet = $spreadsheet->getActiveSheet();
+        $cellsText = json_encode($sheet->toArray(null, false, false, false));
+        @unlink($tmpXlsx);
+
+        $this->assertStringContainsString('Rata-rata', $cellsText);
+        $this->assertStringContainsString('=SUM(', $cellsText);
+        $this->assertStringContainsString('=AVERAGE(', $cellsText);
+    }
 }

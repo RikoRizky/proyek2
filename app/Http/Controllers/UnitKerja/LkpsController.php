@@ -96,7 +96,7 @@ class LkpsController extends Controller
         if (!is_array($summary)) {
             $summary = [];
         }
-        foreach (['header_structure', 'row_merges', 'has_total', 'total_label_col', 'sum_cols', 'note'] as $k) {
+        foreach (['header_structure', 'row_merges', 'has_total', 'has_average', 'total_label_col', 'sum_cols', 'note'] as $k) {
             if ($request->has($k) && !isset($summary[$k])) {
                 $summary[$k] = $request->input($k);
             }

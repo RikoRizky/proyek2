@@ -767,6 +767,7 @@
             headerStructure: initHeaderStructure,
             columnGroups: initialGroups,
             hasTotal: (initialSummary && initialSummary.has_total === true) ? true : false,
+            hasAverage: (initialSummary && initialSummary.has_average === true) ? true : false,
             totalLabelCol: initialSummary && initialSummary.total_label_col !== undefined ? initialSummary.total_label_col : (schema && schema.totalLabelCol !== undefined ? schema.totalLabelCol : 1),
             sumCols: initialSummary && initialSummary.sum_cols ? initialSummary.sum_cols : (schema && schema.sumCols ? schema.sumCols : []),
             note: initialSummary && initialSummary.note ? initialSummary.note : (schema && schema.note ? schema.note : ''),
@@ -857,6 +858,7 @@
                 this.$watch('columnGroups', () => this.onDataMutated());
                 this.$watch('rowMerges', () => this.onDataMutated());
                 this.$watch('hasTotal', () => this.onDataMutated());
+                this.$watch('hasAverage', () => this.onDataMutated());
                 this.$watch('sumCols', () => this.onDataMutated());
                 this.$watch('note', () => this.onDataMutated());
 
@@ -897,6 +899,7 @@
                     columnGroups: JSON.parse(JSON.stringify(this.columnGroups || [])),
                     rowMerges: JSON.parse(JSON.stringify(this.rowMerges || [])),
                     hasTotal: Boolean(this.hasTotal),
+                    hasAverage: Boolean(this.hasAverage),
                     totalLabelCol: this.totalLabelCol,
                     sumCols: JSON.parse(JSON.stringify(this.sumCols || [])),
                     note: String(this.note || ''),
@@ -911,6 +914,7 @@
                 this.columnGroups = JSON.parse(JSON.stringify(snap.columnGroups || []));
                 this.rowMerges = JSON.parse(JSON.stringify(snap.rowMerges || []));
                 this.hasTotal = Boolean(snap.hasTotal);
+                this.hasAverage = Boolean(snap.hasAverage);
                 if (snap.totalLabelCol !== undefined) this.totalLabelCol = snap.totalLabelCol;
                 this.sumCols = JSON.parse(JSON.stringify(snap.sumCols || []));
                 this.note = String(snap.note || '');
@@ -2413,13 +2417,42 @@
                 }
             },
 
-            // ── Live Calculation & Total Row ──
+            // ── Live Calculation & Total / Average Rows ──
             calcColumnSum(colIdx) {
                 return this.rows.reduce((sum, r) => {
                     if (!r.cells || r.is_total) return sum;
                     const val = parseFloat(r.cells[colIdx]);
                     return sum + (isNaN(val) ? 0 : val);
                 }, 0);
+            },
+
+            calcColumnAvg(colIdx) {
+                let sum = 0;
+                let count = 0;
+                for (const r of this.rows) {
+                    if (!r.cells || r.is_total) continue;
+                    const raw = String(r.cells[colIdx] ?? '').trim();
+                    if (raw === '') continue;
+                    const val = parseFloat(raw);
+                    if (!isNaN(val)) {
+                        sum += val;
+                        count++;
+                    }
+                }
+                if (count === 0) return 0;
+                const avg = sum / count;
+                return Number.isInteger(avg) ? avg : Number(avg.toFixed(2));
+            },
+
+            ensureSumColsDetected() {
+                if (!Array.isArray(this.sumCols) || this.sumCols.length === 0) {
+                    this.sumCols = [];
+                    this.headers.forEach((h, i) => {
+                        if (i !== this.totalLabelCol && this.rows.some(r => r.cells && !isNaN(parseFloat(r.cells[i])) && String(r.cells[i]).trim() !== '')) {
+                            this.sumCols.push(i);
+                        }
+                    });
+                }
             },
 
             addTotalRow() {
@@ -2453,19 +2486,23 @@
             toggleTotalRow() {
                 this.hasTotal = !this.hasTotal;
                 if (this.hasTotal) {
-                    if (!Array.isArray(this.sumCols) || this.sumCols.length === 0) {
-                        this.sumCols = [];
-                        this.headers.forEach((h, i) => {
-                            if (i !== this.totalLabelCol && this.rows.some(r => r.cells && !isNaN(parseFloat(r.cells[i])) && String(r.cells[i]).trim() !== '')) {
-                                this.sumCols.push(i);
-                            }
-                        });
-                    }
+                    this.ensureSumColsDetected();
                     this.saveStatusMessage = '✓ Baris Total diaktifkan.';
                 } else {
                     this.saveStatusMessage = '✓ Baris Total dinonaktifkan.';
                 }
                 setTimeout(() => { if (this.saveStatusMessage.includes('Baris Total')) this.saveStatusMessage = ''; }, 3000);
+            },
+
+            toggleAverageRow() {
+                this.hasAverage = !this.hasAverage;
+                if (this.hasAverage) {
+                    this.ensureSumColsDetected();
+                    this.saveStatusMessage = '✓ Baris Rata-rata diaktifkan.';
+                } else {
+                    this.saveStatusMessage = '✓ Baris Rata-rata dinonaktifkan.';
+                }
+                setTimeout(() => { if (this.saveStatusMessage.includes('Baris Rata-rata')) this.saveStatusMessage = ''; }, 3000);
             },
 
             clearColumnGroups() {
@@ -3058,6 +3095,7 @@
                     header_structure: this.headerStructure,
                     row_merges: this.rowMerges,
                     has_total: this.hasTotal,
+                    has_average: this.hasAverage,
                     total_label_col: this.totalLabelCol,
                     sum_cols: this.sumCols,
                     note: this.note,

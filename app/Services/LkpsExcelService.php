@@ -1682,10 +1682,12 @@ class LkpsExcelService
             }
         }
 
-        // Total row if schema or summary defines it
+        // Total & Average rows if schema or summary defines them
         $hasTotal = $summaryData['has_total'] ?? ($schema['has_total'] ?? false);
+        $hasAverage = $summaryData['has_average'] ?? ($schema['has_average'] ?? false);
         $sumCols = $summaryData['sum_cols'] ?? ($schema['sum_cols'] ?? []);
         $totalLabelCol = $summaryData['total_label_col'] ?? ($schema['total_label_col'] ?? 1);
+        $dataEndRow = $rowNum - 1;
 
         if ($hasTotal && !empty($sumCols) && count($rows) > 0) {
             $totalColLetter = Coordinate::stringFromColumnIndex($totalLabelCol + 1);
@@ -1695,7 +1697,7 @@ class LkpsExcelService
             foreach ($sumCols as $cIdx) {
                 $colLetter = Coordinate::stringFromColumnIndex($cIdx + 1);
                 $startCell = $colLetter . $dataStartRow;
-                $endCell = $colLetter . ($rowNum - 1);
+                $endCell = $colLetter . $dataEndRow;
                 $sheet->setCellValue($colLetter . $rowNum, "=SUM({$startCell}:{$endCell})");
                 $sheet->getStyle($colLetter . $rowNum)->getFont()->setBold(true);
             }
@@ -1704,6 +1706,28 @@ class LkpsExcelService
             $sheet->getStyle("A{$rowNum}:{$maxColLetter}{$rowNum}")->getFill()
                 ->setFillType(Fill::FILL_SOLID)
                 ->getStartColor()->setARGB('FFE2E8F0');
+            $sheet->getStyle("A{$rowNum}:{$maxColLetter}{$rowNum}")->getBorders()
+                ->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+            $rowNum++;
+        }
+
+        if ($hasAverage && !empty($sumCols) && count($rows) > 0) {
+            $avgColLetter = Coordinate::stringFromColumnIndex($totalLabelCol + 1);
+            $sheet->setCellValue($avgColLetter . $rowNum, 'Rata-rata');
+            $sheet->getStyle($avgColLetter . $rowNum)->getFont()->setBold(true);
+
+            foreach ($sumCols as $cIdx) {
+                $colLetter = Coordinate::stringFromColumnIndex($cIdx + 1);
+                $startCell = $colLetter . $dataStartRow;
+                $endCell = $colLetter . $dataEndRow;
+                $sheet->setCellValue($colLetter . $rowNum, "=AVERAGE({$startCell}:{$endCell})");
+                $sheet->getStyle($colLetter . $rowNum)->getFont()->setBold(true);
+            }
+
+            $maxColLetter = Coordinate::stringFromColumnIndex(count($headers));
+            $sheet->getStyle("A{$rowNum}:{$maxColLetter}{$rowNum}")->getFill()
+                ->setFillType(Fill::FILL_SOLID)
+                ->getStartColor()->setARGB('FFFEF3C7');
             $sheet->getStyle("A{$rowNum}:{$maxColLetter}{$rowNum}")->getBorders()
                 ->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
             $rowNum++;
