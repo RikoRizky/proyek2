@@ -200,6 +200,11 @@
                     <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                         {{ $rowCount }} baris data
                     </span>
+                    @if (!empty($summary['version']))
+                        <span class="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-bold text-indigo-700" title="Versi tersimpan di server (bertambah setiap klik Simpan Data)">
+                            v{{ (int) $summary['version'] }}
+                        </span>
+                    @endif
                     @if (isset($summary['total_sks']))
                         <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
                             Total SKS: {{ $summary['total_sks'] }}
@@ -336,20 +341,29 @@
                             @if ($hasMultiHeader)
                                 {{-- 1. MULTI-LEVEL MERGED HEADERS (Rowspan & Colspan) --}}
                                 @php $hasNoInMultiHeader = in_array(strtolower($headers[0] ?? ''), ['no', 'no.']); @endphp
-                                <thead class="bg-slate-50 text-slate-700 font-bold sticky top-0 z-10 border-b border-slate-200 shadow-xs">
+                                <thead class="text-slate-800 font-bold sticky top-0 z-10 shadow-xs">
                                     @foreach ($headerStructure as $hRowIdx => $hRow)
-                                        <tr class="divide-x divide-slate-200">
+                                        <tr class="divide-x divide-slate-300">
                                             @if ($loop->first && !$hasNoInMultiHeader)
                                                 <th rowspan="{{ count($headerStructure) }}"
-                                                    class="py-2.5 px-3.5 w-12 text-center bg-slate-100/90 text-slate-500 border-b border-slate-200 font-bold align-middle">
+                                                    class="py-2.5 px-3.5 w-12 text-center bg-slate-200/90 text-slate-700 border-b-2 border-r border-slate-300 font-bold align-middle">
                                                     No
                                                 </th>
                                             @endif
                                             @foreach ($hRow as $hCol)
+                                                @php
+                                                    $isColGroup = ($hCol['colspan'] ?? 1) > 1;
+                                                    $tierBg = $hRowIdx === 0
+                                                        ? ($isColGroup ? 'bg-slate-200/90 text-slate-900' : 'bg-slate-100 text-slate-800')
+                                                        : ($hRowIdx === 1 && $isColGroup ? 'bg-indigo-50 text-indigo-950' : 'bg-slate-50 text-slate-800');
+                                                    $hColIdx = $hCol['colIdx'] ?? $loop->index;
+                                                    $hCustom = $summary['header_styles']["{$hRowIdx}_{$hColIdx}"] ?? null;
+                                                    $hInline = ($hCustom && !empty($hCustom['bg'])) ? ('background-color: ' . $hCustom['bg'] . ';' . (!empty($hCustom['color']) ? ' color: ' . $hCustom['color'] . ';' : '')) : '';
+                                                @endphp
                                                 <th rowspan="{{ $hCol['rowspan'] ?? 1 }}"
                                                     colspan="{{ $hCol['colspan'] ?? 1 }}"
-                                                    style="{{ isset($hCol['width']) ? 'min-width: ' . $hCol['width'] . ';' : 'min-width: 100px;' }}"
-                                                    class="py-2.5 px-3 text-center border-b border-slate-200 font-bold {{ ($hCol['colspan'] ?? 1) > 1 ? 'bg-violet-100/70 text-violet-900 border-b-2 border-violet-300' : 'bg-slate-50 text-slate-800' }}">
+                                                    style="{{ isset($hCol['width']) ? 'min-width: ' . $hCol['width'] . ';' : 'min-width: 100px;' }} {{ $hInline }}"
+                                                    class="py-2 px-3 text-center border-b border-r border-slate-300 font-bold whitespace-normal leading-snug align-middle {{ $tierBg }}">
                                                     {{ $hCol['label'] }}
                                                 </th>
                                             @endforeach
@@ -462,9 +476,24 @@
                                                 @endphp
 
                                                 @if (!$isRowHidden)
+                                                    @php
+                                                        $pCustom = $summary['cell_styles']["{$idx}_{$cIdx}"] ?? null;
+                                                        $pInline = '';
+                                                        if ($pCustom) {
+                                                            if (!empty($pCustom['bg'])) $pInline .= 'background-color: ' . $pCustom['bg'] . '; ';
+                                                            if (!empty($pCustom['color'])) $pInline .= 'color: ' . $pCustom['color'] . '; ';
+                                                            if (!empty($pCustom['bold'])) $pInline .= 'font-weight: 700; ';
+                                                        }
+                                                        $displayCell = $activeRowMerge['value'] ?? ($cells[$cIdx] ?? ($r[$h] ?? '-'));
+                                                        if (is_array($displayCell)) {
+                                                            $displayCell = implode(', ', array_filter(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $displayCell), fn ($v) => $v !== ''));
+                                                            if ($displayCell === '') $displayCell = '-';
+                                                        }
+                                                    @endphp
                                                     <td @if($activeRowMerge) rowspan="{{ $activeRowMerge['rowspan'] ?? 1 }}" colspan="{{ $activeRowMerge['colspan'] ?? 1 }}" @endif
+                                                        style="{{ $pInline }}"
                                                         class="py-2.5 px-3 border-r border-slate-100 {{ $isTotalRow ? 'font-bold bg-slate-50 text-slate-900' : 'text-slate-700' }} {{ $cIdx === 0 && $hasNoInHeaders ? 'text-center font-bold text-slate-400 bg-slate-50/40' : '' }} {{ $activeRowMerge ? 'bg-violet-50/30 align-middle font-medium' : '' }} {{ ($activeRowMerge['colspan'] ?? 1) > 1 ? 'text-center' : '' }}">
-                                                        {{ $activeRowMerge['value'] ?? ($cells[$cIdx] ?? ($r[$h] ?? '-')) }}
+                                                        {{ $displayCell }}
                                                     </td>
                                                 @endif
                                             @endforeach
@@ -705,6 +734,10 @@
                         <button type="button" @click="pushHistoryNow(); resetToDefaultColumns()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" title="Pulihkan nama kolom ke format template resmi LAM INFOKOM">
                             <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                             <span>Format Standar</span>
+                        </button>
+                        <button type="button" @click="resetToDefaultTemplate()" class="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition" title="Reset seluruh kolom dan isi tabel kembali ke template awal">
+                            <svg class="h-3.5 w-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>
+                            <span>Reset Template</span>
                         </button>
 
                         <button type="button" @click="pushHistoryNow(); removeEmptyRows()" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition" title="Hapus baris yang seluruhnya kosong">
@@ -1007,7 +1040,7 @@
 
                                     {{-- Multi-tier Tier 1 (Jika ada header gabungan bertingkat aktif) --}}
                                     <tr x-show="headerStructure && headerStructure.length >= 2">
-                                        <th rowspan="2" class="py-2 px-2 w-11 text-center bg-slate-200 text-slate-500 font-mono text-[11px] border-b-2 border-r border-slate-300 sticky left-0 z-30 shadow-xs">#</th>
+                                        <th :rowspan="headerStructure ? headerStructure.length : 2" class="py-2 px-2 w-11 text-center bg-slate-200 text-slate-500 font-mono text-[11px] border-b-2 border-r border-slate-300 sticky left-0 z-30 shadow-xs">#</th>
                                         <template x-for="(col, cIdx) in (headerStructure ? headerStructure[0] : [])" :key="'h0-' + cIdx">
                                             <th :rowspan="col.rowspan || 1"
                                                 :colspan="col.colspan || 1"
@@ -1015,9 +1048,9 @@
                                                 @mouseenter="onColHeaderMouseEnter($event, col.colIdx, col.colspan || 1, false)"
                                                 @dblclick="if (!col.colspan || col.colspan === 1) startEditingHeaderCol(col.colIdx); else startEditingTier0Group(col);"
                                                 @contextmenu="openColContextMenu($event, col.colIdx)"
-                                                :style="(col.width ? 'min-width: ' + col.width + ';' : 'min-width: 110px;') + ((col.colspan || 1) > 1 ? getColGroupHeaderSelectionStyle(col) : getColHeaderSelectionStyle(col.colIdx, false, true))"
-                                                class="py-2 px-2.5 text-center border-b-2 border-r border-slate-300 font-bold text-xs group/col cursor-pointer transition"
-                                                :class="(col.colspan || 1) > 1 ? (isColGroupSelected(col) ? 'text-blue-950 font-black' : 'bg-violet-100 text-violet-900 border-b-2 border-violet-400') : (isTopHeaderRowColSelected(col.colIdx) ? 'text-blue-950' : 'bg-slate-100 text-slate-800')">
+                                                :style="(col.width ? 'min-width: ' + col.width + ';' : 'min-width: 110px;') + getHeaderCustomStyle(0, col.colIdx) + ((col.colspan || 1) > 1 ? getColGroupHeaderSelectionStyle(col) : getColHeaderSelectionStyle(col.colIdx, false, true))"
+                                                class="py-2 px-2.5 text-center border-b border-r border-slate-300 font-bold text-xs group/col cursor-pointer transition align-middle"
+                                                :class="(col.colspan || 1) > 1 ? (isColGroupSelected(col) ? 'text-blue-950 font-black' : 'bg-slate-200/90 text-slate-900') : (isTopHeaderRowColSelected(col.colIdx) ? 'text-blue-950' : 'bg-slate-100 text-slate-800')">
                                                 <div class="flex items-center justify-between gap-1">
                                                     <template x-if="(!col.colspan || col.colspan === 1) && col.colIdx !== undefined">
                                                         <button type="button"
@@ -1064,7 +1097,7 @@
                                                     </template>
 
                                                     <template x-if="((!col.colspan || col.colspan === 1) && editingHeaderCol !== col.colIdx) || ((col.colspan || 1) > 1 && editingTier0GroupCol !== col.colIdx)">
-                                                        <span class="flex-1 truncate text-center px-1 min-h-[16px]" x-text="(col.label !== undefined && col.label !== null) ? col.label : ((col.colspan || 1) > 1 ? 'Grup Kolom' : 'Kolom')" title="Klik untuk tandai · Double-klik untuk ubah nama"></span>
+                                                        <span class="flex-1 whitespace-normal leading-snug text-center px-1 min-h-[16px]" x-text="(col.label !== undefined && col.label !== null) ? col.label : ((col.colspan || 1) > 1 ? 'Grup Kolom' : 'Kolom')" title="Klik untuk tandai · Double-klik untuk ubah nama"></span>
                                                     </template>
 
                                                     <template x-if="(col.colspan || 1) > 1">
@@ -1090,30 +1123,32 @@
                                                 </div>
                                             </th>
                                         </template>
-                                        <th rowspan="2" class="py-2 px-2 w-10 text-center bg-slate-100 border-b-2 border-slate-300">
+                                        <th :rowspan="headerStructure ? headerStructure.length : 2" class="py-2 px-2 w-10 text-center bg-slate-100 border-b-2 border-slate-300">
                                             <button type="button" @click="pushHistoryNow(); addColumn()" class="flex h-6 w-6 mx-auto items-center justify-center rounded bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition font-bold text-xs" title="Tambah kolom baru">+</button>
                                         </th>
                                     </tr>
 
-                                    {{-- Multi-tier Tier 2 (Sub-Kolom) --}}
+                                    {{-- Multi-tier Tier 2 (Sub-Kolom atau Sub-Grup 3-Tier) --}}
                                     <tr x-show="headerStructure && headerStructure.length >= 2" class="bg-slate-100">
                                         <template x-for="(subCol, sIdx) in (headerStructure && headerStructure[1] ? headerStructure[1] : [])" :key="'h1-' + sIdx">
-                                            <th @mousedown="onColHeaderMouseDown($event, subCol.colIdx, 1, true)"
-                                                @mouseenter="onColHeaderMouseEnter($event, subCol.colIdx, 1, true)"
-                                                @dblclick="startEditingHeaderCol(subCol.colIdx)"
+                                            <th :rowspan="subCol.rowspan || 1"
+                                                :colspan="subCol.colspan || 1"
+                                                @mousedown="onColHeaderMouseDown($event, subCol.colIdx, subCol.colspan || 1, true)"
+                                                @mouseenter="onColHeaderMouseEnter($event, subCol.colIdx, subCol.colspan || 1, true)"
+                                                @dblclick="if (!subCol.colspan || subCol.colspan === 1) startEditingHeaderCol(subCol.colIdx)"
                                                 @contextmenu="openColContextMenu($event, subCol.colIdx)"
-                                                :style="(subCol.width ? 'min-width: ' + subCol.width + ';' : 'min-width: 85px;') + getColHeaderSelectionStyle(subCol.colIdx, headerSubSelectOnly, true, true)"
-                                                class="py-1.5 px-2 text-center border-b border-r border-slate-300 text-slate-700 font-bold text-xs group/col cursor-pointer transition"
-                                                :class="isColHeaderSelected(subCol.colIdx) ? 'text-blue-950' : (activeCol === subCol.colIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : '')">
+                                                :style="(subCol.width ? 'min-width: ' + subCol.width + ';' : 'min-width: 85px;') + getHeaderCustomStyle(1, subCol.colIdx) + getColHeaderSelectionStyle(subCol.colIdx, headerSubSelectOnly, true, true)"
+                                                class="py-1.5 px-2 text-center border-b border-r border-slate-300 font-bold text-xs group/col cursor-pointer transition"
+                                                :class="(subCol.colspan || 1) > 1 ? 'bg-indigo-100/80 text-indigo-900 border-b-2 border-indigo-300' : (isColHeaderSelected(subCol.colIdx) ? 'text-blue-950' : (activeCol === subCol.colIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : 'text-slate-700'))">
                                                 <div class="flex items-center justify-between gap-1">
-                                                    <button type="button"
+                                                    <button x-show="!subCol.colspan || subCol.colspan === 1" type="button"
                                                         @mousedown.stop
                                                         @click.stop="toggleColHeaderSelect($event, subCol.colIdx, true)"
                                                         :style="headerSubSelectOnly && isColHeaderSelected(subCol.colIdx) ? 'background-color: #2563eb; color: #ffffff; border-color: #1d4ed8;' : ''"
                                                         :class="headerSubSelectOnly && isColHeaderSelected(subCol.colIdx) ? 'opacity-100' : 'opacity-0 group-hover/col:opacity-100 bg-white text-slate-400 border-slate-300 hover:border-blue-500 hover:text-blue-600'"
                                                         class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold transition"
                                                         title="Tandai sub-kolom ini">✓</button>
-                                                    <template x-if="editingHeaderCol === subCol.colIdx">
+                                                    <template x-if="(!subCol.colspan || subCol.colspan === 1) && editingHeaderCol === subCol.colIdx">
                                                         <input type="text"
                                                             :id="'header-input-' + subCol.colIdx"
                                                             x-model="subCol.label"
@@ -1123,12 +1158,12 @@
                                                             @blur="finishEditingHeaderCol()"
                                                             class="w-full text-center border-0 bg-white text-xs font-bold text-slate-900 p-0.5 focus:ring-1 focus:ring-blue-500 rounded transition">
                                                     </template>
-                                                    <template x-if="editingHeaderCol !== subCol.colIdx">
-                                                        <span class="flex-1 truncate text-center min-h-[18px]"
+                                                    <template x-if="(subCol.colspan || 1) > 1 || editingHeaderCol !== subCol.colIdx">
+                                                        <span class="flex-1 whitespace-normal leading-snug text-center min-h-[18px]"
                                                             x-text="(subCol.label !== undefined && subCol.label !== null) ? subCol.label : (headers[subCol.colIdx] ?? '')"
                                                             title="Klik untuk tandai · Double-klik untuk ubah nama sub-kolom"></span>
                                                     </template>
-                                                    <div class="flex items-center gap-0.5 shrink-0">
+                                                    <div x-show="!subCol.colspan || subCol.colspan === 1" class="flex items-center gap-0.5 shrink-0">
                                                         <button type="button" @mousedown.stop @click.stop="startEditingHeaderCol(subCol.colIdx)"
                                                             class="opacity-0 group-hover/col:opacity-100 text-slate-400 hover:text-blue-600 p-0.5 rounded transition text-[11px]"
                                                             title="Ubah nama sub-kolom">✎</button>
@@ -1138,6 +1173,37 @@
                                                             <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                                                         </button>
                                                     </div>
+                                                </div>
+                                            </th>
+                                        </template>
+                                    </tr>
+
+                                    {{-- Multi-tier Tier 3 (Untuk header 3 tingkatan seperti Tabel 2.A.1) --}}
+                                    <tr x-show="headerStructure && headerStructure.length >= 3" class="bg-slate-50">
+                                        <template x-for="(leafCol, lIdx) in (headerStructure && headerStructure[2] ? headerStructure[2] : [])" :key="'h2-' + lIdx">
+                                            <th @mousedown="onColHeaderMouseDown($event, leafCol.colIdx, 1, true)"
+                                                @mouseenter="onColHeaderMouseEnter($event, leafCol.colIdx, 1, true)"
+                                                @dblclick="startEditingHeaderCol(leafCol.colIdx)"
+                                                @contextmenu="openColContextMenu($event, leafCol.colIdx)"
+                                                :style="(leafCol.width ? 'min-width: ' + leafCol.width + ';' : 'min-width: 85px;') + getHeaderCustomStyle(2, leafCol.colIdx) + getColHeaderSelectionStyle(leafCol.colIdx, headerSubSelectOnly, true, true)"
+                                                class="py-1.5 px-2 text-center border-b-2 border-r border-slate-300 text-slate-700 font-bold text-xs group/col cursor-pointer transition"
+                                                :class="isColHeaderSelected(leafCol.colIdx) ? 'text-blue-950' : (activeCol === leafCol.colIdx ? 'bg-emerald-100 text-emerald-900 border-b-2 border-emerald-600' : '')">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <template x-if="editingHeaderCol === leafCol.colIdx">
+                                                        <input type="text"
+                                                            :id="'header-input-' + leafCol.colIdx"
+                                                            x-model="leafCol.label"
+                                                            @mousedown.stop
+                                                            @input="if (headers[leafCol.colIdx] !== undefined) headers[leafCol.colIdx] = leafCol.label"
+                                                            @keydown.enter.prevent="finishEditingHeaderCol()"
+                                                            @blur="finishEditingHeaderCol()"
+                                                            class="w-full text-center border-0 bg-white text-xs font-bold text-slate-900 p-0.5 focus:ring-1 focus:ring-blue-500 rounded transition">
+                                                    </template>
+                                                    <template x-if="editingHeaderCol !== leafCol.colIdx">
+                                                        <span class="flex-1 whitespace-normal leading-snug text-center min-h-[18px]"
+                                                            x-text="(leafCol.label !== undefined && leafCol.label !== null) ? leafCol.label : (headers[leafCol.colIdx] ?? '')"
+                                                            title="Double-klik untuk ubah nama kolom"></span>
+                                                    </template>
                                                 </div>
                                             </th>
                                         </template>
@@ -1240,6 +1306,7 @@
                                                             @input="setCellVal(row, cIdx, $event.target.value)"
                                                             @paste="pushHistoryNow(); handleExcelPaste($event, rIdx, cIdx)"
                                                             @keydown="handleKeyNavigation($event, rIdx, cIdx)"
+                                                            :style="getCellInputStyle(rIdx, cIdx)"
                                                             class="w-full h-full py-2 px-2.5 text-xs text-slate-900 bg-transparent border-0 outline-none focus:outline-none focus:ring-0 font-sans select-text"
                                                             :class="[
                                                                 row.is_total ? 'font-bold text-slate-900' : '',
@@ -1317,8 +1384,8 @@
                             <span class="text-[11px] text-amber-700 hidden sm:inline">Tercetak di bawah tabel saat diexport ke Excel &amp; PDF</span>
                         </div>
                         <div x-show="openNote" class="mt-1.5">
-                            <input type="text" x-model="note" placeholder="Contoh: *) Data yang ditulis dalam tabel ini termasuk Unit Penjaminan Mutu..."
-                                class="w-full rounded-lg border border-amber-200 bg-white text-xs py-1.5 px-3 text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 shadow-2xs">
+                            <textarea rows="2" x-model="note" placeholder="Contoh: *) Data yang ditulis dalam tabel ini termasuk Unit Penjaminan Mutu..."
+                                class="w-full rounded-lg border border-amber-200 bg-white text-xs py-1.5 px-3 text-slate-800 leading-relaxed focus:border-violet-500 focus:ring-1 focus:ring-violet-500 shadow-2xs"></textarea>
                         </div>
                     </div>
 

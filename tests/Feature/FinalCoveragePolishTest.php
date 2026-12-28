@@ -1181,4 +1181,292 @@ class FinalCoveragePolishTest extends TestCase
         $this->assertStringContainsString('=SUM(', $cellsText);
         $this->assertStringContainsString('=AVERAGE(', $cellsText);
     }
+
+    public function test_flexible_excel_import_handles_single_sheet_summary_rows_and_notes(): void
+    {
+        $service = app(\App\Services\LkpsExcelService::class);
+
+        // 1. Single-sheet workbook named "Sheet1" for 1.A.4 with extra header row, Jumlah, Rata-rata, and Keterangan
+        $spreadsheet1 = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $s1 = $spreadsheet1->getActiveSheet();
+        $s1->setTitle('Sheet1');
+        $s1->fromArray([
+            ['KOP UNIVERSITAS'],
+            ['Tabel 1.A.4 Rata-rata Beban DTPR'],
+            ['No.', 'Nama DTPR', 'SKS Pengajaran Pada', '', '', 'SKS Penelitian', 'SKS PkM', 'SKS Manajemen', '', 'Total SKS'],
+            ['', '', 'PS Sendiri', 'PS Lain, PT Sendiri', 'PT Lain', '', '', 'PT Sendiri', 'PT Lain', ''],
+            ['1', 'Dr. Budi', '6', '0', '0', '3', '1', '4', '0', '14'],
+            ['2', 'Ir. Siti', '9', '3', '0', '2', '1', '0', '0', '15'],
+            ['Jumlah *', '', '15', '3', '0', '5', '2', '4', '0', '29'],
+            ['Rata-rata **', '', '7.5', '1.5', '0', '2.5', '1', '2', '0', '14.5'],
+            ['Keterangan :'],
+            ['1) SKS sesuai aturan PT.'],
+        ]);
+        $tmp1 = tempnam(sys_get_temp_dir(), 'flex1a4') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet1))->save($tmp1);
+        $upload1 = new UploadedFile($tmp1, 'ewmp.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $parsed1 = $service->parseSheet($upload1, '1.A.4');
+        @unlink($tmp1);
+
+        $this->assertCount(2, $parsed1['table_rows']);
+        $this->assertTrue($parsed1['summary_data']['has_total']);
+        $this->assertTrue($parsed1['summary_data']['has_average']);
+        $this->assertStringContainsString('SKS sesuai aturan PT.', (string) $parsed1['summary_data']['note']);
+
+        // 2. Generic custom table (e.g. "9.9.9") with Total, Rata-rata, and Keterangan -> auto-detects sum_cols
+        $spreadsheet2 = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $s2 = $spreadsheet2->getActiveSheet();
+        $s2->setTitle('Custom999');
+        $s2->fromArray([
+            ['No', 'Program', 'Jumlah'],
+            ['1', 'Prodi A', '10'],
+            ['2', 'Prodi B', '20'],
+            ['Total', '', '30'],
+            ['Rata-rata', '', '15'],
+            ['Keterangan :'],
+            ['Catatan khusus prodi.'],
+        ]);
+        $tmp2 = tempnam(sys_get_temp_dir(), 'flexgen') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet2))->save($tmp2);
+        $upload2 = new UploadedFile($tmp2, 'custom.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $parsed2 = $service->parseSheet($upload2, '9.9.9');
+        @unlink($tmp2);
+
+        $this->assertCount(2, $parsed2['table_rows']);
+        $this->assertTrue($parsed2['summary_data']['has_total']);
+        $this->assertTrue($parsed2['summary_data']['has_average']);
+        $this->assertSame([2], $parsed2['summary_data']['sum_cols']);
+        $this->assertStringContainsString('Catatan khusus prodi.', (string) $parsed2['summary_data']['note']);
+
+        // 3. 1.A.5 with Total row & 1.B with custom 9 flat columns and 3 rows (PT, UPPS, PS)
+        $spreadsheet3 = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $s1a5 = $spreadsheet3->getActiveSheet();
+        $s1a5->setTitle('1.A.5');
+        $s1a5->fromArray([
+            ['Tabel 1.A.5 Kualifikasi Tenaga Kependidikan'],
+            ['No.', 'Jenis Tenaga Kependidikan', 'Jumlah Tenaga Kependidikan dengan Pendidikan Terakhir', '', '', '', '', '', '', '', 'Unit Kerja'],
+            ['', '', 'S3', 'S2', 'S1', 'D4', 'D3', 'D2', 'D1', 'SMA/SMK/MA', ''],
+            ['1.', 'Pustakawan *)', '0', '0', '1', '0', '1', '0', '0', '0', 'Perpustakaan'],
+            ['2.', 'Laboran/Teknisi', '0', '0', '2', '1', '0', '0', '0', '0', 'Laboratorium'],
+            ['3.', 'Administrasi', '0', '1', '2', '0', '1', '0', '0', '0', 'Tata Usaha'],
+            ['4.', 'Lainnya', '0', '0', '0', '0', '0', '0', '0', '1', 'Umum'],
+            ['Total', '', '0', '1', '5', '1', '2', '0', '0', '1', '-'],
+            ['Keterangan :'],
+            ['*) Pustakawan bersertifikat.'],
+        ]);
+        $s1b = $spreadsheet3->createSheet();
+        $s1b->setTitle('1.B');
+        $s1b->fromArray([
+            ['Tabel 1.B Tabel Unit SPMI dan SDM'],
+            ['Unit SPMI', 'Nama Unit SPMI', 'Dokumen SPMI', 'Jumlah Auditor Mutu Internal', 'Certified', 'Non Certified', 'Frekuensi audit/monev per tahun', 'Bukti Certified Auditor', 'Laporan Audit'],
+            ['PT', 'LPM', 'Kebijakan SPMI', '10', '7', '3', '2 kali/tahun', 'Sertifikat Nasional', 'Laporan PT'],
+            ['UPPS', 'GKM', 'Standar Fakultas', '4', '3', '1', '2 kali/tahun', 'Sertifikat Internal', 'Laporan UPPS'],
+            ['PS', 'UKM', 'SOP Prodi', '2', '1', '1', '2 kali/tahun', 'Sertifikat Pelatihan', 'Laporan PS'],
+        ]);
+        $tmp3 = tempnam(sys_get_temp_dir(), 'flex1a51b') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet3))->save($tmp3);
+        $upload3 = new UploadedFile($tmp3, '1a5_1b.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $parsed1a5 = $service->parseSheet($upload3, '1.A.5');
+        $parsed1b = $service->parseSheet($upload3, '1.B');
+        @unlink($tmp3);
+
+        $this->assertTrue($parsed1a5['summary_data']['has_total']);
+        $this->assertCount(4, $parsed1a5['table_rows']);
+        $this->assertCount(9, $parsed1b['dynamic_headers']);
+        $this->assertCount(3, $parsed1b['table_rows']);
+        $this->assertNull($parsed1b['summary_data']['header_structure']);
+    }
+
+    public function test_lkps_viewer_exposes_reset_template_and_persistent_undo_across_import(): void
+    {
+        $perti = User::factory()->create([
+            'role' => UserRole::Perti,
+            'active_package' => 'Pro',
+            'package_valid_until' => now()->addYear(),
+        ]);
+        $prodi = User::factory()->create(['role' => UserRole::Prodi]);
+        $prodi->prodiProfile->update(['perti_id' => $perti->pertiProfile->id]);
+
+        $this->actingAs($prodi)
+            ->get(route('unit.lkps.viewer', '1.A.4'))
+            ->assertOk()
+            ->assertSee('Reset Template')
+            ->assertSee('resetToDefaultTemplate()', false)
+            ->assertSee('persistHistoryStack()', false)
+            ->assertSee('lkps-before-import', false);
+    }
+
+    public function test_lkps_excel_service_parses_custom_2a1_reguler_v2_without_zero_padded_notes(): void
+    {
+        $service = app(\App\Services\LkpsExcelService::class);
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('2.A.1');
+
+        $sheet->fromArray([
+            ['Tabel 2.A.1 Data Mahasiswa (Hanya Reguler)'],
+            ['TS', 'Daya Tampung', 'Jumlah Calon Mahasiswa', '', '', 'Jumlah Mahasiswa Baru', '', '', 'Jumlah Mahasiswa Aktif', '', ''],
+            ['', '', 'Pendaftar', 'Pendaftar Afirmasi', 'Pendaftar Kebutuhan Khusus', 'Reguler', '', '', 'Reguler', '', ''],
+            ['', '', '', '', '', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus'],
+            ['TS-3', 120, 310, 14, 3, 108, 10, 2, 365, 28, 5],
+            ['TS-2', 120, 345, 18, 4, 114, 12, 3, 392, 34, 7],
+            ['TS-1', 150, 412, 21, 5, 136, 15, 4, 428, 41, 9],
+            ['TS', 150, 468, 25, 6, 142, 18, 5, 470, 49, 12],
+            ['Jumlah', 540, 1535, 78, 18, 500, 55, 14, 1655, 152, 33],
+            [],
+            ['Keterangan:'],
+            ['1. Tabel ini hanya menampilkan jalur mahasiswa Reguler (tanpa jalur RPL).'],
+        ]);
+
+        foreach (['A1:K1', 'A2:A4', 'B2:B4', 'C2:E2', 'F2:H2', 'I2:K2', 'C3:C4', 'D3:D4', 'E3:E4', 'F3:H3', 'I3:K3', 'A11:K11', 'A12:K12'] as $range) {
+            $sheet->mergeCells($range);
+        }
+
+        $tmp = tempnam(sys_get_temp_dir(), 'flex2a1') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tmp);
+        $upload = new UploadedFile($tmp, 'LKPS_Tabel_2.A.1_Data_Mahasiswa_Reguler_v2.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $parsed = $service->parseSheet($upload, '2.A.1');
+        @unlink($tmp);
+
+        $this->assertCount(11, $parsed['dynamic_headers']);
+        $this->assertCount(4, $parsed['table_rows']);
+        $this->assertTrue($parsed['summary_data']['has_total']);
+        $this->assertSame(0, $parsed['summary_data']['total_label_col']);
+        $this->assertSame(range(1, 10), $parsed['summary_data']['sum_cols']);
+        $this->assertIsArray($parsed['summary_data']['header_structure']);
+        $this->assertStringContainsString('tanpa jalur RPL', (string) ($parsed['summary_data']['note'] ?? ''));
+
+        foreach ($parsed['table_rows'] as $row) {
+            $this->assertStringNotContainsString('Keterangan', $row['cells'][0]);
+        }
+
+        // Test full 17-column 2.A.1 (Reguler + RPL) preserves Reguler / RPL leaf prefixes
+        $sp17 = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh17 = $sp17->getActiveSheet();
+        $sh17->setTitle('2.A.1');
+        $sh17->fromArray([
+            ['Tabel 2.A.1 Data Mahasiswa'],
+            ['TS', 'Daya Tampung', 'Jumlah Calon Mahasiswa', '', '', 'Jumlah Mahasiswa Baru', '', '', '', '', '', 'Jumlah Mahasiswa Aktif', '', '', '', '', ''],
+            ['', '', 'Pendaftar', 'Pendaftar Afirmasi', 'Pendaftar Kebutuhan Khusus', 'Reguler', '', '', 'RPL', '', '', 'Reguler', '', '', 'RPL', '', ''],
+            ['', '', '', '', '', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus'],
+            ['TS-3', 120, 310, 14, 3, 108, 10, 2, 12, 2, 0, 365, 28, 5, 24, 4, 1],
+            ['Jumlah', 120, 310, 14, 3, 108, 10, 2, 12, 2, 0, 365, 28, 5, 24, 4, 1],
+        ]);
+        foreach (['A1:Q1', 'A2:A4', 'B2:B4', 'C2:E2', 'F2:K2', 'L2:Q2', 'C3:C4', 'D3:D4', 'E3:E4', 'F3:H3', 'I3:K3', 'L3:N3', 'O3:Q3'] as $rng) {
+            $sh17->mergeCells($rng);
+        }
+        $tmp17 = tempnam(sys_get_temp_dir(), 'flex2a1_17') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($sp17))->save($tmp17);
+        $up17 = new UploadedFile($tmp17, 'LKPS_Tabel_2.A.1_Data_Mahasiswa.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $p17 = $service->parseSheet($up17, '2.A.1');
+        @unlink($tmp17);
+
+        $this->assertCount(17, $p17['dynamic_headers']);
+        $this->assertCount(3, $p17['summary_data']['header_structure']);
+        $this->assertSame('Jumlah Mahasiswa Baru', $p17['summary_data']['header_structure'][0][3]['label']);
+        $this->assertSame('Reguler', $p17['summary_data']['header_structure'][1][3]['label']);
+        $this->assertSame('RPL', $p17['summary_data']['header_structure'][1][4]['label']);
+        $this->assertSame('Diterima', $p17['dynamic_headers'][5]);
+        $this->assertSame('Diterima', $p17['dynamic_headers'][8]);
+        $this->assertCount(1, $p17['table_rows']);
+
+        // Test 2-sheet workbook (2.A.2 + 2.A.3) preserves Col A, merged headers, and section row_merges
+        $sp2a = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh2a2 = $sp2a->getActiveSheet();
+        $sh2a2->setTitle('2.A.2');
+        $sh2a2->fromArray([
+            ['Tabel 2.A.2 Keragaman Asal Mahasiswa'],
+            ['Asal Mahasiswa', 'Jumlah Mahasiswa Baru', '', '', ''],
+            ['', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
+            ['Kota/Kab sama dengan PS', 45, 52, 58, 'https://drive.google.com/a'],
+            ['Kota/Kabupaten Lain'],
+            ['Kab. Bandung Barat', 18, 22, 25, 'https://drive.google.com/b'],
+            ['Jumlah', 63, 74, 83, '-'],
+        ]);
+        foreach (['A1:E1', 'A2:A3', 'B2:E2', 'A5:E5'] as $rng) {
+            $sh2a2->mergeCells($rng);
+        }
+        $sh2a2->getStyle('A2:E2')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FF1E293B');
+        $sh2a2->getStyle('A2:E2')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
+        $sh2a2->getStyle('A5:E5')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE2E8F0');
+        $sh2a3 = $sp2a->createSheet();
+        $sh2a3->setTitle('2.A.3');
+        $sh2a3->fromArray([
+            ['Tabel 2.A.3 Kondisi Jumlah Mahasiswa'],
+            ['Kondisi Mahasiswa', 'TS-2', 'TS-1', 'TS', 'Jumlah'],
+            ['Mahasiswa Baru', 127, 155, 180, 462],
+        ]);
+        $sh2a3->mergeCells('A1:E1');
+
+        $tmp2a = tempnam(sys_get_temp_dir(), 'flex2a23') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($sp2a))->save($tmp2a);
+        $up2a = new UploadedFile($tmp2a, 'LKPS_Tabel_2.A.2_dan_2.A.3.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $p2a2 = $service->parseSheet($up2a, '2.A.2');
+        $p2a3 = $service->parseSheet($up2a, '2.A.3');
+        @unlink($tmp2a);
+
+        $this->assertSame(['Asal Mahasiswa', 'TS-2', 'TS-1', 'TS', 'Link Bukti'], $p2a2['dynamic_headers']);
+        $this->assertCount(3, $p2a2['table_rows']);
+        $this->assertTrue($p2a2['summary_data']['has_total']);
+        $this->assertNotEmpty($p2a2['summary_data']['row_merges']);
+        $this->assertSame('Kota/Kabupaten Lain', $p2a2['summary_data']['row_merges'][0]['value']);
+        $this->assertSame(5, $p2a2['summary_data']['row_merges'][0]['colspan']);
+        $this->assertSame('#1E293B', $p2a2['summary_data']['header_styles']['0_0']['bg']);
+        $this->assertSame('#E2E8F0', $p2a2['summary_data']['cell_styles']['1_0']['bg']);
+        $this->assertSame(['Kondisi Mahasiswa', 'TS-2', 'TS-1', 'TS', 'Jumlah'], $p2a3['dynamic_headers']);
+        $this->assertCount(1, $p2a3['table_rows']);
+
+        // Test 2.B.1 / 2.B.2 / 2.B.3 multi-sheet workbook (standard 2-tier 2.B.1, 2.B.2, and 10-col 2.B.3 with Kode MK note)
+        $sp2b = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh2b1 = $sp2b->getActiveSheet();
+        $sh2b1->setTitle('2.B.1');
+        $sh2b1->fromArray([
+            ['Tabel 2.B.1 Tabel Isi Pembelajaran'],
+            ['No', 'Mata Kuliah', 'SKS', 'Semester', 'Profil Lulusan (PL)', '', '', ''],
+            ['', '', '', '', 'PL 1', 'PL 2', 'PL 3', 'PL 4'],
+            ['1', 'Algoritma dan Pemrograman', 3, 1, '✓', '', '', ''],
+            ['Total SKS (Contoh)', '', 3],
+            ['Keterangan PL: PL 1 = Software Engineer'],
+        ]);
+        $sh2b2 = $sp2b->createSheet();
+        $sh2b2->setTitle('2.B.2');
+        $sh2b2->fromArray([
+            ['Tabel 2.B.2 Pemetaan CPL dan PL'],
+            ['CPL', 'PL 1', 'PL 2', 'PL 3', 'PL 4'],
+            ['CPL 1', '✓', '✓', '', ''],
+            ['Keterangan: Centang keterkaitan CPL.'],
+        ]);
+        $sh2b3 = $sp2b->createSheet();
+        $sh2b3->setTitle('2.B.3');
+        $sh2b3->fromArray([
+            ['Tabel 2.B.3 Peta Pemenuhan CPL'],
+            ['CPL', 'CPMK', 'Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8'],
+            ['CPL 01', 'CPMK 01', 'MK01', '', '', '', '', '', '', ''],
+            ['CPL 01', 'CPMK 02', '', 'MK02', '', '', '', '', '', ''],
+            ['Kode MK: MK01=Algoritma, MK02=Basis Data.'],
+        ]);
+        $tmp2b = tempnam(sys_get_temp_dir(), 'flex2b123') . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($sp2b))->save($tmp2b);
+        $up2b = new UploadedFile($tmp2b, 'LKPS_Tabel_2.B.1_2.B.2_2.B.3.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $p2b1 = $service->parseSheet($up2b, '2.B.1');
+        $p2b2 = $service->parseSheet($up2b, '2.B.2');
+        $p2b3 = $service->parseSheet($up2b, '2.B.3');
+        @unlink($tmp2b);
+
+        $this->assertCount(1, $p2b1['table_rows']);
+        $this->assertStringContainsString('Software Engineer', (string) ($p2b1['summary_data']['note'] ?? ''));
+        $this->assertCount(1, $p2b2['table_rows']);
+        $this->assertStringContainsString('Centang keterkaitan', (string) ($p2b2['summary_data']['note'] ?? ''));
+        $this->assertSame(['CPL', 'CPMK', 'Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8'], $p2b3['dynamic_headers']);
+        $this->assertCount(2, $p2b3['table_rows']);
+        $this->assertArrayHasKey('cells', $p2b3['table_rows'][0]);
+        $this->assertStringContainsString('MK01=Algoritma', (string) ($p2b3['summary_data']['note'] ?? ''));
+    }
 }

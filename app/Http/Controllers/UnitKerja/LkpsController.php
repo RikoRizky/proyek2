@@ -116,6 +116,8 @@ class LkpsController extends Controller
         $tableName = $request->input('table_name', "Tabel {$tableCode}");
 
         $requirement = Requirement::where('table_code', $tableCode)->first();
+        $existing = LkpsSubmission::where('user_id', $userId)->where('table_code', $tableCode)->first();
+        $summary['version'] = ((int) ($existing?->summary_data['version'] ?? 0)) + 1;
 
         $submission = LkpsSubmission::updateOrCreate(
             [
@@ -173,6 +175,11 @@ class LkpsController extends Controller
 
         $userId = auth()->id();
         $requirement = Requirement::where('table_code', $tableCode)->first();
+        $existing = LkpsSubmission::where('user_id', $userId)->where('table_code', $tableCode)->first();
+        $importedSummary = $parsed['summary_data'] ?? [];
+        if ($existing && isset($existing->summary_data['version'])) {
+            $importedSummary['version'] = (int) $existing->summary_data['version'];
+        }
 
         $submission = LkpsSubmission::updateOrCreate(
             [
@@ -184,7 +191,7 @@ class LkpsController extends Controller
                 'table_name' => $requirement?->title ?? "Tabel {$tableCode}",
                 'dynamic_headers' => $parsed['dynamic_headers'] ?? [],
                 'table_rows' => $parsed['table_rows'] ?? [],
-                'summary_data' => $parsed['summary_data'] ?? [],
+                'summary_data' => $importedSummary,
                 'status' => 'submitted',
             ]
         );

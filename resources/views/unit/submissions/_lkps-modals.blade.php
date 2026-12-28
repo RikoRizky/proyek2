@@ -32,7 +32,7 @@
             </div>
 
             {{-- Body Form --}}
-            <form id="lkps-import-form" action="" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+            <form id="lkps-import-form" action="" method="POST" enctype="multipart/form-data" class="p-6 space-y-4" onsubmit="window.dispatchEvent(new CustomEvent('lkps-before-import'))">
                 @csrf
                 <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/80 p-5 text-center transition hover:border-violet-400 hover:bg-violet-50/20">
                     <svg class="mx-auto h-10 w-10 text-emerald-500 mb-2" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -117,7 +117,7 @@
         '1.A.4': ['No', 'Nama DTPR', 'SKS Pengajaran (PS Sendiri)', 'SKS Pengajaran (PS Lain PT Sendiri)', 'SKS Pengajaran (PT Lain)', 'SKS Penelitian', 'SKS Pengabdian (PkM)', 'SKS Manajemen (PT Sendiri)', 'SKS Manajemen (PT Lain)', 'Total SKS'],
         '1.A.5': ['No', 'Jenis Tenaga Kependidikan', 'S3', 'S2', 'S1', 'D4', 'D3', 'D2', 'D1', 'SMA/SMK/MA', 'Unit Kerja'],
         '1.B':   ['Unit SPMI', 'Nama Unit SPMI', 'Dokumen SPMI', 'Auditor Certified', 'Auditor Non-Certified', 'Frekuensi Audit/Tahun', 'Bukti Certified', 'Laporan Audit'],
-        '2.A.1': ['TS', 'Daya Tampung', 'Pendaftar', 'Afirmasi', 'Kebutuhan Khusus', 'Mhs Baru Reguler', 'Mhs Baru RPL', 'Mhs Aktif Reguler', 'Mhs Aktif RPL'],
+        '2.A.1': ['TS', 'Daya Tampung', 'Pendaftar', 'Pendaftar Afirmasi', 'Pendaftar Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus'],
         '2.A.2': ['Asal Mahasiswa', 'TS-2', 'TS-1', 'TS', 'Link Bukti'],
         '2.A.3': ['Kategori Mahasiswa Asing', 'TS-2', 'TS-1', 'TS', 'Jumlah'],
         '2.B.1': ['PL 1', 'PL 2', 'PL 3', 'PL 4'],
@@ -250,32 +250,47 @@
         '2.A.1': {
             headerRows: [
                 [
-                    { label: 'TS', rowspan: 2, colIdx: 0, width: '90px' },
-                    { label: 'Daya Tampung', rowspan: 2, colIdx: 1, width: '120px' },
-                    { label: 'Jumlah Calon Mahasiswa', colspan: 3, colIdx: 2 },
-                    { label: 'Jumlah Mahasiswa Baru', colspan: 2, colIdx: 5 },
-                    { label: 'Jumlah Mahasiswa Aktif', colspan: 2, colIdx: 7 }
+                    { label: 'TS', rowspan: 3, colIdx: 0, width: '90px' },
+                    { label: 'Daya Tampung', rowspan: 3, colIdx: 1, width: '120px' },
+                    { label: 'Jumlah Calon Mahasiswa', colspan: 3, rowspan: 1, colIdx: 2 },
+                    { label: 'Jumlah Mahasiswa Baru', colspan: 6, rowspan: 1, colIdx: 5 },
+                    { label: 'Jumlah Mahasiswa Aktif', colspan: 6, rowspan: 1, colIdx: 11 }
                 ],
                 [
-                    { label: 'Pendaftar', colIdx: 2, width: '110px' },
-                    { label: 'Afirmasi', colIdx: 3, width: '110px' },
-                    { label: 'Kebutuhan Khusus', colIdx: 4, width: '140px' },
-                    { label: 'Reguler', colIdx: 5, width: '110px' },
-                    { label: 'RPL', colIdx: 6, width: '110px' },
-                    { label: 'Reguler', colIdx: 7, width: '110px' },
-                    { label: 'RPL', colIdx: 8, width: '110px' }
+                    { label: 'Pendaftar', rowspan: 2, colIdx: 2, width: '110px' },
+                    { label: 'Pendaftar Afirmasi', rowspan: 2, colIdx: 3, width: '130px' },
+                    { label: 'Pendaftar Kebutuhan Khusus', rowspan: 2, colIdx: 4, width: '160px' },
+                    { label: 'Reguler', colspan: 3, rowspan: 1, colIdx: 5 },
+                    { label: 'RPL', colspan: 3, rowspan: 1, colIdx: 8 },
+                    { label: 'Reguler', colspan: 3, rowspan: 1, colIdx: 11 },
+                    { label: 'RPL', colspan: 3, rowspan: 1, colIdx: 14 }
+                ],
+                [
+                    { label: 'Diterima', colIdx: 5, width: '110px' },
+                    { label: 'Afirmasi', colIdx: 6, width: '110px' },
+                    { label: 'Kebutuhan Khusus', colIdx: 7, width: '140px' },
+                    { label: 'Diterima', colIdx: 8, width: '110px' },
+                    { label: 'Afirmasi', colIdx: 9, width: '110px' },
+                    { label: 'Kebutuhan Khusus', colIdx: 10, width: '140px' },
+                    { label: 'Diterima', colIdx: 11, width: '110px' },
+                    { label: 'Afirmasi', colIdx: 12, width: '110px' },
+                    { label: 'Kebutuhan Khusus', colIdx: 13, width: '140px' },
+                    { label: 'Diterima', colIdx: 14, width: '110px' },
+                    { label: 'Afirmasi', colIdx: 15, width: '110px' },
+                    { label: 'Kebutuhan Khusus', colIdx: 16, width: '140px' }
                 ]
             ],
-            leafHeaders: ['TS', 'Daya Tampung', 'Pendaftar', 'Afirmasi', 'Kebutuhan Khusus', 'Mhs Baru Reguler', 'Mhs Baru RPL', 'Mhs Aktif Reguler', 'Mhs Aktif RPL'],
+            leafHeaders: ['TS', 'Daya Tampung', 'Pendaftar', 'Pendaftar Afirmasi', 'Pendaftar Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus', 'Diterima', 'Afirmasi', 'Kebutuhan Khusus'],
             defaultRows: [
-                { cells: ['TS-3', '', '', '', '', '', '', '', ''] },
-                { cells: ['TS-2', '', '', '', '', '', '', '', ''] },
-                { cells: ['TS-1', '', '', '', '', '', '', '', ''] },
-                { cells: ['TS', '', '', '', '', '', '', '', ''] }
+                { cells: ['TS-3', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['TS-2', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['TS-1', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''] },
+                { cells: ['TS', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''] }
             ],
             hasTotal: false,
             totalLabelCol: 0,
-            sumCols: [1, 2, 3, 4, 5, 6, 7, 8]
+            sumCols: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+            note: "1. Mahasiswa (baru/aktif) transfer adalah mahasiswa pindahan/alih jenjang dari PS dalam institusi sendiri atau institusi lain.\n2. RPL (Rekognisi Pembelajaran Lampau) yang dimaksud adalah RPL tipe A-1 berupa rekognisi dari pendidikan formal."
         },
         '2.B.5': {
             headerRows: [
@@ -692,10 +707,10 @@
             }
         }
 
-        // Extract initial column merge groups from header structure if any
+        // Extract initial column merge groups from header structure if 2-tier (preserve 3-tier intact)
         const initialGroups = [];
         let runningColIdx = 0;
-        if (initHeaderStructure && Array.isArray(initHeaderStructure[0])) {
+        if (initHeaderStructure && Array.isArray(initHeaderStructure[0]) && initHeaderStructure.length === 2) {
             initHeaderStructure[0].forEach(col => {
                 const cIdx = col.colIdx !== undefined ? col.colIdx : runningColIdx;
                 col.colIdx = cIdx;
@@ -758,10 +773,12 @@
         }
 
         const draftKey = 'siladata_lkps_draft_' + (userId || 'u') + '_' + tableCode;
+        const historyKey = 'siladata_lkps_history_' + (userId || 'u') + '_' + tableCode;
 
         return {
             tableCode: tableCode,
             draftStorageKey: draftKey,
+            historyStorageKey: historyKey,
             headers: startHeaders,
             rows: startRows,
             headerStructure: initHeaderStructure,
@@ -834,6 +851,8 @@
             selectedRowsToMerge: [],
             rowMergeValue: '',
             rowMerges: (initialSummary && Array.isArray(initialSummary.row_merges)) ? JSON.parse(JSON.stringify(initialSummary.row_merges)) : [],
+            headerStyles: (initialSummary && initialSummary.header_styles && typeof initialSummary.header_styles === 'object') ? JSON.parse(JSON.stringify(initialSummary.header_styles)) : {},
+            cellStyles: (initialSummary && initialSummary.cell_styles && typeof initialSummary.cell_styles === 'object') ? JSON.parse(JSON.stringify(initialSummary.cell_styles)) : {},
 
             init() {
                 if (this.tableCode === '2.B.1') {
@@ -847,6 +866,13 @@
                 // Simpan snapshot awal server untuk mendeteksi perubahan belum disimpan
                 this.serverSnapshotStr = JSON.stringify(this.buildStateSnapshot());
                 this.lastHistorySnap = this.serverSnapshotStr;
+                this.restoreHistoryStack();
+
+                window.addEventListener('lkps-before-import', () => {
+                    this.pushHistoryNow();
+                    this.persistHistoryStack();
+                    try { localStorage.removeItem(this.draftStorageKey); } catch (e) {}
+                });
 
                 // Periksa apakah ada pekerjaan belum tersimpan dari sesi sebelumnya
                 this.checkPendingDraft();
@@ -898,6 +924,8 @@
                     headerStructure: this.headerStructure ? JSON.parse(JSON.stringify(this.headerStructure)) : null,
                     columnGroups: JSON.parse(JSON.stringify(this.columnGroups || [])),
                     rowMerges: JSON.parse(JSON.stringify(this.rowMerges || [])),
+                    headerStyles: JSON.parse(JSON.stringify(this.headerStyles || {})),
+                    cellStyles: JSON.parse(JSON.stringify(this.cellStyles || {})),
                     hasTotal: Boolean(this.hasTotal),
                     hasAverage: Boolean(this.hasAverage),
                     totalLabelCol: this.totalLabelCol,
@@ -913,6 +941,8 @@
                 this.headerStructure = snap.headerStructure ? JSON.parse(JSON.stringify(snap.headerStructure)) : null;
                 this.columnGroups = JSON.parse(JSON.stringify(snap.columnGroups || []));
                 this.rowMerges = JSON.parse(JSON.stringify(snap.rowMerges || []));
+                this.headerStyles = JSON.parse(JSON.stringify(snap.headerStyles || {}));
+                this.cellStyles = JSON.parse(JSON.stringify(snap.cellStyles || {}));
                 this.hasTotal = Boolean(snap.hasTotal);
                 this.hasAverage = Boolean(snap.hasAverage);
                 if (snap.totalLabelCol !== undefined) this.totalLabelCol = snap.totalLabelCol;
@@ -950,6 +980,42 @@
                 }, 350);
             },
 
+            persistHistoryStack() {
+                try {
+                    sessionStorage.setItem(this.historyStorageKey, JSON.stringify({
+                        undoStack: this.undoStack.slice(-40),
+                        redoStack: this.redoStack.slice(-40),
+                        lastHistorySnap: this.lastHistorySnap,
+                    }));
+                } catch (e) {}
+            },
+
+            restoreHistoryStack() {
+                try {
+                    const raw = sessionStorage.getItem(this.historyStorageKey);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object') return;
+
+                    const savedUndo = Array.isArray(parsed.undoStack) ? parsed.undoStack : [];
+                    const savedRedo = Array.isArray(parsed.redoStack) ? parsed.redoStack : [];
+                    const prevSnap = typeof parsed.lastHistorySnap === 'string' ? parsed.lastHistorySnap : '';
+
+                    if (prevSnap && prevSnap !== this.serverSnapshotStr) {
+                        // Kondisi berubah setelah reload (mis. setelah Import Excel):
+                        // simpan snapshot sebelum import ke undoStack agar bisa Undo/Redo lintas import
+                        this.undoStack = [...savedUndo, prevSnap].slice(-40);
+                        this.redoStack = [];
+                        this.lastHistorySnap = this.serverSnapshotStr;
+                        this.persistHistoryStack();
+                    } else {
+                        this.undoStack = savedUndo.slice(-40);
+                        this.redoStack = savedRedo.slice(-40);
+                        this.lastHistorySnap = this.serverSnapshotStr;
+                    }
+                } catch (e) {}
+            },
+
             recordHistorySnapshot() {
                 const currentSnap = JSON.stringify(this.buildStateSnapshot());
                 if (currentSnap === this.lastHistorySnap) return;
@@ -959,6 +1025,7 @@
                     this.redoStack = [];
                 }
                 this.lastHistorySnap = currentSnap;
+                this.persistHistoryStack();
             },
 
             pushHistoryNow() {
@@ -972,6 +1039,7 @@
                 if (currentSnap !== this.lastHistorySnap && this.lastHistorySnap) {
                     this.redoStack.push(currentSnap);
                     this.applyStateSnapshot(JSON.parse(this.lastHistorySnap));
+                    this.persistHistoryStack();
                     this.saveStatusMessage = '↶ Undo dilakukan';
                     setTimeout(() => { if (this.saveStatusMessage.includes('Undo')) this.saveStatusMessage = ''; }, 2000);
                     return;
@@ -980,6 +1048,7 @@
                 const prev = this.undoStack.pop();
                 this.redoStack.push(currentSnap);
                 this.applyStateSnapshot(JSON.parse(prev));
+                this.persistHistoryStack();
                 this.saveStatusMessage = '↶ Undo dilakukan';
                 setTimeout(() => { if (this.saveStatusMessage.includes('Undo')) this.saveStatusMessage = ''; }, 2000);
             },
@@ -990,6 +1059,7 @@
                 this.undoStack.push(currentSnap);
                 const next = this.redoStack.pop();
                 this.applyStateSnapshot(JSON.parse(next));
+                this.persistHistoryStack();
                 this.saveStatusMessage = '↷ Redo dilakukan';
                 setTimeout(() => { if (this.saveStatusMessage.includes('Redo')) this.saveStatusMessage = ''; }, 2000);
             },
@@ -1098,6 +1168,9 @@
 
             syncHeaderStructure() {
                 if (!this.headerStructure || !Array.isArray(this.headerStructure) || this.headerStructure.length < 2) {
+                    return;
+                }
+                if (this.headerStructure.length >= 3) {
                     return;
                 }
                 if (this.columnGroups && this.columnGroups.length > 0) {
@@ -1519,11 +1592,42 @@
                 return 'background-color: #dbeafe !important;' + (shadows.length ? ' box-shadow: ' + shadows.join(', ') + ';' : '');
             },
 
+            getHeaderCustomStyle(tierIdx, colIdx) {
+                const st = (this.headerStyles && this.headerStyles[tierIdx + '_' + colIdx]) ? this.headerStyles[tierIdx + '_' + colIdx] : null;
+                if (!st) return '';
+                let css = '';
+                if (st.bg) css += 'background-color: ' + st.bg + '; ';
+                if (st.color) css += 'color: ' + st.color + '; ';
+                if (st.bold) css += 'font-weight: 700; ';
+                return css;
+            },
+
+            getCellCustomStyle(rIdx, cIdx) {
+                const st = (this.cellStyles && this.cellStyles[rIdx + '_' + cIdx]) ? this.cellStyles[rIdx + '_' + cIdx] : null;
+                if (!st) return '';
+                let css = '';
+                if (st.bg) css += 'background-color: ' + st.bg + '; ';
+                if (st.color) css += 'color: ' + st.color + '; ';
+                if (st.bold) css += 'font-weight: 700; ';
+                return css;
+            },
+
+            getCellInputStyle(rIdx, cIdx) {
+                const st = (this.cellStyles && this.cellStyles[rIdx + '_' + cIdx]) ? this.cellStyles[rIdx + '_' + cIdx] : null;
+                if (!st) return '';
+                let css = '';
+                if (st.color) css += 'color: ' + st.color + '; ';
+                if (st.bold) css += 'font-weight: 700; ';
+                return css;
+            },
+
             getCellStyle(rIdx, cIdx) {
                 if (this.isCellRowHidden(rIdx, cIdx)) {
                     return 'display: none !important;';
                 }
-                return this.getCellColWidth(cIdx) + this.getCellSelectionStyle(rIdx, cIdx);
+                const selStyle = this.getCellSelectionStyle(rIdx, cIdx);
+                const customStyle = selStyle ? '' : this.getCellCustomStyle(rIdx, cIdx);
+                return this.getCellColWidth(cIdx) + customStyle + selStyle;
             },
 
             getCellSelectionStyle(rIdx, cIdx) {
@@ -2292,15 +2396,17 @@
                 setTimeout(() => { this.saveStatusMessage = ''; }, 3000);
             },
 
-            // ── Reset to Official LAM INFOKOM Template ──
-            resetToDefaultColumns() {
+            // ── Reset Penuh ke Template Awal (Struktur + Data Awal) ──
+            resetToDefaultTemplate() {
+                if (!confirm(`Reset seluruh Tabel ${this.tableCode} ke template awal resmi LAM INFOKOM? Seluruh isi data saat ini akan dikembalikan ke kondisi awal (Anda tetap dapat Undo jika diperlukan).`)) return;
+                this.pushHistoryNow();
+
                 const sc = TABLE_SCHEMAS[this.tableCode];
                 if (sc) {
-                    if (!confirm(`Kembalikan Tabel ${this.tableCode} ke format standar resmi LAM INFOKOM? Data kustom dan gabungan kolom/baris yang belum disimpan akan dipulihkan ke template asli.`)) return;
                     this.headers = [...sc.leafHeaders];
                     this.headerStructure = sc.headerRows ? JSON.parse(JSON.stringify(sc.headerRows)) : null;
                     this.columnGroups = [];
-                    if (this.headerStructure && Array.isArray(this.headerStructure[0])) {
+                    if (this.headerStructure && Array.isArray(this.headerStructure[0]) && this.headerStructure.length === 2) {
                         let runCol = 0;
                         this.headerStructure[0].forEach(col => {
                             const cIdx = col.colIdx !== undefined ? col.colIdx : runCol;
@@ -2317,7 +2423,69 @@
                         });
                     }
                     this.rowMerges = [];
+                    this.headerStyles = {};
+                    this.cellStyles = {};
                     this.hasTotal = sc.hasTotal || false;
+                    this.hasAverage = sc.hasAverage || false;
+                    this.totalLabelCol = sc.totalLabelCol !== undefined ? sc.totalLabelCol : 1;
+                    this.sumCols = sc.sumCols ? [...sc.sumCols] : [];
+                    this.note = sc.note || '';
+                    if (sc.defaultRows) {
+                        this.rows = JSON.parse(JSON.stringify(sc.defaultRows));
+                    } else {
+                        this.rows = Array.from({ length: 5 }, () => ({ cells: this.headers.map(() => '') }));
+                    }
+                } else {
+                    const def = DEFAULT_TABLE_TEMPLATES[this.tableCode];
+                    if (def && def.length > 0) {
+                        this.headers = [...def];
+                    }
+                    this.headerStructure = null;
+                    this.columnGroups = [];
+                    this.rowMerges = [];
+                    this.hasTotal = false;
+                    this.hasAverage = false;
+                    this.sumCols = [];
+                    this.note = '';
+                    this.rows = Array.from({ length: 5 }, () => ({ cells: this.headers.map(() => '') }));
+                }
+
+                this.activeRow = 0;
+                this.activeCol = 0;
+                this.activeCellVal = (this.rows[0] && this.rows[0].cells) ? (this.rows[0].cells[0] || '') : '';
+                this.saveStatusMessage = '✓ Tabel berhasil direset ke template awal!';
+                setTimeout(() => { this.saveStatusMessage = ''; }, 4000);
+            },
+
+            // ── Reset to Official LAM INFOKOM Template ──
+            resetToDefaultColumns() {
+                const sc = TABLE_SCHEMAS[this.tableCode];
+                if (sc) {
+                    if (!confirm(`Kembalikan Tabel ${this.tableCode} ke format standar resmi LAM INFOKOM? Data kustom dan gabungan kolom/baris yang belum disimpan akan dipulihkan ke template asli.`)) return;
+                    this.headers = [...sc.leafHeaders];
+                    this.headerStructure = sc.headerRows ? JSON.parse(JSON.stringify(sc.headerRows)) : null;
+                    this.columnGroups = [];
+                    if (this.headerStructure && Array.isArray(this.headerStructure[0]) && this.headerStructure.length === 2) {
+                        let runCol = 0;
+                        this.headerStructure[0].forEach(col => {
+                            const cIdx = col.colIdx !== undefined ? col.colIdx : runCol;
+                            col.colIdx = cIdx;
+                            const span = col.colspan || 1;
+                            if (span > 1) {
+                                this.columnGroups.push({
+                                    title: col.label,
+                                    startCol: cIdx,
+                                    endCol: cIdx + span - 1
+                                });
+                            }
+                            runCol = cIdx + span;
+                        });
+                    }
+                    this.rowMerges = [];
+                    this.headerStyles = {};
+                    this.cellStyles = {};
+                    this.hasTotal = sc.hasTotal || false;
+                    this.hasAverage = sc.hasAverage || false;
                     this.totalLabelCol = sc.totalLabelCol !== undefined ? sc.totalLabelCol : 1;
                     this.sumCols = sc.sumCols || [];
                     this.note = sc.note || '';
@@ -3094,6 +3262,8 @@
                     ...this.summary,
                     header_structure: this.headerStructure,
                     row_merges: this.rowMerges,
+                    header_styles: this.headerStyles,
+                    cell_styles: this.cellStyles,
                     has_total: this.hasTotal,
                     has_average: this.hasAverage,
                     total_label_col: this.totalLabelCol,
