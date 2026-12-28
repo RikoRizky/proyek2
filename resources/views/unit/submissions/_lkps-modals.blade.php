@@ -32,7 +32,7 @@
             </div>
 
             {{-- Body Form --}}
-            <form id="lkps-import-form" action="" method="POST" enctype="multipart/form-data" class="p-6 space-y-4" onsubmit="window.dispatchEvent(new CustomEvent('lkps-before-import'))">
+            <form id="lkps-import-form" action="" method="POST" enctype="multipart/form-data" class="p-6 space-y-4" onsubmit="saveLkpsScrollPosition(); window.dispatchEvent(new CustomEvent('lkps-before-import'))">
                 @csrf
                 <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/80 p-5 text-center transition hover:border-violet-400 hover:bg-violet-50/20">
                     <svg class="mx-auto h-10 w-10 text-emerald-500 mb-2" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -108,6 +108,35 @@
             label.classList.add('hidden');
         }
     }
+
+    function saveLkpsScrollPosition() {
+        try {
+            const mainEl = document.querySelector('main');
+            sessionStorage.setItem('siladata_lkps_scroll_' + window.location.pathname, JSON.stringify({
+                winY: window.scrollY || window.pageYOffset || 0,
+                mainY: mainEl ? mainEl.scrollTop : 0,
+            }));
+        } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        try {
+            const key = 'siladata_lkps_scroll_' + window.location.pathname;
+            const raw = sessionStorage.getItem(key);
+            if (!raw) return;
+            sessionStorage.removeItem(key);
+            const pos = JSON.parse(raw);
+            requestAnimationFrame(function () {
+                if (pos && pos.winY > 0) {
+                    window.scrollTo({ top: pos.winY, behavior: 'instant' });
+                }
+                const mainEl = document.querySelector('main');
+                if (mainEl && pos && pos.mainY > 0) {
+                    mainEl.scrollTop = pos.mainY;
+                }
+            });
+        } catch (e) {}
+    });
 
     // Official LAM INFOKOM 2.1 Default Table Column Templates (31 Sheets)
     const DEFAULT_TABLE_TEMPLATES = {
