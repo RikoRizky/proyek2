@@ -57,6 +57,45 @@
                         <a href="{{ route('upgrade.packages') }}" class="bg-white text-rose-600 px-4 py-1.5 rounded-full text-xs font-black hover:bg-rose-50 transition-colors shadow-sm ml-auto sm:ml-0 mt-2 sm:mt-0 uppercase tracking-wide">Perpanjang Sekarang</a>
                     </div>
                 @endif
+                @if (auth()->check() && auth()->user()->isDemoAccount())
+                    <div class="shrink-0 border-b border-[#F59E0B]/30 bg-[#141E28] px-4 py-2 text-xs text-white sm:px-6 lg:px-8">
+                        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center rounded-full bg-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#141E28]">
+                                    Mode Demo
+                                </span>
+                                <span class="text-[#EBE5D8]">
+                                    Peran aktif: <strong class="text-white">{{ auth()->user()->isPerti() ? 'Perguruan Tinggi (Validator)' : 'Program Studi (Pengisi Data)' }}</strong>
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route('demo.switch') }}" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="role" value="{{ auth()->user()->isPerti() ? 'prodi' : 'perti' }}">
+                                    <button type="submit" class="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-white hover:text-[#141E28]">
+                                        {{ auth()->user()->isPerti() ? 'Ganti ke Prodi' : 'Ganti ke Perti' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('demo.reset') }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="rounded-full border border-[#F59E0B]/45 bg-[#F59E0B]/15 px-3 py-1 text-[11px] font-semibold text-[#F59E0B] transition hover:bg-[#F59E0B] hover:text-[#141E28]">
+                                        Reset Data
+                                    </button>
+                                </form>
+                                <a href="{{ route('harga') }}" class="rounded-full bg-[#B34728] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#96371B]">
+                                    Berlangganan
+                                </a>
+                                <form method="POST" action="{{ route('demo.exit') }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#EBE5D8]/80 transition hover:text-white">
+                                        Keluar Demo
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 @isset($header)
                     <header class="relative lg:sticky lg:top-0 z-20 shrink-0 border-b border-[#B8AE9C]/45 bg-white/95 shadow-xs backdrop-blur-md">
                         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">

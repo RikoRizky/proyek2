@@ -30,6 +30,16 @@ Route::get('/harga', function () {
 Route::get('/diskusi', [DiscussionController::class, 'show'])->name('discussion');
 Route::post('/diskusi', [DiscussionController::class, 'store'])->name('discussion.store');
 
+use App\Http\Controllers\DemoController;
+Route::post('/demo/enter', [DemoController::class, 'enter'])
+    ->middleware('throttle:20,1')
+    ->name('demo.enter');
+Route::middleware('auth')->prefix('demo')->name('demo.')->group(function () {
+    Route::post('/switch', [DemoController::class, 'switchRole'])->name('switch');
+    Route::post('/reset', [DemoController::class, 'reset'])->name('reset');
+    Route::post('/exit', [DemoController::class, 'exit'])->name('exit');
+});
+
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\PertiRegistrationController;

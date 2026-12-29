@@ -27,6 +27,10 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
+        if ($user->isDemoAccount()) {
+            return Redirect::route('profile.edit')->with('error', 'Profil akun demo tidak dapat diubah.');
+        }
+
         $user->fill($request->validated());
 
         if ($user->isDirty('email')) {

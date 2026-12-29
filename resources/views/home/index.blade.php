@@ -627,7 +627,7 @@
                                     <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
                                 </svg>
                             </a>
-                            <a href="{{ route('discussion') }}" class="siladata-btn-outline">
+                            <button type="button" onclick="openDemoModal()" class="siladata-btn-outline">
                                 <span>Coba Demo Gratis</span>
                                 <svg style="width: 19px; height: 19px; flex-shrink: 0;" viewBox="0 0 24 24" fill="none">
                                     <rect x="2" y="3" width="20" height="18" rx="4" fill="#A35139" />
@@ -636,7 +636,7 @@
                                     <line x1="2" y1="9.5" x2="22" y2="9.5" stroke="#EEE9DF" stroke-width="1.2" stroke-opacity="0.6" />
                                     <polygon points="10,12 16,15.2 10,18.4" fill="#FFFFFF" />
                                 </svg>
-                            </a>
+                            </button>
                         @endauth
                     </div>
 
@@ -1005,5 +1005,104 @@
             </div>
         </div>
     </section>
+
+    {{-- Modal Pilihan Peran Demo Interaktif --}}
+    @guest
+    <div id="demoRoleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#141E28]/65 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+        <div class="relative w-full max-w-xl overflow-hidden rounded-3xl border border-[#B8AE9C]/50 bg-[#FBF9F4] p-6 sm:p-8 shadow-2xl">
+            <button type="button" onclick="closeDemoModal()" aria-label="Tutup" class="absolute right-4 top-4 rounded-full p-2 text-[#223142]/70 transition hover:bg-[#EBE5D8] hover:text-[#141E28]">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#A35139]/12 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#A35139]">
+                Demo Interaktif 1-Klik
+            </span>
+            <h3 id="demoModalTitle" class="mt-3 text-2xl font-extrabold text-[#141E28]">
+                Pilih Peran untuk Mencoba SILADATA
+            </h3>
+            <p class="mt-1.5 text-sm text-[#223142]/80">
+                Langsung masuk ke ruang kerja simulasi tanpa registrasi. Anda dapat berpindah peran kapan saja di dalam demo.
+            </p>
+
+            <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <form method="POST" action="{{ route('demo.enter') }}">
+                    @csrf
+                    <input type="hidden" name="role" value="prodi">
+                    <button type="submit" class="group flex h-full w-full flex-col justify-between rounded-2xl border-2 border-[#B8AE9C]/55 bg-white p-5 text-left transition hover:border-[#A35139] hover:shadow-lg">
+                        <div>
+                            <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#A35139]/12 text-[#A35139]">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />
+                                </svg>
+                            </div>
+                            <h4 class="mt-3 text-base font-bold text-[#141E28] group-hover:text-[#A35139]">
+                                Program Studi (Prodi)
+                            </h4>
+                            <p class="mt-1 text-xs leading-relaxed text-[#223142]/75">
+                                Coba isi tabel LKPS ala Excel, import file Excel, unggah dokumen LED, serta preview & export PDF.
+                            </p>
+                        </div>
+                        <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#A35139]">
+                            Masuk sebagai Prodi →
+                        </span>
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ route('demo.enter') }}">
+                    @csrf
+                    <input type="hidden" name="role" value="perti">
+                    <button type="submit" class="group flex h-full w-full flex-col justify-between rounded-2xl border-2 border-[#B8AE9C]/55 bg-white p-5 text-left transition hover:border-[#141E28] hover:shadow-lg">
+                        <div>
+                            <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#141E28]/10 text-[#141E28]">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                                </svg>
+                            </div>
+                            <h4 class="mt-3 text-base font-bold text-[#141E28]">
+                                Perguruan Tinggi (Validator)
+                            </h4>
+                            <p class="mt-1 text-xs leading-relaxed text-[#223142]/75">
+                                Pantau dashboard kelengkapan prodi, periksa tabel LKPS & berkas LED, lalu coba Setujui / Minta Revisi.
+                            </p>
+                        </div>
+                        <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#141E28]">
+                            Masuk sebagai Perti →
+                        </span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#B8AE9C]/40 pt-4 text-xs text-[#223142]/75">
+                <span>Data simulasi aman & terisolasi dari akun asli.</span>
+                <a href="{{ route('discussion') }}" class="font-semibold text-[#A35139] hover:underline">
+                    Butuh demo dipandu tim? Jadwalkan Diskusi →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openDemoModal() {
+            const modal = document.getElementById('demoRoleModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeDemoModal() {
+            const modal = document.getElementById('demoRoleModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        document.getElementById('demoRoleModal')?.addEventListener('click', function (e) {
+            if (e.target === this) closeDemoModal();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeDemoModal();
+        });
+    </script>
+    @endguest
 
 </x-public-layout>

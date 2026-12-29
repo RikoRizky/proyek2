@@ -767,7 +767,7 @@ class LkpsExcelService
         return null;
     }
 
-    private function parseWorksheetByCode(Worksheet $sheet, string $tableCode, bool $includeStyles = true): array
+    protected function parseWorksheetByCode(Worksheet $sheet, string $tableCode, bool $includeStyles = true): array
     {
         $allData = $sheet->toArray(null, true, true, true);
 

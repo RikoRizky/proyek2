@@ -57,6 +57,14 @@ class User extends Authenticatable
         return $this->role === UserRole::Prodi;
     }
 
+    public function isDemoAccount(): bool
+    {
+        return in_array(strtolower((string) $this->email), [
+            'demo.perti@siladata.id',
+            'demo.prodi@siladata.id',
+        ], true);
+    }
+
     // ─── Relations ────────────────────────────────────────────────────
 
     /**

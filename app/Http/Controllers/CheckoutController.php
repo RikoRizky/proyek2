@@ -260,6 +260,10 @@ class CheckoutController extends Controller implements HasMiddleware
 
     public function processUpgrade(Request $request)
     {
+        if ($request->user()->isDemoAccount()) {
+            return back()->with('error', 'Pembayaran upgrade dinonaktifkan pada akun demo. Silakan daftar akun resmi di halaman Harga.');
+        }
+
         $request->validate([
             'package' => 'required|string',
             'years' => 'required|integer|min:1|max:5',
