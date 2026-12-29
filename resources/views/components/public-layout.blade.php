@@ -424,16 +424,16 @@
                         {{-- Hubungi Kami --}}
                         <div class="mt-8">
                             <p class="text-xs font-semibold uppercase tracking-wider text-white mb-3">Hubungi Kami</p>
-                            <a href="https://wa.me/62881023300457" target="_blank" rel="noopener noreferrer"
+                            <a href="mailto:siladata.official@gmail.com"
                                class="inline-flex items-center gap-3 text-slate-300 hover:text-white transition group">
-                                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#25d366]/15 text-[#25d366] group-hover:bg-[#25d366]/25 transition">
-                                    <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24">
-                                        <path d="M12.031 2c-5.524 0-10 4.48-10 10 0 2.16.69 4.19 1.94 5.86L2.9 22l4.3-1.13c1.57.87 3.15 1.34 4.83 1.34 5.52 0 10-4.48 10-10s-4.48-10-10-10zm.07 17.5c-1.63 0-3.15-.45-4.48-1.24l-.32-.19-2.58.68.69-2.52-.21-.34c-.87-1.39-1.34-3.01-1.34-4.7 0-4.85 3.95-8.8 8.8-8.8s8.8 3.95 8.8 8.8-3.95 8.8-8.8 8.82z"/>
+                                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] group-hover:bg-[#F59E0B]/25 transition">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
                                     </svg>
                                 </div>
                                 <div>
-                                    <p class="text-sm font-medium">+62 881-0233-00457</p>
-                                    <p class="text-xs text-[#D5CCBC]">Chat via WhatsApp</p>
+                                    <p class="text-sm font-medium">siladata.official@gmail.com</p>
+                                    <p class="text-xs text-[#D5CCBC]">SILADATA Official</p>
                                 </div>
                             </a>
                         </div>

@@ -915,9 +915,6 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid gap-16 lg:grid-cols-2 items-center">
                 <div>
-                    <span class="inline-flex rounded-full border border-[#B8AE9C] bg-white px-4 py-1.5 text-xs sm:text-sm font-bold text-[#B34728] shadow-sm">
-                        Tentang SILADATA
-                    </span>
                     <h2 class="mt-4 text-3xl font-extrabold text-[#141E28] leading-tight sm:text-4xl">
                         Platform Digital Akreditasi yang <span class="text-[#B34728]">Terintegrasi</span>
                     </h2>
@@ -971,9 +968,6 @@
     <section class="relative bg-white py-20 sm:py-24 border-y border-[#B8AE9C]/40">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-16">
-                <span class="inline-flex rounded-full border border-[#B8AE9C] bg-[#F7F4EC] px-4 py-1.5 text-xs sm:text-sm font-bold text-[#B34728] shadow-sm">
-                    Fitur Unggulan
-                </span>
                 <h2 class="mt-4 text-3xl font-extrabold text-[#141E28] sm:text-4xl">
                     Semua yang Anda Butuhkan, <span class="text-[#B34728]">Dalam Satu Platform</span>
                 </h2>
@@ -1047,10 +1041,6 @@
             </div>
 
             <div class="relative z-10 mx-auto max-w-3xl">
-                <span class="inline-flex rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#F59E0B] backdrop-blur-sm"
-                      style="border-color: rgba(245, 158, 11, 0.45); background-color: rgba(245, 158, 11, 0.16); color: #F59E0B;">
-                    Bergabung Sekarang
-                </span>
                 <h2 class="mt-6 text-3xl font-black text-white sm:text-4xl lg:text-5xl leading-tight">
                     Siap Bertransformasi Bersama SILADATA?
                 </h2>
