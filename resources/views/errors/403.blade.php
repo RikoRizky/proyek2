@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Akses Ditolak (403) - {{ config('app.name', 'SILADATA') }}</title>
+    @include('partials.favicons')
     <style>
         body {
             margin: 0;
