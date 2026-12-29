@@ -130,6 +130,74 @@ class LkpsAndControllerCoverageTest extends TestCase
             ->get(route('admin.reports.pdf', ['perti_id' => $pertiUser->id]))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+
+        // Also cover ReportController cross-type fallback branches (L251-252, L279-280, L290, L318-319)
+        $crossMod = Module::create(['name' => 'Cross Mod', 'description' => 'Desc', 'order' => 98]);
+        $ledReqCross = Requirement::create([
+            'module_id' => $crossMod->id,
+            'title' => 'LED with LKPS only',
+            'description' => 'Desc',
+            'input_type' => 'file',
+            'sort_order' => 1,
+        ]);
+        $tableReqCross = Requirement::create([
+            'module_id' => $crossMod->id,
+            'title' => 'Table with Doc only',
+            'description' => 'Desc',
+            'input_type' => 'table',
+            'table_code' => '1.A.1',
+            'sort_order' => 2,
+        ]);
+        $lkpsCross = LkpsSubmission::create([
+            'user_id' => $prodiUser->id,
+            'requirement_id' => $ledReqCross->id,
+            'table_code' => '9.9.9',
+            'table_name' => 'Pimpinan',
+            'dynamic_headers' => ['Unit'],
+            'table_rows' => [['cells' => ['Rektorat']]],
+            'summary_data' => ['total' => 1],
+            'status' => 'approved',
+            'validated_at' => now(),
+        ]);
+
+        Submission::create([
+            'user_id' => $prodiUser->id,
+            'requirement_id' => $tableReqCross->id,
+            'file_path' => 'submissions/a.pdf',
+            'original_filename' => 'a.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 100,
+            'files' => [
+                ['file_path' => 'submissions/a.pdf', 'original_filename' => 'a.pdf', 'mime_type' => 'application/pdf', 'file_size' => 100],
+                ['file_path' => 'submissions/b.pdf', 'original_filename' => 'b.pdf', 'mime_type' => 'application/pdf', 'file_size' => 100],
+            ],
+            'status' => \App\Enums\SubmissionStatus::Approved,
+            'version' => 1,
+            'is_latest' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.reports.pdf', ['perti_id' => $pertiUser->id]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        // Cover UserController::destroy last-admin guard when invoked with non-self caller
+        $this->actingAs($pertiUser);
+        $respLastAdmin = app(\App\Http\Controllers\Admin\UserController::class)->destroy($admin);
+        $this->assertTrue($respLastAdmin->isRedirect());
+
+        // Cover LkpsController::bulkImport non-JSON response when 0 sheets match (L376)
+        $noMatchPath = $this->makeXlsxFile(function (Spreadsheet $sp) {
+            $sh = $sp->getActiveSheet();
+            $sh->setTitle('SheetAcak');
+            $sh->fromArray([['Kolom'], ['Isi']], null, 'A1');
+        }, 'nomatch_');
+        $noMatchUpload = new UploadedFile($noMatchPath, 'nomatch.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+        $this->actingAs($prodiUser)
+            ->post(route('unit.lkps.bulk_import.store'), ['excel_file' => $noMatchUpload])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+        @unlink($noMatchPath);
     }
 
     public function test_lkps_controller_covers_version_preserve_bulk_import_form_and_corrupt_file_errors(): void

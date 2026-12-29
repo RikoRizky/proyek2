@@ -84,6 +84,15 @@ class InteractiveDemoModeTest extends TestCase
         $pertiUser = User::where('email', DemoSandboxService::DEMO_PERTI_EMAIL)->firstOrFail();
         $this->assertAuthenticatedAs($pertiUser);
 
+        // Switch back to Prodi (covers DemoController::switchRole prodi label)
+        $this->post(route('demo.switch'), ['role' => 'prodi'])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($prodiUser);
+
+        // Switch back to Perti for extra prodi & reset test
+        $this->post(route('demo.switch'), ['role' => 'perti'])
+            ->assertRedirect(route('dashboard'));
+
         // Simulate visitor creating an extra prodi during demo session
         $extraUser = User::factory()->create(['role' => UserRole::Prodi]);
         Prodi::create([
