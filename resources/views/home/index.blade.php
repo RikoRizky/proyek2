@@ -24,43 +24,45 @@
         .siladata-hero-container {
             position: relative;
             z-index: 10;
-            max-width: 1180px;
+            max-width: 1220px;
             width: 100%;
             margin: 0 auto;
-            padding: 100px 28px 0 28px;
+            padding: 86px 32px 0 32px;
             flex: 1 1 auto;
             display: flex;
             flex-direction: column;
+            justify-content: flex-end;
             box-sizing: border-box;
         }
 
-        /* 2-Column Hero Grid (Centered vertically in remaining viewport space) */
+        /* 2-Column Hero Grid (Balanced horizontally & vertically, Right anchored flush to bottom bar) */
         .siladata-hero-row {
             display: flex;
             flex-direction: row;
             align-items: center;
-            justify-content: space-between;
-            gap: 40px;
+            justify-content: center;
+            gap: 44px;
             width: 100%;
-            margin: auto 0;
-            padding: 24px 0 16px 0;
-            flex: 1 0 auto;
+            margin: auto 0 0 0;
+            padding: 16px 0 0 0;
             box-sizing: border-box;
         }
 
         .siladata-hero-col-left {
-            flex: 0 0 51%;
-            max-width: 535px;
+            flex: 0 1 560px;
+            max-width: 560px;
+            padding-bottom: 132px;
             position: relative;
             z-index: 20;
         }
 
         .siladata-hero-col-right {
-            flex: 0 0 49%;
-            max-width: 510px;
+            flex: 0 1 550px;
+            max-width: 550px;
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             justify-content: center;
+            align-self: flex-end;
             position: relative;
             z-index: 10;
         }
@@ -93,9 +95,9 @@
 
         /* Headline */
         .siladata-h1 {
-            font-size: clamp(34px, 3.4vw, 48px);
+            font-size: clamp(42px, 4.2vw, 58px);
             font-weight: 900;
-            line-height: 1.14;
+            line-height: 1.12;
             letter-spacing: -0.03em;
             color: #141E28;
             margin: 0;
@@ -109,17 +111,17 @@
 
         /* Description */
         .siladata-desc {
-            margin-top: 18px;
-            font-size: 16px;
+            margin-top: 22px;
+            font-size: 17.5px;
             line-height: 1.65;
             color: #223142;
             font-weight: 450;
-            max-width: 490px;
+            max-width: 560px;
         }
 
         /* CTA Buttons */
         .siladata-cta-group {
-            margin-top: 28px;
+            margin-top: 30px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -134,9 +136,9 @@
             border-radius: 9999px;
             background-color: #141E28;
             color: #FFFFFF !important;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 700;
-            padding: 12.5px 32px;
+            padding: 14px 36px;
             box-shadow: 0 8px 22px rgba(20, 30, 40, 0.22);
             text-decoration: none;
             transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
@@ -157,9 +159,9 @@
             border: 2px solid #B34728;
             background-color: #FFFFFF;
             color: #B34728 !important;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 700;
-            padding: 10.5px 26px;
+            padding: 12px 30px;
             text-decoration: none;
             box-shadow: 0 2px 8px rgba(179, 71, 40, 0.10);
             transition: transform 0.15s ease, background-color 0.15s ease;
@@ -185,7 +187,7 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            font-size: 12.5px;
+            font-size: 13.5px;
             font-weight: 600;
             color: #223142;
         }
@@ -389,7 +391,7 @@
         .siladata-card-rating {
             position: absolute;
             left: -8px;
-            top: 142px;
+            top: 108px;
             z-index: 20;
             background: rgba(255, 255, 255, 0.98);
             border-radius: 14px;
@@ -412,7 +414,7 @@
         .siladata-card-lock {
             position: absolute;
             left: 18px;
-            bottom: 56px;
+            bottom: 132px;
             z-index: 20;
             background: rgba(255, 255, 255, 0.98);
             border-radius: 9999px;
@@ -437,7 +439,7 @@
         .siladata-card-kampus {
             position: absolute;
             right: -6px;
-            bottom: 80px;
+            bottom: 185px;
             z-index: 20;
             background: rgba(255, 255, 255, 0.98);
             border-radius: 14px;
@@ -487,18 +489,18 @@
         /* Responsive Breakpoints */
         @media (min-width: 1024px) {
             .siladata-hero-row {
-                padding: 28px 0 20px 0;
+                padding: 16px 0 0 0;
             }
             .siladata-stage-box {
-                max-width: 500px;
-                height: 450px;
+                max-width: 570px;
+                height: 530px;
             }
             .siladata-concentric-circles {
-                width: 380px;
-                height: 380px;
+                width: 455px;
+                height: 455px;
             }
             .siladata-woman-img {
-                height: 425px;
+                height: 515px;
             }
         }
 
