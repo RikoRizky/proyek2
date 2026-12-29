@@ -487,7 +487,19 @@
         }
 
         /* Responsive Breakpoints */
-        @media (min-width: 1024px) {
+        @media (min-width: 1536px) {
+            .siladata-hero-container {
+                max-width: 1320px;
+            }
+            .siladata-hero-row {
+                gap: 60px;
+            }
+            .siladata-hero-col-left {
+                padding-bottom: 148px;
+            }
+        }
+
+        @media (min-width: 1280px) {
             .siladata-hero-row {
                 padding: 16px 0 0 0;
             }
@@ -504,19 +516,56 @@
             }
         }
 
-        @media (max-width: 1023px) and (min-width: 768px) {
+        @media (max-width: 1279px) and (min-width: 1024px) {
             .siladata-hero-row {
-                gap: 24px;
+                padding: 12px 0 0 0;
+                gap: 28px;
+            }
+            .siladata-hero-col-left {
+                flex: 0 1 510px;
+                padding-bottom: 88px;
+            }
+            .siladata-h1 {
+                font-size: 44px;
+            }
+            .siladata-stage-box {
+                max-width: 490px;
+                height: 465px;
+            }
+            .siladata-concentric-circles {
+                width: 400px;
+                height: 400px;
+            }
+            .siladata-woman-img {
+                height: 450px;
+            }
+        }
+
+        @media (max-width: 1023px) and (min-width: 768px) {
+            .siladata-hero-section {
+                min-height: 640px;
+            }
+            .siladata-hero-row {
+                gap: 20px;
+                padding: 12px 0 0 0;
             }
             .siladata-hero-col-left {
                 flex: 0 0 52%;
+                padding-bottom: 44px;
+            }
+            .siladata-h1 {
+                font-size: 36px;
+            }
+            .siladata-desc {
+                font-size: 15.5px;
             }
             .siladata-hero-col-right {
                 flex: 0 0 48%;
             }
             .siladata-stage-box {
-                transform: scale(0.88);
-                transform-origin: center right;
+                transform: scale(0.82);
+                transform-origin: bottom center;
+                height: 430px;
             }
         }
 
@@ -526,17 +575,20 @@
                 min-height: auto;
             }
             .siladata-hero-container {
-                padding: 82px 16px 0 16px;
+                padding: 86px 16px 0 16px;
             }
             .siladata-hero-row {
                 flex-direction: column;
                 align-items: center;
                 text-align: center;
-                gap: 32px;
-                padding: 24px 0 20px 0;
+                gap: 24px;
+                padding: 16px 0 0 0;
             }
             .siladata-hero-col-left {
+                flex: 0 0 auto;
+                width: 100%;
                 max-width: 100%;
+                padding-bottom: 0;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -557,19 +609,33 @@
                 justify-content: center;
             }
             .siladata-hero-col-right {
+                flex: 0 0 auto;
                 max-width: 100%;
                 width: 100%;
+                align-self: center;
             }
             .siladata-stage-box {
-                transform: scale(0.82);
+                transform: scale(0.84);
+                transform-origin: bottom center;
                 margin: 0 auto;
-                height: 380px;
+                height: 390px;
             }
             .siladata-concentric-circles {
                 width: 320px;
                 height: 320px;
             }
             .siladata-woman-img {
+                height: 375px;
+            }
+        }
+
+        @media (max-width: 479px) {
+            .siladata-h1 {
+                font-size: 28px;
+            }
+            .siladata-stage-box {
+                transform: scale(0.74);
+                transform-origin: bottom center;
                 height: 360px;
             }
         }
