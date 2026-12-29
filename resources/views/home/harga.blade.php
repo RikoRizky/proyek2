@@ -7,20 +7,30 @@
          HERO SECTION
     ═══════════════════════════════════════════ --}}
 
-    {{-- Wrapper dengan bg yang cover hero + cards --}}
-    <div class="relative">
-        {{-- Background illustration --}}
-        <div class="pointer-events-none absolute inset-0 z-0"
-             style="background-image: url('{{ asset('images/bg harga 1.png') }}'); background-size: cover; background-position: center top; background-repeat: no-repeat;"></div>
+    {{-- Wrapper dengan bg krem hangat & gelombang organik selaras dengan halaman utama --}}
+    <div class="relative overflow-hidden" style="background: linear-gradient(180deg, #FBF9F4 0%, #EEE9DF 58%, #F7F4EC 100%);">
+        {{-- Organic Waves matching SILADATA Warm Palette --}}
+        <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            <svg style="width: 100%; height: 100%; object-fit: cover;" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+                <!-- Top-Left Soft Wave -->
+                <path d="M0 0H420C320 120 175 215 0 275V0Z" fill="#C9C1B1" fill-opacity="0.22" />
+                <path d="M0 0H280C205 85 110 155 0 195V0Z" fill="#C9C1B1" fill-opacity="0.16" />
+                <!-- Top-Right & Bottom-Left Waves -->
+                <path d="M840 0C930 140 1140 270 1440 340V0H840Z" fill="#C9C1B1" fill-opacity="0.30" />
+                <path d="M960 0C1045 105 1220 200 1440 250V0H960Z" fill="#C9C1B1" fill-opacity="0.20" />
+                <path d="M0 540C150 560 310 660 430 900H0V540Z" fill="#C9C1B1" fill-opacity="0.28" />
+                <path d="M0 650C130 665 240 740 330 900H0V650Z" fill="#C9C1B1" fill-opacity="0.18" />
+            </svg>
+
+            <div class="absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-[#F59E0B]/10 blur-3xl"></div>
+            <div class="absolute top-1/3 -right-24 h-72 w-72 rounded-full bg-[#B34728]/8 blur-3xl"></div>
+        </div>
         {{-- Bottom fade → blend ke FAQ section --}}
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-48 z-[1]"
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 z-[1]"
              style="background: linear-gradient(to bottom, transparent, #F7F4EC);"></div>
 
     <section class="relative overflow-hidden pt-28 pb-20 sm:pt-32 sm:pb-24 text-center">
         <div class="relative z-10 mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <span class="inline-flex rounded-full bg-white border border-[#B8AE9C] px-4 py-1.5 text-sm font-bold text-[#B34728] shadow-xs">
-                Harga Layanan
-            </span>
             <h1 class="mt-5 text-4xl font-black text-[#141E28] tracking-tight sm:text-5xl leading-tight">
                 Pilih Paket Terbaik <br class="hidden sm:block">untuk Kampus Anda
             </h1>
@@ -279,7 +289,6 @@
     <section class="border-t border-[#B8AE9C]/50 bg-white py-20 sm:py-24">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-12">
-                <span class="inline-flex rounded-full bg-[#F7F4EC] border border-[#B8AE9C] px-4 py-1.5 text-sm font-bold text-[#B34728]">FAQ</span>
                 <h2 class="mt-4 text-3xl font-black text-[#141E28] sm:text-4xl">Pertanyaan yang Sering Diajukan</h2>
                 <p class="mt-3 text-[#223142]">Tidak menemukan jawaban? <a href="{{ route('discussion') }}" class="text-[#B34728] font-semibold hover:underline">Hubungi kami langsung →</a></p>
             </div>
