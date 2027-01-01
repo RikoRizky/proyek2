@@ -1,0 +1,13 @@
+=== SILADATA v7 Benchmark (exp3) | SMTP=127.0.0.1:2527 ===
+[Exp 3] Event Consolidation (Naive vs Consolidated) M=1,5,10,25,50 x 30 runs...
+  [Exp 3] M=1 | Naive done (30 runs)
+  [Exp 3] M=1 | Consolidated done (30 runs)
+  [Exp 3] M=5 | Naive done (30 runs)
+  [Exp 3] M=5 | Consolidated done (30 runs)
+  [Exp 3] M=10 | Naive done (30 runs)
+  [Exp 3] M=10 | Consolidated done (30 runs)
+  [Exp 3] M=25 | Naive done (30 runs)
+  [Exp 3] M=25 | Consolidated done (30 runs)
+  [Exp 3] M=50 | Naive done (30 runs)
+  [Exp 3] M=50 | Consolidated done (30 runs)
+  -> Saved: /Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/exp3_consolidation_v7.csv

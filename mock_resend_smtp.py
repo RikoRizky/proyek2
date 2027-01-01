@@ -83,6 +83,7 @@ def handle_client(
     stats: StatsTracker,
     latency_ms: float,
     jitter_ms: float,
+    fault_rate: float = 0.0,
 ) -> None:
     conn.settimeout(30.0)
     reader = conn.makefile("r", encoding="utf-8", errors="replace", newline="\n")
@@ -127,7 +128,10 @@ def handle_client(
                 sim_latency = max(10.0, latency_ms + random.uniform(-jitter_ms, jitter_ms))
                 time.sleep(sim_latency / 1000.0)
 
-                if limiter.allow():
+                if fault_rate > 0.0 and random.random() < fault_rate:
+                    stats.record(recipient, 450, sim_latency)
+                    send_line(conn, "450 4.7.1 Too many requests - injected transient fault")
+                elif limiter.allow():
                     stats.record(recipient, 250, sim_latency)
                     send_line(conn, "250 2.0.0 OK queued as mock-id")
                 else:
@@ -159,6 +163,7 @@ def main() -> None:
     parser.add_argument("--window-sec", type=float, default=1.0, help="Sliding window in seconds (default: 1.0)")
     parser.add_argument("--latency-ms", type=float, default=180.0, help="Simulated API/SMTP latency in ms")
     parser.add_argument("--jitter-ms", type=float, default=30.0, help="Latency +/- jitter in ms")
+    parser.add_argument("--fault-rate", type=float, default=0.0, help="Random 450 fault injection probability (0.0-1.0)")
     parser.add_argument("--log-csv", default="mock_smtp_events.csv", help="CSV file to log every SMTP attempt")
     args = parser.parse_args()
 
@@ -173,7 +178,7 @@ def main() -> None:
     print(
         f"[MockResendSMTP] Listening on {args.host}:{args.port} | "
         f"Limit={args.rate_limit} req/{args.window_sec}s | "
-        f"Latency={args.latency_ms}±{args.jitter_ms}ms | Log={args.log_csv}",
+        f"Latency={args.latency_ms}±{args.jitter_ms}ms | Fault={args.fault_rate:.2f} | Log={args.log_csv}",
         flush=True,
     )
 
@@ -182,7 +187,7 @@ def main() -> None:
             conn, _ = server.accept()
             t = threading.Thread(
                 target=handle_client,
-                args=(conn, limiter, stats, args.latency_ms, args.jitter_ms),
+                args=(conn, limiter, stats, args.latency_ms, args.jitter_ms, args.fault_rate),
                 daemon=True,
             )
             t.start()

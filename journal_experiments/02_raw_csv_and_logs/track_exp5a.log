@@ -1,0 +1,43 @@
+=== SILADATA v7 Benchmark (exp5a) | SMTP=127.0.0.1:2529 ===
+[Exp 5A] Gateway Fault Injection (20% random 450) N=50 x 10 runs...
+  [Exp 5A] M2_dbqueue_unthrottled | run 1/10 | ok=17/50 | retries=0 | time=9.308s
+  [Exp 5A] M2_dbqueue_unthrottled | run 2/10 | ok=17/50 | retries=0 | time=9.373s
+  [Exp 5A] M2_dbqueue_unthrottled | run 3/10 | ok=17/50 | retries=0 | time=9.573s
+  [Exp 5A] M2_dbqueue_unthrottled | run 4/10 | ok=17/50 | retries=0 | time=9.437s
+  [Exp 5A] M2_dbqueue_unthrottled | run 5/10 | ok=16/50 | retries=0 | time=9.399s
+  [Exp 5A] M2_dbqueue_unthrottled | run 6/10 | ok=16/50 | retries=0 | time=9.3s
+  [Exp 5A] M2_dbqueue_unthrottled | run 7/10 | ok=16/50 | retries=0 | time=9.415s
+  [Exp 5A] M2_dbqueue_unthrottled | run 8/10 | ok=18/50 | retries=0 | time=9.606s
+  [Exp 5A] M2_dbqueue_unthrottled | run 9/10 | ok=16/50 | retries=0 | time=9.297s
+  [Exp 5A] M2_dbqueue_unthrottled | run 10/10 | ok=16/50 | retries=0 | time=9.432s
+  [Exp 5A] M3_dbqueue_paced | run 1/10 | ok=47/50 | retries=28 | time=59.645s
+  [Exp 5A] M3_dbqueue_paced | run 2/10 | ok=50/50 | retries=28 | time=58.775s
+  [Exp 5A] M3_dbqueue_paced | run 3/10 | ok=50/50 | retries=31 | time=62.236s
+  [Exp 5A] M3_dbqueue_paced | run 4/10 | ok=50/50 | retries=32 | time=63.755s
+  [Exp 5A] M3_dbqueue_paced | run 5/10 | ok=49/50 | retries=30 | time=62.157s
+  [Exp 5A] M3_dbqueue_paced | run 6/10 | ok=50/50 | retries=30 | time=60.652s
+  [Exp 5A] M3_dbqueue_paced | run 7/10 | ok=50/50 | retries=25 | time=54.913s
+  [Exp 5A] M3_dbqueue_paced | run 8/10 | ok=48/50 | retries=35 | time=67.254s
+  [Exp 5A] M3_dbqueue_paced | run 9/10 | ok=49/50 | retries=23 | time=52.68s
+  [Exp 5A] M3_dbqueue_paced | run 10/10 | ok=49/50 | retries=32 | time=64.498s
+  [Exp 5A] M4_defer_paced | run 1/10 | ok=50/50 | retries=28 | time=58.465s
+  [Exp 5A] M4_defer_paced | run 2/10 | ok=49/50 | retries=16 | time=46.492s
+  [Exp 5A] M4_defer_paced | run 3/10 | ok=50/50 | retries=29 | time=60.583s
+  [Exp 5A] M4_defer_paced | run 4/10 | ok=48/50 | retries=38 | time=71.611s
+  [Exp 5A] M4_defer_paced | run 5/10 | ok=48/50 | retries=30 | time=61.06s
+  [Exp 5A] M4_defer_paced | run 6/10 | ok=50/50 | retries=25 | time=54.897s
+  [Exp 5A] M4_defer_paced | run 7/10 | ok=48/50 | retries=23 | time=53.171s
+  [Exp 5A] M4_defer_paced | run 8/10 | ok=49/50 | retries=37 | time=69.102s
+  [Exp 5A] M4_defer_paced | run 9/10 | ok=49/50 | retries=34 | time=66.329s
+  [Exp 5A] M4_defer_paced | run 10/10 | ok=50/50 | retries=25 | time=55.686s
+  [Exp 5A] M5_laravel_ratelimited | run 1/10 | ok=50/50 | retries=989 | time=56.784s
+  [Exp 5A] M5_laravel_ratelimited | run 2/10 | ok=49/50 | retries=1069 | time=56.326s
+  [Exp 5A] M5_laravel_ratelimited | run 3/10 | ok=49/50 | retries=991 | time=53.523s
+  [Exp 5A] M5_laravel_ratelimited | run 4/10 | ok=48/50 | retries=1110 | time=58.847s
+  [Exp 5A] M5_laravel_ratelimited | run 5/10 | ok=50/50 | retries=1216 | time=59.808s
+  [Exp 5A] M5_laravel_ratelimited | run 6/10 | ok=49/50 | retries=1108 | time=55.581s
+  [Exp 5A] M5_laravel_ratelimited | run 7/10 | ok=50/50 | retries=929 | time=51.715s
+  [Exp 5A] M5_laravel_ratelimited | run 8/10 | ok=49/50 | retries=766 | time=44.143s
+  [Exp 5A] M5_laravel_ratelimited | run 9/10 | ok=49/50 | retries=737 | time=43.845s
+  [Exp 5A] M5_laravel_ratelimited | run 10/10 | ok=49/50 | retries=826 | time=45.814s
+  -> Saved: /Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/exp5a_fault_injection_v7.csv

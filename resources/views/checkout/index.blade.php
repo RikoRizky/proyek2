@@ -32,7 +32,7 @@
                             @php
                             $perks = [
                                 'Starter' => ['Hingga 3 Akun Program Studi', 'Upload via Google Drive Link', 'Dashboard Monitoring Progress'],
-                                'Pro'      => ['Hingga 10 Akun Program Studi', 'Upload File Langsung (10GB)', 'Cetak Laporan PDF', 'Dukungan Prioritas WhatsApp'],
+                                'Pro'      => ['Hingga 10 Akun Program Studi', 'Upload File Langsung (10GB)', 'Cetak Laporan PDF', 'Dukungan Prioritas Email'],
                                 'Enterprise' => ['Akun Prodi Tidak Terbatas', 'Upload File Langsung (50GB)', 'Laporan & Analitik Lanjutan', 'Manajer Akun Khusus'],
                             ];
                             $list = $perks[$package] ?? [];

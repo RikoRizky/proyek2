@@ -1,0 +1,1 @@
+[MockResendSMTP] Listening on 127.0.0.1:2530 | Limit=2 req/1.0s | Latency=180.0±30.0ms | Fault=0.00 | Log=/Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/mock_smtp_http_m4.csv

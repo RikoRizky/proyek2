@@ -1,0 +1,11 @@
+  [HTTP M4] run  1/10 | code=302 | TTFB=95.19 ms | total=32259.74 ms
+  [HTTP M4] run  2/10 | code=302 | TTFB=67.88 ms | total=32248.33 ms
+  [HTTP M4] run  3/10 | code=302 | TTFB=62.19 ms | total=32242.56 ms
+  [HTTP M4] run  4/10 | code=302 | TTFB=73.84 ms | total=32240.89 ms
+  [HTTP M4] run  5/10 | code=302 | TTFB=60.64 ms | total=32245.40 ms
+  [HTTP M4] run  6/10 | code=302 | TTFB=70.62 ms | total=32232.84 ms
+  [HTTP M4] run  7/10 | code=302 | TTFB=60.47 ms | total=32206.11 ms
+  [HTTP M4] run  8/10 | code=302 | TTFB=71.10 ms | total=32271.01 ms
+  [HTTP M4] run  9/10 | code=302 | TTFB=61.35 ms | total=32376.29 ms
+  [HTTP M4] run 10/10 | code=302 | TTFB=63.67 ms | total=32348.58 ms
+Saved real HTTP M4 CSV: /Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/exp1_http_real_m4.csv

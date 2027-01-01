@@ -1,0 +1,11 @@
+run_id,mode,batch_size,sent_before_crash,recovered_next_cycle,lost_messages,final_delivered,durability_pct
+1,M3_dbqueue_paced,50,25,25,0,50,100
+2,M3_dbqueue_paced,50,25,25,0,50,100
+3,M3_dbqueue_paced,50,25,25,0,50,100
+4,M3_dbqueue_paced,50,25,25,0,50,100
+5,M3_dbqueue_paced,50,25,25,0,50,100
+1,M4_defer_paced,50,25,0,25,25,50
+2,M4_defer_paced,50,25,0,25,25,50
+3,M4_defer_paced,50,25,0,25,25,50
+4,M4_defer_paced,50,25,0,25,25,50
+5,M4_defer_paced,50,25,0,25,25,50

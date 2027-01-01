@@ -18,6 +18,9 @@
         </include>
         <exclude>
             <file>app/Console/Commands/RunSiladataBenchmark.php</file>
+            <file>app/Console/Commands/RunSiladataBenchmarkV7.php</file>
+            <file>app/Console/Commands/BenchTenantWorker.php</file>
+            <file>app/Console/Commands/RunRealSmtpValidation.php</file>
         </exclude>
     </source>
     <php>

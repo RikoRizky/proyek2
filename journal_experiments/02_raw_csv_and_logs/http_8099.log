@@ -1,0 +1,70 @@
+[Thu Dec 31 16:59:50 2026] PHP 8.5.12 Development Server (http://127.0.0.1:8099) started
+[Thu Dec 31 17:00:13 2026] 127.0.0.1:50331 Accepted
+[Thu Dec 31 17:00:13 2026] 127.0.0.1:50331 [200]: GET /login
+[Thu Dec 31 17:00:13 2026] 127.0.0.1:50331 Closing
+[Thu Dec 31 17:00:13 2026] 127.0.0.1:50333 Accepted
+[Thu Dec 31 17:00:13 2026] 127.0.0.1:50333 [302]: POST /login
+[Thu Dec 31 17:00:13 2026] 127.0.0.1:50333 Closing
+[Thu Dec 31 17:00:13 2026] 127.0.0.1:50335 Accepted
+[Thu Dec 31 17:00:14 2026] 127.0.0.1:50335 [200]: GET /dashboard
+[Thu Dec 31 17:00:14 2026] 127.0.0.1:50335 Closing
+[Thu Dec 31 17:00:14 2026] 127.0.0.1:50337 Accepted
+[Thu Dec 31 17:00:14 2026] 127.0.0.1:50337 [200]: GET /admin/broadcast
+[Thu Dec 31 17:00:14 2026] 127.0.0.1:50337 Closing
+[Thu Dec 31 17:00:14 2026] 127.0.0.1:50339 Accepted
+[Thu Dec 31 17:00:46 2026] 127.0.0.1:50339 [302]: POST /admin/broadcast
+[Thu Dec 31 17:00:46 2026] 127.0.0.1:50339 Closing
+[Thu Dec 31 17:00:47 2026] 127.0.0.1:50364 Accepted
+[Thu Dec 31 17:00:47 2026] 127.0.0.1:50364 [200]: GET /admin/broadcast
+[Thu Dec 31 17:00:47 2026] 127.0.0.1:50364 Closing
+[Thu Dec 31 17:00:47 2026] 127.0.0.1:50366 Accepted
+[Thu Dec 31 17:01:20 2026] 127.0.0.1:50366 [302]: POST /admin/broadcast
+[Thu Dec 31 17:01:20 2026] 127.0.0.1:50366 Closing
+[Thu Dec 31 17:01:21 2026] 127.0.0.1:50374 Accepted
+[Thu Dec 31 17:01:21 2026] 127.0.0.1:50374 [200]: GET /admin/broadcast
+[Thu Dec 31 17:01:21 2026] 127.0.0.1:50374 Closing
+[Thu Dec 31 17:01:21 2026] 127.0.0.1:50376 Accepted
+[Thu Dec 31 17:01:53 2026] 127.0.0.1:50376 [302]: POST /admin/broadcast
+[Thu Dec 31 17:01:53 2026] 127.0.0.1:50376 Closing
+[Thu Dec 31 17:01:54 2026] 127.0.0.1:50438 Accepted
+[Thu Dec 31 17:01:54 2026] 127.0.0.1:50438 [200]: GET /admin/broadcast
+[Thu Dec 31 17:01:54 2026] 127.0.0.1:50438 Closing
+[Thu Dec 31 17:01:54 2026] 127.0.0.1:50440 Accepted
+[Thu Dec 31 17:02:27 2026] 127.0.0.1:50440 [302]: POST /admin/broadcast
+[Thu Dec 31 17:02:27 2026] 127.0.0.1:50440 Closing
+[Thu Dec 31 17:02:28 2026] 127.0.0.1:50491 Accepted
+[Thu Dec 31 17:02:28 2026] 127.0.0.1:50491 [200]: GET /admin/broadcast
+[Thu Dec 31 17:02:28 2026] 127.0.0.1:50491 Closing
+[Thu Dec 31 17:02:28 2026] 127.0.0.1:50493 Accepted
+[Thu Dec 31 17:03:00 2026] 127.0.0.1:50493 [302]: POST /admin/broadcast
+[Thu Dec 31 17:03:00 2026] 127.0.0.1:50493 Closing
+[Thu Dec 31 17:03:01 2026] 127.0.0.1:50509 Accepted
+[Thu Dec 31 17:03:01 2026] 127.0.0.1:50509 [200]: GET /admin/broadcast
+[Thu Dec 31 17:03:01 2026] 127.0.0.1:50509 Closing
+[Thu Dec 31 17:03:01 2026] 127.0.0.1:50511 Accepted
+[Thu Dec 31 17:03:34 2026] 127.0.0.1:50511 [302]: POST /admin/broadcast
+[Thu Dec 31 17:03:34 2026] 127.0.0.1:50511 Closing
+[Thu Dec 31 17:03:35 2026] 127.0.0.1:50519 Accepted
+[Thu Dec 31 17:03:35 2026] 127.0.0.1:50519 [200]: GET /admin/broadcast
+[Thu Dec 31 17:03:35 2026] 127.0.0.1:50519 Closing
+[Thu Dec 31 17:03:35 2026] 127.0.0.1:50521 Accepted
+[Thu Dec 31 17:04:07 2026] 127.0.0.1:50521 [302]: POST /admin/broadcast
+[Thu Dec 31 17:04:07 2026] 127.0.0.1:50521 Closing
+[Thu Dec 31 17:04:08 2026] 127.0.0.1:50540 Accepted
+[Thu Dec 31 17:04:08 2026] 127.0.0.1:50540 [200]: GET /admin/broadcast
+[Thu Dec 31 17:04:08 2026] 127.0.0.1:50540 Closing
+[Thu Dec 31 17:04:08 2026] 127.0.0.1:50542 Accepted
+[Thu Dec 31 17:04:41 2026] 127.0.0.1:50542 [302]: POST /admin/broadcast
+[Thu Dec 31 17:04:41 2026] 127.0.0.1:50542 Closing
+[Thu Dec 31 17:04:42 2026] 127.0.0.1:50557 Accepted
+[Thu Dec 31 17:04:42 2026] 127.0.0.1:50557 [200]: GET /admin/broadcast
+[Thu Dec 31 17:04:42 2026] 127.0.0.1:50557 Closing
+[Thu Dec 31 17:04:42 2026] 127.0.0.1:50559 Accepted
+[Thu Dec 31 17:05:14 2026] 127.0.0.1:50559 [302]: POST /admin/broadcast
+[Thu Dec 31 17:05:14 2026] 127.0.0.1:50559 Closing
+[Thu Dec 31 17:05:15 2026] 127.0.0.1:50567 Accepted
+[Thu Dec 31 17:05:15 2026] 127.0.0.1:50567 [200]: GET /admin/broadcast
+[Thu Dec 31 17:05:15 2026] 127.0.0.1:50567 Closing
+[Thu Dec 31 17:05:15 2026] 127.0.0.1:50569 Accepted
+[Thu Dec 31 17:05:48 2026] 127.0.0.1:50569 [302]: POST /admin/broadcast
+[Thu Dec 31 17:05:48 2026] 127.0.0.1:50569 Closing

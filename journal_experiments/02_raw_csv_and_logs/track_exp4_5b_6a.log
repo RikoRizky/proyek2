@@ -1,0 +1,68 @@
+=== SILADATA v7 Benchmark (exp4) | SMTP=127.0.0.1:2528 ===
+[Exp 4] Multi-Tenant Concurrency (2 & 3 concurrent tenants x N=30, 10 runs)...
+  [Exp 4] T=2 | per_process_600ms | run 1/10 | ok=54/60 | 450=6 | retry=52 | rps=1.236
+  [Exp 4] T=2 | per_process_600ms | run 2/10 | ok=52/60 | 450=8 | retry=50 | rps=1.21
+  [Exp 4] T=2 | per_process_600ms | run 3/10 | ok=60/60 | 450=0 | retry=58 | rps=1.28
+  [Exp 4] T=2 | per_process_600ms | run 4/10 | ok=60/60 | 450=0 | retry=58 | rps=1.274
+  [Exp 4] T=2 | per_process_600ms | run 5/10 | ok=55/60 | 450=5 | retry=53 | rps=1.222
+  [Exp 4] T=2 | per_process_600ms | run 6/10 | ok=58/60 | 450=2 | retry=56 | rps=1.256
+  [Exp 4] T=2 | per_process_600ms | run 7/10 | ok=60/60 | 450=0 | retry=58 | rps=1.279
+  [Exp 4] T=2 | per_process_600ms | run 8/10 | ok=59/60 | 450=1 | retry=57 | rps=1.25
+  [Exp 4] T=2 | per_process_600ms | run 9/10 | ok=58/60 | 450=2 | retry=56 | rps=1.264
+  [Exp 4] T=2 | per_process_600ms | run 10/10 | ok=48/60 | 450=12 | retry=46 | rps=1.166
+  [Exp 4] T=2 | global_shared_limiter | run 1/10 | ok=60/60 | 450=0 | retry=0 | rps=1.926
+  [Exp 4] T=2 | global_shared_limiter | run 2/10 | ok=57/60 | 450=3 | retry=3 | rps=1.83
+  [Exp 4] T=2 | global_shared_limiter | run 3/10 | ok=58/60 | 450=2 | retry=2 | rps=1.854
+  [Exp 4] T=2 | global_shared_limiter | run 4/10 | ok=59/60 | 450=1 | retry=1 | rps=1.884
+  [Exp 4] T=2 | global_shared_limiter | run 5/10 | ok=58/60 | 450=2 | retry=2 | rps=1.863
+  [Exp 4] T=2 | global_shared_limiter | run 6/10 | ok=60/60 | 450=0 | retry=2 | rps=1.818
+  [Exp 4] T=2 | global_shared_limiter | run 7/10 | ok=59/60 | 450=1 | retry=1 | rps=1.893
+  [Exp 4] T=2 | global_shared_limiter | run 8/10 | ok=59/60 | 450=1 | retry=1 | rps=1.895
+  [Exp 4] T=2 | global_shared_limiter | run 9/10 | ok=58/60 | 450=2 | retry=2 | rps=1.86
+  [Exp 4] T=2 | global_shared_limiter | run 10/10 | ok=57/60 | 450=3 | retry=3 | rps=1.828
+  [Exp 4] T=3 | per_process_600ms | run 1/10 | ok=60/90 | 450=30 | retry=86 | rps=1.28
+  [Exp 4] T=3 | per_process_600ms | run 2/10 | ok=60/90 | 450=30 | retry=87 | rps=1.279
+  [Exp 4] T=3 | per_process_600ms | run 3/10 | ok=60/90 | 450=30 | retry=87 | rps=1.279
+  [Exp 4] T=3 | per_process_600ms | run 4/10 | ok=60/90 | 450=30 | retry=87 | rps=1.277
+  [Exp 4] T=3 | per_process_600ms | run 5/10 | ok=60/90 | 450=30 | retry=87 | rps=1.279
+  [Exp 4] T=3 | per_process_600ms | run 6/10 | ok=60/90 | 450=30 | retry=86 | rps=1.276
+  [Exp 4] T=3 | per_process_600ms | run 7/10 | ok=60/90 | 450=30 | retry=87 | rps=1.279
+  [Exp 4] T=3 | per_process_600ms | run 8/10 | ok=60/90 | 450=30 | retry=87 | rps=1.276
+  [Exp 4] T=3 | per_process_600ms | run 9/10 | ok=60/90 | 450=30 | retry=86 | rps=1.28
+  [Exp 4] T=3 | per_process_600ms | run 10/10 | ok=60/90 | 450=30 | retry=87 | rps=1.28
+  [Exp 4] T=3 | global_shared_limiter | run 1/10 | ok=89/90 | 450=1 | retry=1 | rps=1.897
+  [Exp 4] T=3 | global_shared_limiter | run 2/10 | ok=89/90 | 450=1 | retry=1 | rps=1.899
+  [Exp 4] T=3 | global_shared_limiter | run 3/10 | ok=87/90 | 450=3 | retry=3 | rps=1.847
+  [Exp 4] T=3 | global_shared_limiter | run 4/10 | ok=89/90 | 450=1 | retry=1 | rps=1.897
+  [Exp 4] T=3 | global_shared_limiter | run 5/10 | ok=86/90 | 450=4 | retry=4 | rps=1.831
+  [Exp 4] T=3 | global_shared_limiter | run 6/10 | ok=87/90 | 450=3 | retry=5 | rps=1.785
+  [Exp 4] T=3 | global_shared_limiter | run 7/10 | ok=86/90 | 450=4 | retry=4 | rps=1.834
+  [Exp 4] T=3 | global_shared_limiter | run 8/10 | ok=87/90 | 450=3 | retry=3 | rps=1.846
+  [Exp 4] T=3 | global_shared_limiter | run 9/10 | ok=87/90 | 450=3 | retry=3 | rps=1.856
+  [Exp 4] T=3 | global_shared_limiter | run 10/10 | ok=90/90 | 450=0 | retry=0 | rps=1.919
+  -> Saved: /Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/exp4_concurrency_v7.csv
+=== SILADATA v7 Benchmark (exp5b) | SMTP=127.0.0.1:2528 ===
+[Exp 5B] Worker Crash Mid-Flight (~50% of N=50) x 5 runs (M3 vs M4)...
+  [Exp 5B] M3_dbqueue_paced | run 1/5 | pre=25 | rec=25 | lost=0
+  [Exp 5B] M3_dbqueue_paced | run 2/5 | pre=25 | rec=25 | lost=0
+  [Exp 5B] M3_dbqueue_paced | run 3/5 | pre=25 | rec=25 | lost=0
+  [Exp 5B] M3_dbqueue_paced | run 4/5 | pre=25 | rec=25 | lost=0
+  [Exp 5B] M3_dbqueue_paced | run 5/5 | pre=25 | rec=25 | lost=0
+  [Exp 5B] M4_defer_paced | run 1/5 | pre=25 | rec=0 | lost=25
+  [Exp 5B] M4_defer_paced | run 2/5 | pre=25 | rec=0 | lost=25
+  [Exp 5B] M4_defer_paced | run 3/5 | pre=25 | rec=0 | lost=25
+  [Exp 5B] M4_defer_paced | run 4/5 | pre=25 | rec=0 | lost=25
+  [Exp 5B] M4_defer_paced | run 5/5 | pre=25 | rec=0 | lost=25
+  -> Saved: /Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/exp5b_worker_crash_v7.csv
+=== SILADATA v7 Benchmark (exp6a) | SMTP=127.0.0.1:2528 ===
+[Exp 6A] M4 Scale Test (N=100, 200, 400 x 3 runs)...
+  [Exp 6A] N=100 run 1/3 | ok=100/100 | wall=60.281s | ram=30MB
+  [Exp 6A] N=100 run 2/3 | ok=100/100 | wall=60.292s | ram=30MB
+  [Exp 6A] N=100 run 3/3 | ok=100/100 | wall=60.312s | ram=30MB
+  [Exp 6A] N=200 run 1/3 | ok=200/200 | wall=121.038s | ram=30MB
+  [Exp 6A] N=200 run 2/3 | ok=200/200 | wall=120.932s | ram=30MB
+  [Exp 6A] N=200 run 3/3 | ok=200/200 | wall=187.185s | ram=30MB
+  [Exp 6A] N=400 run 1/3 | ok=400/400 | wall=241.345s | ram=30MB
+  [Exp 6A] N=400 run 2/3 | ok=400/400 | wall=242.195s | ram=30MB
+  [Exp 6A] N=400 run 3/3 | ok=400/400 | wall=242.319s | ram=30MB
+  -> Saved: /Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/exp6a_m4_scale_v7.csv

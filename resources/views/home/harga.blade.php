@@ -167,7 +167,7 @@
                 ['text' => 'Maksimal 10 Akun Program Studi',     'check' => true],
                 ['text' => 'Upload File Langsung (Storage 10GB)','check' => true],
                 ['text' => 'Cetak Laporan PDF',                  'check' => true],
-                ['text' => 'Dukungan Prioritas via WhatsApp',    'check' => true],
+                ['text' => 'Dukungan Prioritas via Email',       'check' => true],
             ]
         ],
         [

@@ -1,0 +1,10 @@
+run_id,batch_size,php_max_execution_time,php_memory_limit,wall_clock_s,peak_ram_mb,delivered_ok,failed_count,timeout_or_truncated
+1,100,0,128M,60.281,30,100,0,no
+2,100,0,128M,60.292,30,100,0,no
+3,100,0,128M,60.312,30,100,0,no
+1,200,0,128M,121.038,30,200,0,no
+2,200,0,128M,120.932,30,200,0,no
+3,200,0,128M,187.185,30,200,0,no
+1,400,0,128M,241.345,30,400,0,no
+2,400,0,128M,242.195,30,400,0,no
+3,400,0,128M,242.319,30,400,0,no

@@ -1,0 +1,23 @@
+=== SILADATA v7 Benchmark (exp1) | SMTP=127.0.0.1:2525 ===
+[Exp 1] 5 Modes x 4 Batch Sizes x 30 runs...
+  [Exp 1] N=5 | M1_sync done (30 runs)
+  [Exp 1] N=5 | M2_dbqueue_unthrottled done (30 runs)
+  [Exp 1] N=5 | M3_dbqueue_paced done (30 runs)
+  [Exp 1] N=5 | M4_defer_paced done (30 runs)
+  [Exp 1] N=5 | M5_laravel_ratelimited done (30 runs)
+  [Exp 1] N=15 | M1_sync done (30 runs)
+  [Exp 1] N=15 | M2_dbqueue_unthrottled done (30 runs)
+  [Exp 1] N=15 | M3_dbqueue_paced done (30 runs)
+  [Exp 1] N=15 | M4_defer_paced done (30 runs)
+  [Exp 1] N=15 | M5_laravel_ratelimited done (30 runs)
+  [Exp 1] N=30 | M1_sync done (30 runs)
+  [Exp 1] N=30 | M2_dbqueue_unthrottled done (30 runs)
+  [Exp 1] N=30 | M3_dbqueue_paced done (30 runs)
+  [Exp 1] N=30 | M4_defer_paced done (30 runs)
+  [Exp 1] N=30 | M5_laravel_ratelimited done (30 runs)
+  [Exp 1] N=50 | M1_sync done (30 runs)
+  [Exp 1] N=50 | M2_dbqueue_unthrottled done (30 runs)
+  [Exp 1] N=50 | M3_dbqueue_paced done (30 runs)
+  [Exp 1] N=50 | M4_defer_paced done (30 runs)
+  [Exp 1] N=50 | M5_laravel_ratelimited done (30 runs)
+  -> Saved: /Users/rikorizky/siladata-proyek2/storage/benchmarks/v7_raw/exp1_broadcast_modes_v7.csv
